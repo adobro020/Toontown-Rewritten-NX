@@ -22,7 +22,11 @@ mkdir -p "$dest"
 remote=$(remote_path logs)
 
 start=$(date +%s)
-lftp_run <<<"mirror --verbose=1 --no-perms \"$remote\" \"$dest\""
+if ! lftp_run <<<"mirror --verbose=1 --no-perms \"$remote\" \"$dest\""; then
+    # Leave no empty folder behind for "latest" to be confused with.
+    rmdir "$dest" 2>/dev/null || true
+    exit 1
+fi
 end=$(date +%s)
 
 count=$(find "$dest" -type f | wc -l | tr -d ' ')
