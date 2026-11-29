@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-29 (Phase 1, software side).
+Last updated: 2026-11-29 (Phase 1: G3 decided).
 
 ## Feasibility gates
 
@@ -8,7 +8,7 @@ Last updated: 2026-11-29 (Phase 1, software side).
 |---|---|---|---|---|
 | G1 | TTREngine loadable at an arbitrary high address (PIE, no low-4 GB dependence)? | Phase 2 | **passed** (2026-11-24) | `readelf -h`: `Type: DYN (Position-Independent Executable file)`; `readelf -l`: first `LOAD` at `0x0000000000000000`, `FLAGS_1: PIE`, relocations only `RELATIVE`/`GLOB_DAT`/`64`/`JUMP_SLOT`, no `TEXTREL`; no `MAP_32BIT` in the start-up syscall trace; stock Box64 maps it at `0x100000000` and it runs. `docs/recon/engine-91bff107.md` §2 |
 | G2 | Unmodified TTREngine runs under stock Box64 on ARM64 Linux? | Phase 2 | **passed** (2026-11-24): offline to the title screen; logged in by the human to the toon selection screen with dynarec and interpreter | offline (network off, placeholder cookie): window, GLX context, OpenAL, fonts, title screen at ~68 fps (llvmpipe) with the dynarec. Toon selection needs the human's login: `docs/recon/human-run.md`. `docs/recon/engine-91bff107.md` §3–4 |
-| G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | open: **pending human** (probe runs) | `probe.nro` and `probe-memory.nro` build (Phase 1 below); no console numbers yet. The verdict needs the handheld and docked reports in `docs/hardware/` |
+| G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | **passed with limits** (2026-11-29, handheld) | guest memory 8,512 MiB once the heap is given back; JIT regions up to 256 MB, range publish 0.024–0.55 ms, but only ~270 small scattered regions live; GL 4.6 Compatibility Profile with fixed-function when asked for explicitly; DNS + TCP 443 work; software keyboard in text and password modes. Kernel blocks refused at ~10,460 (2 MB system resource). Budgets below. `docs/hardware/probe-summary.md`, `docs/hardware/probe-20261129-handheld.json`. Docked and the destructive probes not run (owner's decision) |
 | G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | open | — |
 | G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | open | — |
 | G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | open | — |
@@ -20,7 +20,7 @@ Last updated: 2026-11-29 (Phase 1, software side).
 | Phase | Title | State | Notes |
 |---|---|---|---|
 | 0 | Workspace, toolchain and repository | **done** (2026-11-24) | merged in adobro020/ttr-nx2#1; see below |
-| 1 | Hardware probes (G3) | **software done; hardware pending human** (2026-11-29) | see below; checklist `docs/hardware/phase-01-checklist.md` |
+| 1 | Hardware probes (G3) | **done** (2026-11-29, handheld; docked and destructive skipped by the owner) | see below; `docs/hardware/probe-summary.md` |
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
 | 3 | gx runtime | not started | |
 | 4 | Python guest (G4) | not started | |
@@ -61,12 +61,12 @@ No hardware is needed for Phase 0. Optional smoke test: copy
 | Criterion | State | Evidence |
 |---|---|---|
 | Redaction filter unit tests pass on macOS (`make test`), including values split across two writes | **done** | `make test`: `63 passed` (tests/unit + tests/launcher). `tests/unit/test_log_c.py` builds `tests/unit/c/test_log.c` + `host/platform/log.c` with `-Wall -Wextra -Werror` and ASan/UBSan: `test_log: 124540 checks, 0 failures` on macOS clang and on Debian 12 gcc 12.2 (bench container). Every case is fed whole, in two writes split at every byte, byte by byte and in random pieces; lines longer than the 1 KB line buffer with the secret across the piece edge; `log_flush` mid-line passes nothing on |
-| `make deploy IP=…` then `make logs IP=…` under 60 s for a 5 MB NRO (human-timed) | **pending human** | tools done and tested against a fake `lftp` (`tests/unit/test_deploy_tools.py`: only `/switch/ttr-nx2/` paths, `..` refused, password never in argv, `console.local` read but never executed, port defaults to 21, no remote deletes). Note: `probe.nro` is 16.8 MB (OunceVK linked in), so the timed upload is larger than the criterion's 5 MB |
-| `probe-report.json` for handheld and docked; every probe has a verdict; no "not run" without reason | **handheld: in progress; docked: skipped by the owner's decision (2026-11-29)** | 42 probe ids (`tools/probe_report.py check --modes handheld`; destructive ones once). Main build handheld: sessions 1–2 (`docs/hardware/runs/`); memory build pending. Docked not run: what G3 asks (memory, JIT, GL availability, sockets, keyboard applet) comes from the loader, kaiHEN and the driver, not the mode. What docked could still change (TV output size, GL on it, audio over HDMI, the keyboard and pad off the console) is left to Phase 8/11 |
-| Each destructive probe's outcome recorded; for each that killed the process the last log line names the stage | **pending human** | marker + `STAGE … begin` synced before the step; `marker_conclude()` records `last_log_line` and `last_line_names_stage` at the next start |
-| Generated code through the JIT API returned 42 on the main thread and a second thread | **pending human** | `jit.region_*mb`, `jit.second_thread` (second thread waits, invalidates its own range, then calls; then a range republish to 43) |
-| `probe-summary.md` marks C1–C6 confirmed / refuted / changed with the measured value | **pending human** | written when the logs come back |
-| G3 written verdict; if "pass with limits", limits copied below as budgets | **pending human** | |
+| `make deploy IP=…` then `make logs IP=…` under 60 s for a 5 MB NRO (human-timed) | **done** (timed with `time` on the Mac, at the owner's request) | `make deploy`: 17,932,682 bytes in 2.3 s; `make logs`: 0.6 s (OunceShell FTP, 2026-11-29). Tools tested against a fake `lftp` (`tests/unit/test_deploy_tools.py`: only `/switch/ttr-nx2/` paths, `..` refused, password never in argv, `console.local` read but never executed, port defaults to 21, no remote deletes). Note: `probe.nro` is 16.8 MB (OunceVK linked in), so the timed upload is larger than the criterion's 5 MB |
+| `probe-report.json` for handheld and docked; every probe has a verdict; no "not run" without reason | **handheld: done; docked: skipped by the owner's decision (2026-11-29)** | `docs/hardware/probe-20261129-handheld.json`: 39 of 42 probes with a verdict (sessions 1, 2, 4; raw logs in `docs/hardware/runs/`); `tools/probe_report.py check --modes handheld` lists only the 3 destructive probes as missing. Every `not_run` has a reason (Joy-Con mouse: device found, no movement in the samples though the owner slid it; USB keyboard and mouse: none attached). Docked not run: what G3 asks (memory, JIT, GL availability, sockets, keyboard applet) comes from the loader, kaiHEN and the driver, not the mode. What docked could still change (TV output size, GL on it, audio over HDMI, the keyboard and pad off the console) is left to Phase 8/11 |
+| Each destructive probe's outcome recorded; for each that killed the process the last log line names the stage | **skipped by the owner's decision (2026-11-29)** | C1 and C4 rest on Chromium NX's evidence; for C2 the loader hints no code-mapping syscall. The mechanism is in place: marker + `STAGE … begin` synced before the step; `marker_conclude()` records `last_log_line` and `last_line_names_stage` at the next start |
+| Generated code through the JIT API returned 42 on the main thread and a second thread | **done** | sessions 1 and 2: `returned_first`/`returned_last` 42 in 1, 16, 64, 256 MB regions; `jit.second_thread`: main 42, second thread 42, after republish 43; `jit.region_*mb`, `jit.second_thread` (second thread waits, invalidates its own range, then calls; then a range republish to 43) |
+| `probe-summary.md` marks C1–C6 confirmed / refuted / changed with the measured value | **done** | `docs/hardware/probe-summary.md`: C1, C4 not measured here (destructive skipped); C2 changed (≈270 live small regions, not 512); C3 consistent; C5 confirmed (8,512 MiB); C6 confirmed (refusal at ≈10,460 blocks) |
+| G3 written verdict; if "pass with limits", limits copied below as budgets | **done: passed with limits** | "Budgets from Phase 1" below |
 
 Built and checked here (2026-11-29):
 
@@ -116,6 +116,48 @@ Deviations from the phase prompt, with reasons:
 - GL version string/extension list in use could not be logged (engine doc §5,
   GL); replaced by the 174 entry points the engine resolves and runs with GL
   capped at 1.5 and 2.1.
+
+## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
+
+Measured on the owner's console, handheld, firmware 23.0.1, kaiHEN
+20261117.1 (`docs/hardware/probe-summary.md`). Re-probe after any kaiHEN or
+firmware change.
+
+1. **Memory.** The game process has 9,152 MiB; the loader's heap is about
+   9,070 MiB. Host heap kept (H) + guest data must fit in it: with H =
+   512 MiB the guest mapped 8,512 MiB. Chromium NX keeps H = 3 GiB on
+   Switch 2 (GPU driver, image pool); Phase 3 chooses H and records the
+   guest's share. `svcMapPhysicalMemory` maps 64 MiB in about 4.5 ms.
+2. **Kernel memory blocks: about 10,400 in all**, counting the unmapped gaps
+   between mappings, then `0xce01`. They come out of the process's 2 MB
+   system resource (about 195 bytes each), which **hbmenu, OunceShell and
+   earlier programs in the same game process share** (a high-water mark:
+   about 320 KB used in a fresh process, nearly all after a JIT-heavy
+   program). gx's cap (8,500 *mapped* blocks) does not count gaps: count
+   all blocks, cap at 8,000, and keep guest mappings contiguous. Start
+   `ttr-nx2.nro` first after launching the game.
+3. **JIT regions: few and large.** 256 MB regions work (create 13 ms, full
+   publish 94 ms, about 0.37 ms per MB); publish by range (0.024 ms for
+   4 KB, 0.55 ms for 1 MB). At most about 270 small regions at scattered
+   addresses could be live at once, refused by the kernel, not RO's 512.
+   Budget: the dynarec uses at most 4 regions; gx's per-image code
+   mappings (RO `MapJitCode` without alias, not measured) are counted on
+   the Phase 3 bench and checked on the console before Phase 4 relies on
+   them.
+4. **GL.** Ask EGL for a compatibility profile explicitly
+   (`EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR` = compatibility, 3.3 or later):
+   that gives GL 4.6 Compatibility with fixed-function. A request with no
+   profile or for 2.1 returns a core context. Phase 8's GLX shim must make
+   the compatibility request whatever the engine asks for. Max texture
+   16,384; 2 EGL configs (RGBA8, with or without D24S8).
+5. **Threads.** 6 cores (mask `0x3f`), equal speed; 299 free threads at
+   start. Graphics work on threads with stacks of at least 4 MB (Zink).
+6. **Storage.** About 260 MB/s write, 440 MB/s read, but 4.7 ms to create a
+   small file: an install of thousands of files costs tens of seconds; the
+   rootfs is one image file.
+7. **Pauses.** HOME and sleep stop the process silently (17–26 s seen, no
+   message, the counter runs on). Nothing may assume time is continuous;
+   network sessions must survive a pause or reconnect.
 
 ## Environment notes
 
@@ -208,6 +250,8 @@ Deviations from the phase prompt, with reasons:
     checklist says so). A forced power-off while a file is being written can
     leave the SD card's file system marked dirty. Your call whether to run
     that set.
+    *Ran 2026-11-29 (session 4): a clean refusal (`0xce01`) at about 10,460
+    blocks, no freeze; the SD card answered throughout.*
 13. **Console address (Phase 1).** It is in the git-ignored
     `tools/console.local` on this Mac only; the guard rails reject that file
     in any commit.
@@ -215,3 +259,13 @@ Deviations from the phase prompt, with reasons:
     to run the probes docked. Recorded in the Phase 1 table; the docked
     display, audio and controller checks move to Phase 8 (display, audio,
     input) and the frame-rate work of Phase 11.
+15. **JIT region count (new, Phase 1; for Phase 3).** C2's "512 JIT
+    mappings" is about 270 in practice for small regions at the random
+    addresses libounce's `jitCreate` picks; the kernel refuses first
+    (`0xce01`). The dynarec is unaffected (few large regions). Whether gx's
+    image loader, which maps code through RO directly at addresses of its
+    own, meets the same limit is unmeasured. Phase 3 measures it on the
+    bench and asks you for one console run before Phase 4 depends on it.
+16. **Joy-Con 2 mouse (new, Phase 1; for Phase 8).** One device was found
+    and you slid it, but every sample read x = y = 0. Phase 8 looks at how
+    the samples are read (the delta form, flags).
