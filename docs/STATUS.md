@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-29 (Phase 1: G3 decided).
+Last updated: 2026-11-29 (Phase 3: bench and nx2-like done; console run pending human).
 
 ## Feasibility gates
 
@@ -22,7 +22,7 @@ Last updated: 2026-11-29 (Phase 1: G3 decided).
 | 0 | Workspace, toolchain and repository | **done** (2026-11-24) | merged in adobro020/ttr-nx2#1; see below |
 | 1 | Hardware probes (G3) | **done** (2026-11-29, handheld; docked and destructive skipped by the owner) | see below; `docs/hardware/probe-summary.md` |
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
-| 3 | gx runtime | not started | |
+| 3 | gx runtime | **bench done, hardware pending** (2026-11-29) | see below; `docs/runtime-notes.md`; console run: `docs/hardware/phase-03-checklist.md` |
 | 4 | Python guest (G4) | not started | |
 | 5 | Launcher adapter | not started | |
 | 6 | Native login UI | not started | |
@@ -119,6 +119,54 @@ Deviations from the phase prompt, with reasons:
   GL); replaced by the 174 entry points the engine resolves and runs with GL
   capped at 1.5 and 2.1.
 
+### Phase 3 acceptance
+
+Branch `phase-03/gx-runtime` (local commits, not pushed). LKL `d0f76a7`
+(Linux 6.12) with the recorded config; Chromium NX `8652bc7` plus 10
+patches (`runtime/patches/`, ADR 0008). The bench runs natively in the
+arm64 container (no qemu-user).
+
+| Criterion | State | Evidence |
+|---|---|---|
+| `make bench` passes upstream's five tests plus ours | **done** | `plain: 14 passed, 0 failed`: hello, threads, timers, dl, net (upstream); netconnect, x86data, bridge, stdio, mounts, ptrace, execve, jitcount, and the console's list in one process (`tests done: 11 passed, 0 failed, of 11`). Logs `build/bench/logs/plain/` |
+| `make test-nx2like` passes the same list; a violating program for each of C1–C4, C6 aborts naming it | **done** | `nx2like: 19 passed, 0 failed`. `v_c1`: `nx2like: C1 violated (a fault ends the process without a word)`, exit 101; `v_c2`: `C2: mmap of memory writable and executable`, 102; `v_c3`: `C3: a second view at once of a shared file, without shared memory`, 103; `v_c4`: `C4: mrs x0, cntvct_el0 … in code made executable`, 104; `v_c6`: `C6: 8001 kernel memory blocks, more than 8000`, 106 |
+| x86-64 data test: identical checksums before and after mapping | **done** | `placed`, `fixed` (in a reservation) and `mprotect` mappings: `file 298f410743e60f97, mapped 298f410743e60f97: identical`; in nx2-like the placed one is outside the image window; no veneer pool opened (gmem patch 0002) |
+| `execve`: A (3 threads, 256 MB) execs B, which sees the variable and 1 thread; 100 rounds; committed memory within 1 MB | **done** | `B round 100: NX2_TEST_COOKIE present, 1 thread`; `after 100 rounds: 10444 KB committed, 10444 KB in round 1, difference 0 KB` (plain and nx2-like); A's threads wait in a futex, `nanosleep` and `read`; no environment value in the log |
+| Network on the bench: DNS and an HTTPS-port TCP connect through LKL and the NAT | **done** | `netconnect`: `dns: example.com is …`, `tcp: connected to …:443` (nothing sent); upstream `net` (UDP DNS + HTTP) passes too |
+| CI runs bench and nx2-like on an arm64 runner; link the run | **job written, not run** | `.github/workflows/ci.yml` job `gx bench, nx2-like and ttr-nx2.nro (arm64)` (`ubuntu-24.04-arm`); runs when the branch is pushed (your go-ahead) |
+| Hardware: console log shows the tests passing, peak blocks and code mappings under budget | **pending human** | `docs/hardware/phase-03-checklist.md`; `make nro` builds `build/nx/ttr-nx2.nro` (about 8.7 MB; the commit is compiled in, and two builds of one commit are byte-identical) and `rootfs.ext4` (16.8 MB, byte-identical on rebuild) |
+
+Built and checked here (2026-11-29): `make lint` (shellcheck covers the new
+scripts); `make series-check` (10 patches apply); the patch series, hosts
+and `runtime/ext` compile with `-Werror` for our files on gcc 12 (bench)
+and devkitA64 gcc 15 (console). Not run anywhere: the console host
+(`runtime/host/nx.c`) itself — it exists only as the console build until
+the hardware run.
+
+Measured on the bench (STATUS questions 6 and 15):
+
+- `ptrace(PTRACE_TRACEME)` from an aarch64 guest: **0** (plain and nx2-like).
+- Code mappings: **two per mapped library** (code + veneer pool):
+  `jitcount 1000` → 2,007; hello alone 6–7. At Phase 1's ~270 the console
+  would stop near 135 libraries.
+
+Deliverables: `runtime/` (README in ADR 0008), `runtime/lkl/`,
+`runtime/host/{bench,nx,hostfs_posix}.c`, `runtime/ext/`, `host/bridge/`,
+`guest/shims/libnx2host.so`, `tests/bench/`, `docker/lkl-nx/`,
+`docs/runtime-notes.md` (with the syscall gap table, §7), ADRs 0008–0010,
+`docs/hardware/phase-03-checklist.md`, `THIRD_PARTY.md` and
+`docs/upstream-notes.md` updated.
+
+Deviations from the phase prompt, with reasons:
+
+- Host heap H = 2 GiB, guest data ~6,976 MiB (ADR 0010).
+- The bench's block counter models runs of equal state (gaps counted) and
+  caps at 8,000; the code-mapping cap is 270 (Phase 1's small-region
+  number), to be corrected by the console's `jitcount`.
+- Docked run not in the checklist (Phase 1 decision; question 18).
+- `rootfs.ext4` for Phase 3 is the test root (busybox-free), built by
+  `runtime/build-bench.sh`, not `make rootfs` (Phase 4).
+
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
 Measured on the owner's console, handheld, firmware 23.0.1, kaiHEN
@@ -213,6 +261,9 @@ firmware change.
    needed, the recommendation stays: "PTRACE_TRACEME succeeds, no tracer
    exists" (the honest state of a process nobody traces), mentioned when
    contacting TTR.
+   *Phase 3 update:* on the bench, `ptrace(PTRACE_TRACEME)` from an aarch64
+   guest through gx and LKL returns **0** (plain and nx2-like,
+   `tests/bench/ptrace.c`). The x86-64 path through Box64 is still Phase 7.
    **Phase 3 follow-up (bench test):** on the PC bench, gx + LKL in plain
    and nx2-like mode, run a tiny aarch64 program that calls
    `ptrace(PTRACE_TRACEME, 0, 0, 0)` and record the return value and
@@ -269,6 +320,30 @@ firmware change.
     image loader, which maps code through RO directly at addresses of its
     own, meets the same limit is unmeasured. Phase 3 measures it on the
     bench and asks you for one console run before Phase 4 depends on it.
+   *Phase 3 update:* gx makes **two code mappings per mapped library** (its
+   code, and the veneer pool committed read/execute): `jitcount 1000` on the
+   bench → 2,007; a hello program needs 6–7. The console run
+   (`jitcount 600`, last in the list, RO table raised to 1,024) measures
+   where RO or the kernel refuses. Pending your run.
 16. **Joy-Con 2 mouse (new, Phase 1; for Phase 8).** One device was found
     and you slid it, but every sample read x = y = 0. Phase 8 looks at how
     the samples are read (the delta form, flags).
+17. **Proposed issues (new, Phase 3; not filed: outward-facing).** From the
+    syscall gap table (`docs/runtime-notes.md` §7): G-1 Box64's RWX
+    anonymous mappings are refused on the console (C2), Phase 7/10; G-2
+    Box64's `vfork` + `execve` of `sh -c lscpu`, Phase 7; G-3 guest
+    `mount` options read a whole page (no MMU), copy in gsys; G-4 an x86-64
+    file `MAP_FIXED` in a small `PROT_NONE` reservation lands in the image
+    window; G-5 `#!` scripts in `execve`. Shall I open them on GitHub
+    (labels `phase-07`/`phase-03`, `gate`)?
+18. **Docked run of the Phase 3 build (new).** The prompt asks for one run
+    handheld and one docked; Phase 1's docked run was skipped by your
+    decision. The checklist is handheld only. Docked: yes or no?
+19. **Required check for the new CI job (new, Phase 3).** The job
+    "gx bench, nx2-like and ttr-nx2.nro (arm64)" is added to
+    `tools/github/setup-project.sh protect` but the protection is **not**
+    changed: run it after the job's first green run if you want it
+    required.
+20. **Disk (Phase 3).** 42 GiB free on the Mac at the end of Phase 3; the
+    `ttr-nx2-lkl` Docker volume holds the kernel trees (6.1 GB: two worktrees,
+    shallow fetch) inside the Colima disk.

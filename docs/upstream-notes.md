@@ -80,6 +80,7 @@ without touching devkitPro's rolling repositories.
 | actions/checkout | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
 | actions/setup-python | v7.1.0 | `6d4fd22b20465ccc0f7354476588e8df7c9ca0e0` |
 | actions/upload-artifact | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| actions/cache | v6.1.0 | `55cc8345863c7cc4c66a329aec7e433d2d1c52a9` (Phase 3: the LKL builds) |
 | gitleaks linux x64 | 8.30.1 | tarball SHA-256 `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb` |
 
 ## What was relied on, per phase
@@ -217,3 +218,47 @@ the log library rely on:
   blocks (C6); `cores_init()` takes every core of `InfoType_CoreMask` on
   Switch 2; Zink's shader compiler needs large thread stacks (2–4 MB) and
   an overflow is a silent fault; the log is flushed per line and `fsync`ed.
+
+### Phase 3 (2026-11-29)
+
+New upstream, built, not in git:
+
+| Name | Upstream | Commit | Date | Licence | Used for |
+|---|---|---|---|---|---|
+| LKL | lkl/linux (master) | `d0f76a77e8c2ca68bd7d96190b8da09040eab072` | 2026-09-28 | GPL-2.0 | the kernel gx runs on (`runtime/lkl/pin.env`); Linux 6.12 (`Makefile`: 6 / 12 / 0) |
+
+Why that commit: Chromium NX's build scripts clone LKL without a commit
+(`gx/build-lkl.sh`, `scripts/build-lkl.sh`); `d0f76a7` was master on
+2026-11-19, the day v0.2.0 was released, and still is (`git ls-remote`).
+
+What was relied on:
+
+- **Chromium NX `8652bc7`**: read in full `gx/gx.h`, `gmem.c`, `gelf.c`,
+  `gsys.c`, `tramp.S`, `host_posix.c`, `guest/hostlib.c`, `tests/*.c`,
+  `build-lkl.sh`, `build-pc.sh`, `build-nx.sh`, `tests/run-switch2-like.sh`,
+  `lkl/hostfs/*`, `lkl/virtio-defer.c`; the Switch 2 parts of `host_nx.c`
+  (memory, RO, heap, threads, priorities, disk, network, `leave()`, `main`);
+  `hostfs_nx.c` (paths, init, ops); `nro/source/nx_host.c` (LKL host ops on
+  libnx). What each `__SWITCH2__` block does: `docs/runtime-notes.md` §5.
+  Build flags, the LKL host library files compiled into the NRO, the
+  `objcopy` of `lkl.o` (`.rodata` writable) and `--wrap=lkl_syscall` come
+  from `build-nx.sh` (`SWITCH2=1`); `-lounce_core` (not `-lnx`) because
+  libounce's start gives the whole heap to mimalloc and the pool behind the
+  images, from `memalign`, found nothing (its comment).
+- **LKL `d0f76a7`**: `arch/lkl/kernel/syscalls.c` (host tasks are kernel
+  threads cloned from `host0` with `CLONE_VM|CLONE_FS|CLONE_FILES|
+  CLONE_THREAD|CLONE_SIGHAND`, created on a thread's first `lkl_syscall`,
+  freed by the TLS destructor `del_host_task`; `run_syscall` has no signal
+  delivery); `kernel/signal.c` `sig_task_ignored`, `complete_signal`
+  (a kernel thread drops `SIG_KTHREAD_KERNEL`, a `SIG_DFL` fatal signal
+  becomes `SIGKILL` for the whole group, a handler set makes it only wake
+  an interruptible sleep: ADR 0009); `kernel/fork.c` `kernel_thread`
+  (`PF_KTHREAD`); `fs/namespace.c` `copy_mount_options` (a whole page);
+  `fs/hostfs/hostfs_user.c` (UML's userspace half, compiled for the bench);
+  `include/uapi/asm-generic/signal.h` (`struct sigaction` without a
+  restorer); `tools/lkl/Makefile` targets `liblkl.a` and `lib/lkl.o`.
+- **e2fsprogs 1.47.0** (Debian 12): `E2FSPROGS_FAKE_TIME` is not applied to
+  the inodes `mke2fs -d` makes nor to backup superblocks; `debugfs ssv`/`sif`
+  set them; `sparse_super2` with `num_backup_sb=0` leaves out the backups.
+- **libounce `7270a6a`**: `switch2_cpu.mk` (`SWITCH2_CPU`), `switch.specs`,
+  `libounce_core.a` present in the devkit image.

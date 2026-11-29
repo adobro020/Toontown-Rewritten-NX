@@ -80,7 +80,8 @@ protect() {
     "contexts": [
       "guardrails, lint, unit tests, doctor",
       "build hello.nro (devkit container)",
-      "build probe.nro (devkit container)"
+      "build probe.nro (devkit container)",
+      "gx bench, nx2-like and ttr-nx2.nro (arm64)"
     ]
   },
   "enforce_admins": false,

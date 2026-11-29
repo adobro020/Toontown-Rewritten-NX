@@ -1,0 +1,210 @@
+# Runtime notes: gx and LKL as this project uses them
+
+Read at Chromium NX `8652bc7` (v0.2.0) and LKL `d0f76a7` (Linux 6.12),
+2026-11-29, Phase 3. Line numbers are upstream's at that commit. How the
+files are taken and changed: ADR 0008. Budgets: ADR 0010. execve: ADR 0009.
+
+## 1. Pieces
+
+```
+host layer      runtime/host/bench.c (PC) | runtime/host/nx.c (Switch 2)
+                memory (host_reserve/commit/protect/decommit), threads, locks,
+                time, random, log, network device, root disk, hostfs, bridge
+gx core         gelf.c  loads ELF programs        gmem.c  the guest's memory
+                gsys.c  what a syscall becomes    tramp.S svc -> host, frames
+                nat.c   NAT from LKL's network to host sockets
+ours            runtime/ext: gexec.c (execve), budget.c (bench model of the
+                console's limits), hostpipes.c, runlist.c; host/bridge
+LKL             Linux 6.12 as a library: VFS (ext4 root read-only, tmpfs,
+                hostfs), sockets, pipes, epoll, timers; one virtual CPU
+guest           aarch64 Linux programs and their glibc from the root image
+```
+
+The core calls the platform only through the `host_*` functions of `gx.h`
+(plus ours in `runtime/ext/gxext.h`); the guest only through `svc #0` and
+the hostcall (`GX_SYS_HOST_SYMBOL`, `GX_SYS_HOSTCALL`).
+
+## 2. How a guest is loaded
+
+`gx_exec()` → `gx_load()` (patch 0001; `gelf.c`):
+
+1. `gelf_load()` opens the program through LKL, accepts only ELF64
+   `EM_AARCH64` `ET_DYN` with ≤ 64 program headers, reserves the span of
+   its `PT_LOAD`s with `gmem_reserve_image()` (an image: span + veneer
+   pool), and maps each segment `MAP_FIXED` from the file through
+   `gmem_mmap()`. The `.bss` tail is an anonymous mapping.
+2. The interpreter (`PT_INTERP`, ld.so) is loaded the same way.
+3. The break gets its own 256 MB reservation (`gmem_set_brk()`).
+4. An 8 MB stack is mapped; argv, envp, the platform string, 16 random
+   bytes (from `host_random()` since patch 0001; upstream pushed a
+   constant) and the auxiliary vector (`AT_PHDR … AT_EXECFN`, `AT_HWCAP` from
+   the host, `AT_HWCAP` bit 11 `CPUID` cleared so glibc does not read ID
+   registers) are pushed.
+5. A zeroed `gx_frame` below the stack resumes at ld.so's entry
+   (`gx_enter_frame()`), which records the thread's host stack and thread
+   pointer: every later syscall switches back to them.
+
+ld.so then maps libc and the program's libraries itself, as guest code, with
+`mmap`; gx sees only mappings.
+
+## 3. How syscalls are routed
+
+Every executable file mapping of an aarch64 ELF is scanned word by word
+(`gmem.c` `patch_syscalls()`): each `svc #0` (`0xD4000001`) becomes a branch
+to a 32-byte veneer in the image's pool, which pushes x16/x17 and jumps to
+`gx_svc_trampoline` (`tramp.S`). The trampoline saves the whole guest state
+(x0–x30, NZCV, FPCR, FPSR, q0–q31, TPIDR_EL0) in a `gx_frame` on the guest
+stack, finds the guest thread by its TPIDR_EL0 in `gx_tp_tab` (a thread that
+has not set one is the main thread), switches to that thread's host stack and
+thread pointer, and calls `gx_do_syscall()`. The result goes to x0 and the
+frame is resumed.
+
+`gsys.c` `dispatch()` then:
+
+- checks guest buffers of `read`, `write`, `pread64`, `pwrite64`, `recvfrom`,
+  `sendto`, `prlimit64`, `clock_gettime` against gmem's page states (the
+  kernel has no MMU to fault): `-EFAULT`;
+- handles itself: memory (`mmap`, `munmap`, `mprotect`, `brk`, `madvise`,
+  `mremap` → `-ENOMEM`), threads (`clone` for threads only, `clone3` →
+  `-ENOSYS`, `exit`, `exit_group`, `set_tid_address`, `gettid`, `getpid` =
+  100, `getppid` = 1, `set_robust_list`, `rseq` → `-ENOSYS`), `futex`
+  (host condition variables, no kernel futex), scheduling (affinity, policy,
+  priorities mapped to host priorities), signals (`rt_sigaction`,
+  `rt_sigprocmask`, `sigaltstack` → 0, nothing done; `kill`, `tkill`,
+  `tgkill` end the process), `readlinkat("/proc/self/exe")`,
+  `memfd_create` (an unlinked file of the memory filesystem), `ftruncate`
+  (grow by writing the last byte), `fcntl` seals → 0, `getrandom` (the
+  host's), `clock_gettime`/`gettimeofday` (host clock plus a measured
+  offset, no kernel call), stdio (fds 0–2: `write`/`writev` to fds 1 and 2
+  go to `host_console_write()`; `fstat`, `ioctl`, `close` of 0–2 are faked
+  as a tty), `openat` flag translation;
+- and since Phase 3: `execve` (221, patch 0005 → `runtime/ext/gexec.c`) and
+  `mount` of type `hostfs` → `-EPERM` (patch 0010);
+- passes everything else to `lkl_syscall()`.
+
+Guest libraries that need the host (EGL in Chromium NX; `libnx2host.so`
+here) get a host function's address with `GX_SYS_HOST_SYMBOL` and call it
+through `gx_hostcall`, which runs it on the thread's host stack with the
+guest's arguments as they are (same calling convention). The host function
+must not call back into the guest.
+
+## 4. Memory on each host
+
+gmem keeps one byte of state per 4 KB page of one reserved arena
+(`page_state[]`, static: 64 MB for the 256 GB arena both our hosts use) and
+gives the host two windows: data (anonymous memory) and images (files mapped
+with their code, and code). Anonymous data is committed in 1 MB units and is
+always readable and writable for the host whatever the guest's protection
+(no signals, so a protection is only ever a fault; and fewer records for the
+kernel, C6). Since patch 0002 only aarch64 ELF files are images; any other
+file is data.
+
+| | PC bench, plain | PC bench, nx2-like | Switch 2 |
+|---|---|---|---|
+| arena | 256 GB `mmap(PROT_NONE, NORESERVE)` | same | the largest free run of the stack region (images) to the end of the alias region (data); what lies between is a hole (`host_reserved_hole`) |
+| data | anywhere | after the image window, 1 GB gap | alias region, `svcMapPhysicalMemory` (fresh, zeroed), `svcSetMemoryPermission` for R/none; never executable (refused) |
+| images | anywhere | first 1,280 MB | ≤ 1,280 MB of the stack region (640 MB left for thread stacks), pages of a 512 MB heap pool (ours; upstream 1 GB): data by `svcMapMemory`, code by RO `MapJitCode` (65010), back to data by `UnmapJitCode` (65011) + `svcMapMemory` |
+| writable and executable | made so by turns on faults (`gmem_fault`) | refused, run aborted (C2) | refused (`gx_refuse_wx`, patch 0006); upstream left the turns, which need faults the console never delivers |
+| shared memory | `memfd` views | none (C3); a second view at once aborts | none: every view is the one copy |
+| commit refused when | never | pool, data, blocks or code over the console's numbers | pool empty, `0x10801`, more than 8,000 blocks (ours; upstream 8,500 mapped) |
+
+**Code mappings (STATUS question 15).** On the console each executable run
+made in the image window is one `MapJitCode`. A library costs two: its code
+segment, and the veneer pool `add_image()` commits read/execute at once. The
+bench measured this: `jitcount 1000` made 1,000 mappings and 2,007 code
+mappings (`build/bench/logs/plain/jitcount.log`); hello alone needs 6–7
+(ld.so, libc, the program, their pools). With Phase 1's ~270 the console
+would stop at about 135 libraries. CPython with its extension modules and
+`cryptography` will be near that (Phase 4). Whether gx's contiguous mappings
+in the image window meet the same limit as Phase 1's scattered 4 KB regions
+is what the console run measures (`jitcount 600`, last in the list; the RO
+table in `nx.c` is raised to 1,024 so the kernel or RO refuses first).
+
+**The bench's block model** (`runtime/ext/budget.c`): one state byte per
+page (mapped or not, protection, window); blocks are the runs of equal
+state, gaps included; neighbours with the same state merge (as
+`svcMapPhysicalMemory` did in the probe). Peaks per test are in each log's
+`budgets at exit` line. The console counts with `svcQueryMemory` over the
+whole address space instead; the two are compared in the hardware run.
+
+## 5. What each `__SWITCH2__` block of upstream does
+
+`gmem.c`: line 254/322/760 — the `cntvct_el0` → `cntpct_el0` rewrite in
+loaded code and its count (C4). Patch 0003 makes it `gx_patch_counter`, set
+on the Switch 2 and in nx2-like mode. `gsys.c`, `gelf.c`, `tramp.S`,
+`nat.c`, `hostfs_nx.c`: none.
+
+`host_nx.c`:
+
+| Line | What | In `runtime/host/nx.c` |
+|---|---|---|
+| 80 | V8 `--jitless`: no fault ever reaches gx, so no memory writable and executable by turns | n/a (browser); the reason is our `gx_refuse_wx` |
+| 148 | Thread stacks 4 MB main, 2 MB others: Zink's shader compiler overflows smaller ones, silently | kept |
+| 169 | Use every core of `InfoType_CoreMask` (6), not three | kept |
+| 384 | newlib's stderr to the log (OunceVK's EGL messages) | not needed yet (no GL) |
+| 492 | RO's `MapJitCode`/`UnmapJitCode` on hbloader's `ldr:ro` session instead of the code-memory syscalls the game process lacks | kept |
+| 662, 828 | Switch 1 only: one window, code memory by `svcMapProcessCodeMemory` | left out |
+| 1018–1457 (the `#else`) | The Switch 2 guest memory of §4 | copied as it is, numbers marked |
+| 1531 | No shared memory; `HOST_HEAP` 3 GiB | none; H = 2 GiB (ADR 0010) |
+| 1571 | `__libnx_initheap`: keep H, give the rest of the heap back for the alias region | kept (always, not only "browser mode") |
+| 1752 | Library threads without a stack size get 1 MB, on any core (`--wrap=__syscall_thread_create`) | left out until a library makes threads (Phase 8, GL) |
+| 1803 | `abort`/`assert`/`exit` wrappers that log the caller first | left out; stage markers cover Phase 3 |
+| 2127–2828 | EGL/GL: no crop or turn, console vs GPU frame registration, `glGetInternalformativ` | Phase 8 |
+| 3704–4571 | 1080p handheld, Joy-Con 2 mouse, pointer painter, touch scale | Phases 6/8 |
+| 5195, 5504, 5595, 5625, 5694, 5775, 5844 | log lines, a beacon thread, `images_reserve()` before any thread (thread stacks land anywhere in the stack region), EGL debug env, `-c3` → all cores, no restart into the launcher (the title is the game) | `images_reserve()` first: kept; the rest n/a |
+
+## 6. Things found in Phase 3
+
+- **ptrace (STATUS question 6).** `ptrace(PTRACE_TRACEME)` from an aarch64
+  guest returns **0** through gx and LKL on the bench, plain and nx2-like
+  (`tests/bench/ptrace.c`). Through Box64 with an x86-64 program: Phase 7.
+- **Mount points must be in the image.** The root is mounted read-only;
+  without `/tmp` the stdio placeholders are not made and the guest's first
+  `open` is fd 0, which gsys fakes as a tty: ld.so then took `libc.so.6`
+  for the program (both with zero device and inode). The bench now refuses
+  to start without them.
+- **Mount options are a page.** `copy_mount_options()` copies 4 KB; with no
+  MMU nothing stops it at the end of a short string: the host passes options
+  in a page of its own. A guest's `mount` with options near the end of a
+  mapping would fault in the host (open item below).
+- **A reused thread slot kept its LKL task id**, so execve's interrupt went
+  to a dead task: `do_clone()` now clears it (in patch 0005).
+- **hostfs over the Mac's shared folder** (virtiofs) hung removing a file
+  just written; not investigated (the bench tests use a folder inside the
+  container; the console's is the SD card).
+
+## 7. Syscall gaps (Phase 2's 77, the Box64 process to the title screen)
+
+"gx": handled in `gsys.c`; "LKL": passed to the kernel (generic Linux
+semantics, no MMU); "bench" marks the ones a Phase 3 bench test exercises.
+
+| Syscalls | Where | Notes |
+|---|---|---|
+| `futex` (bench), `clone` threads (bench), `set_tid_address`, `set_robust_list`, `gettid`, `getpid`, `getppid`, `sched_getaffinity`, `sched_setscheduler` | gx | `getpid` is always 100 |
+| `mmap`, `munmap`, `mprotect`, `brk`, `madvise` (bench) | gx | **`mmap` RWX anonymous (48 in Phase 2, Box64's bridges and dynarec)**: refused on the console (C2) → Phase 7 must give Box64 W^X memory (gap G-1) |
+| `rt_sigaction`, `rt_sigprocmask` | gx | no-ops (C8); `rt_sigreturn` never needed (nothing delivered) |
+| `clock_gettime` (bench), `clock_nanosleep` (bench), `ppoll` (bench), `getrandom` | gx / LKL | |
+| `read`, `write`, `writev`, `lseek`, `pread64`, `openat`, `close`, `newfstatat`, `fcntl`, `ioctl`, `readlinkat`, `faccessat`, `faccessat2`, `getcwd`, `getdents64` (bench), `dup`, `dup3`, `pipe2` (bench), `umask`, `mkdirat`, `unlinkat` (bench), `symlinkat`, `renameat`, `utimensat`, `ftruncate`, `fdatasync` | LKL (fds 0–2 partly gx) | |
+| `socket`, `connect` (bench), `recvmsg`, `recvfrom`, `sendmsg`, `sendto`, `shutdown`, `setsockopt`, `getpeername` | LKL + NAT | X11's `recvmsg` goes away with the X11 shim (Phase 8) |
+| `uname`, `prctl`, `sysinfo`, `prlimit64` (partly gx), `getuid`, `geteuid`, `getgid`, `getegid`, `sched_get_priority_min/max`, `inotify_init1`, `inotify_add_watch` | LKL | |
+| `ptrace` | LKL | 0 on the bench (above) |
+| `memfd_create` | gx | |
+| `personality` | LKL | fails in Phase 2 too; harmless |
+| `execve` | **gx since Phase 3** (bench) | in place (ADR 0009) |
+| `clone(CLONE_VM\|CLONE_VFORK)`, `wait4` | gx: `-ENOSYS`; LKL: `-ECHILD` | **Box64 runs `sh -c lscpu`** (popen) at start-up: must fail cleanly or be patched in Phase 7 (gap G-2) |
+| `shmget`, `shmat`, `shmctl`, `shmdt` | LKL (SysV IPC, no MMU) | Mesa's MIT-SHM on the bench only; gone with the GL shim (C3) |
+
+Implemented or stubbed now: `execve`; `mount` of hostfs refused. Not cheap,
+left as gaps for the phases that need them (proposed issues, not filed yet):
+
+- **G-1** Box64's RWX anonymous mappings (bridges in the interpreter build,
+  code cache in the dynarec): Phase 7 / 10.
+- **G-2** Box64's `vfork` + `execve` of `sh -c lscpu`: Phase 7.
+- **G-3** A guest `mount` whose options string ends near the end of a
+  mapping would make the kernel read past it (no MMU): copy options into a
+  page in gsys before passing them on.
+- **G-4** An x86-64 file mapped `MAP_FIXED` into a small `PROT_NONE`
+  reservation lands in the image window (gmem puts such reservations there
+  for ld.so); it is data there (pool memory, not a code mapping), logged.
+  Box64's loader will show whether it matters (Phase 7).
+- **G-5** `#!` scripts in `execve` return `ENOEXEC`; nothing needs them yet.

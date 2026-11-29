@@ -136,10 +136,11 @@ guardrails:
 	gitleaks git --redact --no-banner --config .gitleaks.toml .
 
 lint:
-	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit
+	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit \
+	  runtime/*.sh runtime/lkl/build.sh tests/bench/run.sh
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
-	  tools/ref/*.py tools/logserver.py tools/probe_report.py
+	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 
