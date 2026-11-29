@@ -20,6 +20,8 @@ gx/guest/hostlib.c
 gx/lkl/virtio_blk.c
 gx/lkl/virtio-defer.c
 nro/source/nx_host.c
+# Endianness helpers LKL's host library wants under newlib (console only).
+gx/nx/endian.h
 # Upstream's guest test programs (make bench runs them).
 gx/tests/hello.c
 gx/tests/threads.c

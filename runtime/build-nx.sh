@@ -1,0 +1,87 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Builds the Phase 3 console test build in docker/lkl-nx (the devkit plus a
+# kernel build's tools):
+#   build/nx/ttr-nx2.nro    gx with the console host (runtime/host/nx.c)
+#   build/nx/rootfs.ext4    the bench's test root (runtime/build-bench.sh),
+#                           with /etc/console.txt: what the NRO runs
+# Needs build/lkl-nx (make lkl-nx) and build/bench/test-rootfs.ext4 (make
+# bench-build). Run by `make nro`. Same commit, same bytes: the commit is
+# compiled in, no date.
+#
+# Follows Chromium NX gx/build-nx.sh (SWITCH2=1) for the flags, the LKL host
+# library files, the objcopy of the kernel and the link; leaves out the
+# browser, the launcher and every library they need (OunceVK, FFmpeg, curl,
+# FreeType, ...).
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+LKL=$ROOT/build/lkl-nx
+OUT=$ROOT/build/nx
+SRC=$OUT/src
+COMMIT=${COMMIT:-unknown}
+export DEVKITPRO=${DEVKITPRO:-/opt/devkitpro}
+export PATH=$DEVKITPRO/devkitA64/bin:$DEVKITPRO/tools/bin:$PATH
+CROSS=aarch64-none-elf-
+LIBNX=$DEVKITPRO/libounce
+PORTLIBS=$DEVKITPRO/portlibs/switch
+[ -e "$LKL/lkl-nro.o" ] || { echo "build-nx: no $LKL/lkl-nro.o (make lkl-nx)" >&2; exit 1; }
+[ -e "$ROOT/build/bench/test-rootfs.ext4" ] || { echo "build-nx: no test root (make bench-build)" >&2; exit 1; }
+
+rm -rf "$OUT"
+mkdir -p "$OUT/obj" "$OUT/lkl"
+"$ROOT/runtime/series.sh" apply "$SRC" >"$OUT/series.log"
+
+# LKL's host library files that are not POSIX, as Chromium NX compiles them;
+# its virtio block device replaced by gx's (requests on threads of their own).
+cp "$LKL"/lib/* "$OUT/lkl/"
+cp "$SRC/gx/lkl/virtio_blk.c" "$OUT/lkl/virtio_blk.c"
+cat "$SRC/gx/lkl/virtio-defer.c" >>"$OUT/lkl/virtio.c"
+mkdir -p "$OUT/include"
+cp -r "$LKL/include/." "$OUT/include/"
+printf '#define LKL_HOST_CONFIG_AARCH64 y\n#define LKL_HOST_CONFIG_VIRTIO_NET y\n#define LKL_HOST_CONFIG_VIRTIO_BLK y\n' \
+	>"$OUT/include/lkl_autoconf.h"
+
+CPU=$(sed -n 's/^SWITCH2_CPU[[:space:]]*:=[[:space:]]*//p' "$LIBNX/switch2_cpu.mk")
+ARCH="$CPU -mtp=soft -fPIE"
+# The arena spans the stack region and the alias region (Phase 1: the alias
+# region ends at 256 GB), so 256 GB of addresses; gmem's page table is one
+# byte per page of it (64 MB of the host heap).
+CFLAGS="-g -O2 -ffunction-sections $ARCH -D__SWITCH__ -D__SWITCH2__ -DGX_ARENA_SIZE=(256UL<<30) \
+	-I$LIBNX/include -I$PORTLIBS/include -I$OUT/include -I$SRC/gx/nx -I$SRC/gx \
+	-I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform -iquote $OUT/lkl"
+WARN_UP="-Wall"
+WARN_OURS="-Wall -Wextra -Werror -Wno-unused-parameter"
+
+echo "== ttr-nx2.nro ($COMMIT)"
+objs=()
+cc_one() {   # cc_one <warnings> <source> [extra flags...]
+	local o
+	o="$OUT/obj/$(basename "${2%.*}").o"
+	# shellcheck disable=SC2086
+	${CROSS}gcc $CFLAGS $1 "${@:3}" -c "$2" -o "$o"
+	objs+=("$o")
+}
+for f in tramp.S gmem.c gelf.c gsys.c nat.c; do
+	cc_one "$WARN_UP" "$SRC/gx/$f"
+done
+cc_one "$WARN_UP" "$SRC/gx/hostfs_nx.c" '-DGX_HOSTFS_DIR="/switch/ttr-nx2"'
+cc_one "$WARN_UP" "$SRC/nro/source/nx_host.c"
+for f in iomem.c jmp_buf.c utils.c virtio.c virtio_net.c virtio_blk.c net.c fs.c; do
+	cc_one "-w" "$OUT/lkl/$f"
+done
+for f in runtime/ext/gexec.c runtime/ext/hostpipes.c runtime/ext/runlist.c \
+	host/bridge/registry.c host/platform/log.c; do
+	cc_one "$WARN_OURS" "$ROOT/$f"
+done
+cc_one "$WARN_OURS" "$ROOT/runtime/host/nx.c" "-DTTR_COMMIT=\"$COMMIT\""
+# shellcheck disable=SC2086
+${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/ttr-nx2.map" -Wl,--wrap=lkl_syscall \
+	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS/lib" -lounce_core -lm -o "$OUT/ttr-nx2.elf"
+nacptool --create "TTR NX2 runtime tests (unofficial)" "TTR NX2 contributors" "0.3.0" "$OUT/ttr-nx2.nacp"
+# No icon: rule 8 (no artwork that is not the project's own).
+elf2nro "$OUT/ttr-nx2.elf" "$OUT/ttr-nx2.nro" --nacp="$OUT/ttr-nx2.nacp"
+cp "$ROOT/build/bench/test-rootfs.ext4" "$OUT/rootfs.ext4"
+ls -la "$OUT/ttr-nx2.nro" "$OUT/rootfs.ext4"
+sha256sum "$OUT/ttr-nx2.nro" "$OUT/rootfs.ext4" | sed "s|$OUT/||"

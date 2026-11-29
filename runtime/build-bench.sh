@@ -87,5 +87,25 @@ du -sh "$OUT/root" | sed 's/^/root: /'
 
 echo "== test-rootfs.ext4"
 size_kb=$(( $(du -sk "$OUT/root" | cut -f1) * 2 + 8192 ))
-mke2fs -q -t ext4 -L ttr-nx2-test -E root_owner=0:0 -d "$OUT/root" "$OUT/test-rootfs.ext4" "${size_kb}k"
+# The same bytes from the same commit: fixed times on every file, a fixed
+# UUID and hash seed, mke2fs's own clock at 0, and no backup superblocks
+# (sparse_super2, num_backup_sb=0: mke2fs stamps them with the real time and
+# debugfs below only sets the primary).
+find "$OUT/root" -exec touch -h -d @0 {} +
+E2FSPROGS_FAKE_TIME=0 mke2fs -q -t ext4 -L ttr-nx2-test -U 6f2a1c4e-5d3b-4a7e-9c1f-0b8d2e7a4c15 \
+	-O sparse_super2 \
+	-E root_owner=0:0,hash_seed=3c9e7b21-8f4d-4e6a-a2b5-1d7c9f0e3b48,num_backup_sb=0 -d "$OUT/root" \
+	"$OUT/test-rootfs.ext4" "${size_kb}k"
+# mke2fs 1.47.0 stamps the inodes it makes, and the superblock, with the real
+# time whatever E2FSPROGS_FAKE_TIME says: set them to 0 afterwards (and
+# debugfs's own close with its fake clock).
+used=$(( $(find "$OUT/root" | wc -l) + 16 ))
+{
+	for f in wtime mtime mkfs_time lastcheck; do echo "ssv $f 0"; done
+	for ((i = 1; i <= used; i++)); do
+		for f in atime ctime mtime crtime; do echo "sif <$i> $f 0"; done
+	done
+} >"$OUT/zero-times.debugfs"
+E2FSPROGS_FAKE_TIME=1 debugfs -w -f "$OUT/zero-times.debugfs" "$OUT/test-rootfs.ext4" >/dev/null 2>&1
+e2fsck -fn "$OUT/test-rootfs.ext4" >/dev/null
 ls -la "$OUT/test-rootfs.ext4"

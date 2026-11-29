@@ -217,8 +217,17 @@ test-nx2like: bench-build
 series-check:
 	runtime/series.sh check
 
+# The Phase 3 console test build: build/nx/ttr-nx2.nro and rootfs.ext4 (the
+# bench's test root). Deploy both with
+#   make deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4"
+NRO_COMMIT = $(shell git -C $(ROOT) describe --always --dirty=-dirty --abbrev=12 --match=NeVeR)
+nro: lkl-nx bench-build
+	$(DOCKER_RUN) -e COMMIT=$(NRO_COMMIT) $(LKLNX_IMAGE) runtime/build-nx.sh
+	@[ "$$(dd if=build/nx/ttr-nx2.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
+	  { echo "nro: build/nx/ttr-nx2.nro has no NRO0 magic at 0x10" >&2; exit 1; }
+
 # --- later phases ---------------------------------------------------------------
-nro rootfs:
+rootfs:
 	@echo "make $@: not implemented in this phase" >&2
 	@exit 1
 
