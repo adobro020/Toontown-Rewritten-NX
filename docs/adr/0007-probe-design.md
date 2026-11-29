@@ -33,9 +33,11 @@ that every probe id in the sources has a verdict.
 The memory-record probe maps 64 KB pieces with 64 KB gaps, not 1 MB pieces
 as the phase prompt says: 12,000 pieces of 1 MB need 12 GB, more than the
 console has, while the quantity under test is the number of kernel records,
-not bytes. It stops at a refusal, at 12,000 pieces, when a small SD-card
-write fails, or when the process's system resource is 95 % used, then gives
-every piece back before recording.
+not bytes. It stops at a refusal, at 12,000 pieces, or when a small SD-card
+write fails, then gives every piece back before recording. (A stop at 95 %
+of the process's system resource was dropped after the first console run:
+that counter read 99.6 % before the probe began and never moved, so it
+stopped the probe at once and measured nothing.)
 
 ## Consequences
 

@@ -369,7 +369,7 @@ void probe_records(void)
     u64 start = 0, space = 0;
     unsigned pieces = 0;
     Result refusal = 0;
-    bool sd_ok = true, resource_stop = false;
+    bool sd_ok = true;
     u64 blocks0 = count_memory_blocks(NULL);
     u64 res_total = info(InfoType_SystemResourceSizeTotal, CUR_PROCESS_HANDLE, 0, NULL);
 
@@ -410,16 +410,15 @@ void probe_records(void)
             jk_uint(&v, "blocks_mapped", mapped);
             jk_uint(&v, "blocks_all", all);
             jk_uint(&v, "system_resource_used", used);
+            jk_num(&v, "t_ms", ms_since(t0));
             jk_bool(&v, "sd_ok", sd_ok);
             jb_end(&v);
+            // No stop on the system resource counter: on the console it read
+            // 2,088,960 of 2,097,152 before this probe began and never moved
+            // (session 3, 2026-11-29), so it says nothing about the records.
+            // The stops are a refusal, the SD card failing, or the cap.
             if (!sd_ok)
                 break;
-            // Leave headroom in the process's own kernel resource: past it,
-            // nothing (not even the SD card) answers.
-            if (res_total && used > res_total / 100 * 95) {
-                resource_stop = true;
-                break;
-            }
         }
     }
     jb_arr_end(&v);
@@ -442,14 +441,13 @@ void probe_records(void)
     jk_uint(&v, "system_resource_peak", res_peak);
     jk_rc(&v, "unmap_rc", unmap_rc);
     jk_bool(&v, "sd_ok_after_unmap", sd_after);
-    jk_bool(&v, "stopped_for_resource", resource_stop);
     jb_end(&v);
     char path[256];
     remove(probe_path(path, sizeof(path), "cache/records-probe.txt"));
     // Expected: refusal or SD failure around 10,000 records (C6).
-    // Pass: a limit showed itself (refusal, SD failure, or the kernel
-    // resource nearly spent) at 8,000-12,500 blocks. Anything else changes C6.
-    bool limit_seen = R_FAILED(refusal) || !sd_ok || resource_stop;
+    // Pass: a limit showed itself (refusal or SD failure) at 8,000-12,500
+    // blocks. Anything else changes C6.
+    bool limit_seen = R_FAILED(refusal) || !sd_ok;
     verdict ver = limit_seen && blocks_peak >= 8000 && blocks_peak <= 12500 ? V_PASS : V_FAIL;
     result(PROBE_ID("memory.records"), ver, &v, ms_since(t0),
            "about 10,000 records before the kernel stops serving the process (C6); gx stops at 8,500",
