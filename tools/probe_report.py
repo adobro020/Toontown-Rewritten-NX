@@ -7,9 +7,10 @@
         latest verdict of every probe, per mode, and what is missing
     probe_report.py merge RESULTS.jsonl --mode handheld --out docs/hardware/probe-YYYYMMDD-handheld.json
         the latest result of every probe in that mode, in one JSON file
-    probe_report.py check RESULTS.jsonl
-        exit 1 unless every probe has a verdict in both modes (destructive
-        probes: in either) and every "not_run" states a reason
+    probe_report.py check RESULTS.jsonl [--modes handheld]
+        exit 1 unless every probe has a verdict in both modes (or the
+        modes given; destructive probes: in either) and every "not_run"
+        states a reason
 
 The list of probes comes from the probe's own sources: every id appears
 there once as PROBE_ID("...") (host/probe/source/*.c).
@@ -61,11 +62,12 @@ def latest(results: list[dict[str, Any]], mode: str | None) -> dict[str, dict[st
     return by
 
 
-def problems(results: list[dict[str, Any]], ids: list[str]) -> list[str]:
+def problems(results: list[dict[str, Any]], ids: list[str],
+             wanted: tuple[str, ...] = MODES) -> list[str]:
     out: list[str] = []
     for pid in ids:
         once = pid.startswith(ONCE_PREFIXES)
-        modes: tuple[str | None, ...] = (None,) if once else MODES
+        modes: tuple[str | None, ...] = (None,) if once else wanted
         for mode in modes:
             r = latest(results, mode).get(pid)
             where = mode or "any mode"
@@ -88,7 +90,7 @@ def cmd_summary(args: argparse.Namespace) -> int:
                 continue
             reason = f" - {r['reason']}" if r.get("reason") else ""
             print(f"  {r.get('verdict', '?'):9} {pid}{reason}")
-    missing = problems(results, ids)
+    missing = problems(results, ids, args.modes)
     print(f"== {len(missing)} missing" + (":" if missing else ""))
     for m in missing:
         print(f"  {m}")
@@ -122,11 +124,19 @@ def cmd_merge(args: argparse.Namespace) -> int:
 
 
 def cmd_check(args: argparse.Namespace) -> int:
-    found = problems(read_results(args.results), expected_ids())
+    found = problems(read_results(args.results), expected_ids(), args.modes)
     for p in found:
         print(p)
     print(f"probe_report: {'ok' if not found else f'{len(found)} problem(s)'}")
     return 1 if found else 0
+
+
+def modes_arg(text: str) -> tuple[str, ...]:
+    modes = tuple(m.strip() for m in text.split(",") if m.strip())
+    bad = [m for m in modes if m not in MODES]
+    if not modes or bad:
+        raise argparse.ArgumentTypeError(f"modes are {', '.join(MODES)}; got {text!r}")
+    return modes
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -135,6 +145,12 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("summary", "merge", "check"):
         p = sub.add_parser(name)
         p.add_argument("results", type=Path, nargs="+")
+        if name in ("summary", "check"):
+            # A mode the owner decided not to run (docs/STATUS.md) is left
+            # out here, never silently: the summary still lists both.
+            p.add_argument("--modes", type=modes_arg, default=MODES,
+                           help="comma-separated modes that must be complete "
+                                "(default: handheld,docked)")
         if name == "merge":
             p.add_argument("--mode", choices=MODES, required=True)
             p.add_argument("--out", type=Path)

@@ -68,6 +68,15 @@ class ProbeReport(unittest.TestCase):
         self.assertIn("jit.second_thread: no result (docked)", out.getvalue())
         self.assertIn("audio.tone: not run without a reason (handheld)", out.getvalue())
 
+    def test_check_can_be_limited_to_handheld(self) -> None:
+        lines = [ln for ln in self.full() if '"docked"' not in ln]
+        path = str(self.write(lines))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(probe_report.main(["check", path]), 1)
+            self.assertEqual(probe_report.main(["check", path, "--modes", "handheld"]), 0)
+        with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
+            probe_report.main(["check", path, "--modes", "tv"])
+
     def test_latest_result_wins_and_cut_lines_are_skipped(self) -> None:
         lines = self.full()
         lines.append(line("jit.second_thread", "handheld", verdict="pass", session=2))

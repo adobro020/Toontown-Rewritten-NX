@@ -62,7 +62,7 @@ No hardware is needed for Phase 0. Optional smoke test: copy
 |---|---|---|
 | Redaction filter unit tests pass on macOS (`make test`), including values split across two writes | **done** | `make test`: `63 passed` (tests/unit + tests/launcher). `tests/unit/test_log_c.py` builds `tests/unit/c/test_log.c` + `host/platform/log.c` with `-Wall -Wextra -Werror` and ASan/UBSan: `test_log: 124540 checks, 0 failures` on macOS clang and on Debian 12 gcc 12.2 (bench container). Every case is fed whole, in two writes split at every byte, byte by byte and in random pieces; lines longer than the 1 KB line buffer with the secret across the piece edge; `log_flush` mid-line passes nothing on |
 | `make deploy IP=…` then `make logs IP=…` under 60 s for a 5 MB NRO (human-timed) | **pending human** | tools done and tested against a fake `lftp` (`tests/unit/test_deploy_tools.py`: only `/switch/ttr-nx2/` paths, `..` refused, password never in argv, `console.local` read but never executed, port defaults to 21, no remote deletes). Note: `probe.nro` is 16.8 MB (OunceVK linked in), so the timed upload is larger than the criterion's 5 MB |
-| `probe-report.json` for handheld and docked; every probe has a verdict; no "not run" without reason | **pending human** | 42 probe ids (`tools/probe_report.py check` enforces both modes, destructive ones once) |
+| `probe-report.json` for handheld and docked; every probe has a verdict; no "not run" without reason | **handheld: in progress; docked: skipped by the owner's decision (2026-11-29)** | 42 probe ids (`tools/probe_report.py check --modes handheld`; destructive ones once). Main build handheld: sessions 1–2 (`docs/hardware/runs/`); memory build pending. Docked not run: what G3 asks (memory, JIT, GL availability, sockets, keyboard applet) comes from the loader, kaiHEN and the driver, not the mode. What docked could still change (TV output size, GL on it, audio over HDMI, the keyboard and pad off the console) is left to Phase 8/11 |
 | Each destructive probe's outcome recorded; for each that killed the process the last log line names the stage | **pending human** | marker + `STAGE … begin` synced before the step; `marker_conclude()` records `last_log_line` and `last_line_names_stage` at the next start |
 | Generated code through the JIT API returned 42 on the main thread and a second thread | **pending human** | `jit.region_*mb`, `jit.second_thread` (second thread waits, invalidates its own range, then calls; then a range republish to 43) |
 | `probe-summary.md` marks C1–C6 confirmed / refuted / changed with the measured value | **pending human** | written when the logs come back |
@@ -211,3 +211,7 @@ Deviations from the phase prompt, with reasons:
 13. **Console address (Phase 1).** It is in the git-ignored
     `tools/console.local` on this Mac only; the guard rails reject that file
     in any commit.
+14. **Docked probe run skipped (decided, 2026-11-29).** The owner chose not
+    to run the probes docked. Recorded in the Phase 1 table; the docked
+    display, audio and controller checks move to Phase 8 (display, audio,
+    input) and the frame-rate work of Phase 11.
