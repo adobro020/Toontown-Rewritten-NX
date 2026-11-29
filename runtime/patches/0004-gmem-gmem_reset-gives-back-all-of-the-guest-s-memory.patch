@@ -1,0 +1,96 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:55:34 -0500
+Subject: [PATCH] gmem: gmem_reset() gives back all of the guest's memory
+
+Why: execve replaces the guest in the same process (ADR 0009, step 4):
+the old program's memory must go back to where it was before the first
+program, or 100 execs leak it. gmem_reset() unmaps every run of pages in
+use (through unmap_range(), so shared views are counted down and their
+copies written back), closes the shared copies kept without views,
+forgets the images, the foreign ranges and the break, and resets the
+search hints. The reservation and its holes stay.
+
+gmem_committed() says how much is committed, for the bridge's sys.info
+and the execve test (committed memory after 100 execs within 1 MB of the
+first).
+---
+ gx/gmem.c | 50 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ gx/gx.h   |  3 +++
+ 2 files changed, 53 insertions(+)
+
+diff --git a/gx/gmem.c b/gx/gmem.c
+index 4fa66a9..843355f 100644
+--- a/gx/gmem.c
++++ b/gx/gmem.c
+@@ -1838,6 +1838,56 @@ long gmem_brk(uint64_t addr)
+ 	return (long)addr;
+ }
+ 
++/*
++ * Gives back everything the guest has, for execve (runtime/ext/gexec.c): its
++ * mappings, the images and their veneer pools, the copies of shared files
++ * (written back to their files), the break. The arena stays reserved and the
++ * holes stay holes. Called with every other guest thread gone. Returns the
++ * pages still committed afterwards (0 unless something could not be given
++ * back).
++ */
++uint64_t gmem_reset(void)
++{
++	uint64_t pages = arena_size / GX_PAGE;
++
++	host_lock_acquire(lock);
++	/* Runs of pages in use, found a word at a time: the arena is tens of
++	 * gigabytes of addresses and the guest used a little of it. */
++	for (uint64_t p = 0; p < pages;) {
++		uint64_t q;
++
++		if (!(p & 7) && p + 8 <= pages && !*(const uint64_t *)&page_state[p]) {
++			p += 8;
++			continue;
++		}
++		if (!page_state[p] || (page_state[p] & PG_HOLE)) {
++			p++;
++			continue;
++		}
++		for (q = p; q < pages && page_state[q] && !(page_state[q] & PG_HOLE); q++)
++			;
++		unmap_range((uint64_t)arena + p * GX_PAGE, (q - p) * GX_PAGE);
++		p = q;
++	}
++	/* Shared files that outlived their views. */
++	for (int i = 0; i < MAX_SHARED; i++)
++		if (shared[i].kept)
++			close_shared(&shared[i]);
++	memset(images, 0, sizeof(images));
++	foreign_count = 0;
++	brk_start = brk_cur = 0;
++	for (int kind = GX_ARENA_DATA; kind <= GX_ARENA_IMAGES; kind++)
++		search_hint[kind] = window_lo[kind];
++	host_lock_release(lock);
++	return committed_pages;
++}
++
++/* What the guest has committed now, in bytes (the bridge's sys.info). */
++uint64_t gmem_committed(void)
++{
++	return committed_pages * GX_PAGE;
++}
++
+ /* For crash reports: the image addr belongs to, if any. */
+ int gmem_describe(uint64_t addr, uint64_t *base)
+ {
+diff --git a/gx/gx.h b/gx/gx.h
+index 9c988d3..290d8de 100644
+--- a/gx/gx.h
++++ b/gx/gx.h
+@@ -104,6 +104,9 @@ void gmem_set_brk(uint64_t start);
+ /* Reserves room for an ELF image plus the veneers its syscalls will need. */
+ long gmem_reserve_image(uint64_t span);
+ int gmem_describe(uint64_t addr, uint64_t *base);
++/* Gives back all the guest's memory (execve); returns pages still committed. */
++uint64_t gmem_reset(void);
++uint64_t gmem_committed(void);
+ void gmem_report(void);
+ /* For the host to call when the guest's memory at addr refused an access (a
+  * jump to it if exec, a read or a write otherwise): returns whether the access

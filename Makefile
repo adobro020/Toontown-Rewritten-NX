@@ -172,8 +172,41 @@ human-run: image-bench box64-bench
 	  -p 127.0.0.1:5900:5900 $(BENCH_IMAGE) \
 	  tools/ref/human-run.sh $(or $(MODE),dynarec) $(if $(STRACE),--strace)
 
+# --- Phase 3: the gx runtime (runtime/, docs/runtime-notes.md) -----------------
+# LKL at the pinned commit (runtime/lkl/pin.env) with the recorded config. The
+# kernel trees live in a Docker volume (fast, and off the Mac's shared folder);
+# the results land in build/lkl-<target>/. Runs as root in the container for
+# the volume, then gives the results back to this user.
+LKL_VOLUME := ttr-nx2-lkl
+LKL_COMMIT := $(shell sed -n 's/^LKL_COMMIT=//p' $(ROOT)/runtime/lkl/pin.env)
+LKL_RUN = $(DOCKER) run --rm -v $(LKL_VOLUME):/lkl -v "$(ROOT):/work" -w /work
+USER_IDS := $(shell id -u):$(shell id -g)
+
+lkl-bench: image-bench
+	@grep -qs "$(LKL_COMMIT)" build/lkl-bench/STAMP || \
+	  $(LKL_RUN) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
+	    chown -R $(USER_IDS) /work/build/lkl-bench /work/runtime/lkl; exit $$rc'
+
+# gx with the bench host, the guest test programs, test-rootfs.ext4.
+bench-build: image-bench lkl-bench
+	$(DOCKER_RUN) $(BENCH_IMAGE) runtime/build-bench.sh
+
+# Upstream's five tests and ours, natively in the arm64 container (no
+# qemu-user); the network tests need the container's network.
+bench: bench-build
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh plain
+
+# The same under the console's constraints (ADR 0010), plus a deliberate
+# violation of each of C1-C4 and C6.
+test-nx2like: bench-build
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh nx2like
+
+# The patch series applies cleanly to the pinned Chromium NX (ADR 0008).
+series-check:
+	runtime/series.sh check
+
 # --- later phases ---------------------------------------------------------------
-nro bench test-nx2like rootfs:
+nro rootfs:
 	@echo "make $@: not implemented in this phase" >&2
 	@exit 1
 

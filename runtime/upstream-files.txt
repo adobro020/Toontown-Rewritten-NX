@@ -1,0 +1,28 @@
+# Chromium NX files (third_party/chromium-nx at the pinned commit) that the
+# runtime is built from, before runtime/patches/. Paths are the submodule's.
+# Licence: GPL-2.0 (Chromium NX LICENSE); provenance in THIRD_PARTY.md.
+#
+# The gx core: guest memory, ELF loading, syscalls, the svc trampoline.
+gx/gx.h
+gx/gmem.c
+gx/gelf.c
+gx/gsys.c
+gx/tramp.S
+# NAT from LKL's network to the host's sockets.
+gx/nat.c
+gx/nat.h
+# hostfs, host half on Horizon (console only).
+gx/hostfs_nx.c
+# Guest library whose functions are the host's (hostcall thunks).
+gx/guest/hostlib.c
+# LKL host glue for the console: virtio block device with deferred requests,
+# and LKL's host operations on libnx (threads, locks, timers, TLS).
+gx/lkl/virtio_blk.c
+gx/lkl/virtio-defer.c
+nro/source/nx_host.c
+# Upstream's guest test programs (make bench runs them).
+gx/tests/hello.c
+gx/tests/threads.c
+gx/tests/timers.c
+gx/tests/dl.c
+gx/tests/net.c

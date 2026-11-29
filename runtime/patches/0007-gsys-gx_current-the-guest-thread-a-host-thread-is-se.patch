@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:55:34 -0500
+Subject: [PATCH] gsys: gx_current, the guest thread a host thread is serving
+
+Why: host code called from inside a syscall (host_exit() when a test
+list runs several programs in one process, runtime/ext/runlist.c) needs
+the guest thread it serves, and host_exit() has no argument for it. A
+host thread serves one guest thread's syscall at a time, so a host
+thread-local set at gx_do_syscall() entry is exact.
+---
+ gx/gsys.c | 4 ++++
+ gx/gx.h   | 2 ++
+ 2 files changed, 6 insertions(+)
+
+diff --git a/gx/gsys.c b/gx/gsys.c
+index 0d7ece2..15142e9 100644
+--- a/gx/gsys.c
++++ b/gx/gsys.c
+@@ -31,6 +31,9 @@ struct gx_tp_slot gx_tp_tab[GX_MAX_THREADS] = {
+ };
+ struct gx_thread *gx_main_thread;
+ int gx_trace;
++/* The guest thread whose syscall the calling host thread is serving (host
++ * TLS): for host code that is called from a syscall, such as host_exit(). */
++__thread struct gx_thread *gx_current;
+ 
+ static int cpus = 1;
+ 
+@@ -1050,6 +1053,7 @@ long gx_do_syscall(struct gx_frame *f)
+ 	struct gx_thread *self = (struct gx_thread *)f->ctx;
+ 	long ret;
+ 
++	gx_current = self;
+ 	/* The thread's task in the kernel, which execve interrupts by its id
+ 	 * when this thread sleeps there (gx_stop_threads()). */
+ 	if (!self->lkl_tid) {
+diff --git a/gx/gx.h b/gx/gx.h
+index 6d78588..368bb99 100644
+--- a/gx/gx.h
++++ b/gx/gx.h
+@@ -152,6 +152,8 @@ long gx_execve(struct gx_frame *frame, struct gx_thread *self);
+ int gx_stop_threads(struct gx_thread *self, uint64_t timeout_ns);
+ void gx_threads_reset(struct gx_thread *self);
+ int gx_thread_count(void);
++/* The guest thread the calling host thread serves a syscall for, or NULL. */
++extern __thread struct gx_thread *gx_current;
+ /* Says where every guest thread is: what a host shows when the guest seems
+  * stuck. */
+ void gx_report_threads(void);

@@ -1,0 +1,135 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# The PC bench's test suites (make bench, make test-nx2like), in
+# docker/bench-arm64 after runtime/build-bench.sh:
+#
+#   tests/bench/run.sh plain     upstream's five tests and ours, one gx
+#                                process each, then the console's list in
+#                                one process
+#   tests/bench/run.sh nx2like   the same under the console's constraints
+#                                (gx-bench -x), then one deliberate violation
+#                                of each of C1-C4 and C6, which must end the
+#                                run with that constraint named
+#
+# The guest runs natively (arm64 container on Apple silicon), not under
+# qemu-user. Logs: build/bench/logs/<mode>/<test>.log. Exit 0 when all pass.
+set -uo pipefail
+
+MODE=${1:-plain}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+B=$ROOT/build/bench
+GX=$B/gx-bench
+IMG=$B/test-rootfs.ext4
+LOGS=$B/logs/$MODE
+TIMEOUT=${TIMEOUT:-180}
+case $MODE in
+plain) X= ;;
+nx2like) X=-x ;;
+*) echo "run.sh: plain or nx2like" >&2; exit 2 ;;
+esac
+[ -x "$GX" ] && [ -e "$IMG" ] || { echo "run.sh: build first (make bench-build)" >&2; exit 2; }
+rm -rf "$LOGS"
+mkdir -p "$LOGS"
+
+failed=0
+passed=0
+results=()
+note() { results+=("$1"); }
+
+# run <name> <expected exit> <pattern that must be in the log> <gx args...>
+run() {
+	local name=$1 want=$2 pattern=$3 log=$LOGS/$1.log code
+	shift 3
+	# The log gets gx's lines (-l) and, appended, its raw stderr: the fault
+	# report (C1) is written there directly, as the log's lock may be held.
+	# shellcheck disable=SC2086,SC2094
+	timeout "$TIMEOUT" "$GX" $X -l "$log" "$@" >>"$log" 2>&1
+	code=$?
+	if [ "$code" = "$want" ] && grep -q -- "$pattern" "$log" &&
+		{ [ "$want" != 0 ] || ! grep -q '^\(.*\] \)\?FAIL' "$log"; }; then
+		passed=$((passed + 1))
+		note "PASS  $name"
+		return 0
+	fi
+	failed=$((failed + 1))
+	note "FAIL  $name (exit $code, wanted $want), see ${log#"$ROOT"/}"
+	tail -n 25 "$log" | sed 's/^/      /' >&2
+	return 1
+}
+
+# check <name> <condition text> <command...>: an extra property of a log.
+check() {
+	local name=$1 what=$2
+	shift 2
+	if "$@"; then
+		note "  ok  $name: $what"
+	else
+		failed=$((failed + 1))
+		note "FAIL  $name: $what"
+	fi
+}
+
+echo "== $MODE: one gx process per test (native arm64, no qemu-user)"
+for t in hello threads timers dl; do
+	run "$t" 0 '\] PASS$' "$IMG" "/bin/$t"
+done
+run net 0 '\] PASS$' -n "$IMG" /bin/net
+run netconnect 0 '\] PASS$' -n "$IMG" /bin/netconnect
+run x86data 0 '\] PASS$' "$IMG" /bin/x86data
+log=$LOGS/x86data.log
+if [ "$MODE" = nx2like ]; then
+	# Plain mode has one window for everything; only here are they apart.
+	placed=$(sed -n 's/.*\] placed: at \(0x[0-9a-f]*\).*/\1/p' "$log")
+	check x86data "the mapping gx placed is outside the window of images" \
+		bash -c "grep 'foreign code of /data/x86-blob.elf at $placed' '$log' | grep -vq 'window of images'"
+fi
+check x86data "no x86 word was patched (no veneer pool opened for it)" \
+	bash -c "! grep -q 'no veneer left' '$log'"
+run bridge 0 '\] PASS$' "$IMG" /bin/bridge
+log=$LOGS/bridge.log
+check bridge "the guest's log line reached the host log, its secret redacted" \
+	bash -c "grep -q 'guest info: bridge test line, password=\[REDACTED\]' '$log' && ! grep -q hunter2 '$log'"
+run stdio 0 '\] PASS$' -p -i "a line from the host" "$IMG" /bin/stdio
+log=$LOGS/stdio.log
+check stdio "stdin and fd 3 carried the host's line, fd 4 carried the reply" \
+	bash -c "grep -q 'stdin: \"a line from the host\"; fd 3: \"a line from the host\"' '$log' &&
+		 grep -q 'fd4: reply to \"a line from the host\"' '$log'"
+check stdio "secrets on stdout and stderr redacted in the log" \
+	bash -c "grep -q 'password=\[REDACTED\]' '$log' && grep -q 'token=\[REDACTED\]' '$log' &&
+		 ! grep -q 'hunter2\|abc123' '$log'"
+run ptrace 0 '\] PASS$' "$IMG" /bin/ptrace
+note "      $(grep -o 'ptrace(PTRACE_TRACEME) = .*' "$LOGS/ptrace.log" | head -1)"
+run execve 0 '\] PASS$' "$IMG" /bin/execve 100
+log=$LOGS/execve.log
+check execve "no environment value in the log" bash -c "! grep -q 'fake-[0-9a-f]\{8\}' '$log'"
+note "      $(grep -o 'after 100 rounds.*' "$log" | head -1)"
+if [ "$MODE" = plain ]; then
+	run jitcount 0 '\] PASS$' "$IMG" /bin/jitcount 1000
+else
+	run jitcount 0 '\] PASS$' "$IMG" /bin/jitcount 100
+fi
+note "      $(grep -o 'jitcount: [0-9]* of .*' "$LOGS/jitcount.log" | head -1)"
+
+echo "== $MODE: the console's list in one process (runlist.c)"
+run list 0 'tests done: 10 passed, 0 failed, of 10' -n -L /etc/bench.txt "$IMG"
+
+if [ "$MODE" = nx2like ]; then
+	echo "== nx2like: deliberate violations (each must end the run naming its constraint)"
+	run v_c1 101 'nx2like: C1 violated' "$IMG" /bin/v_c1
+	run v_c2 102 'nx2like: C2 violated' "$IMG" /bin/v_c2
+	run v_c3 103 'nx2like: C3 violated' "$IMG" /bin/v_c3
+	run v_c4 104 'nx2like: C4 violated' "$IMG" /bin/v_c4
+	run v_c6 106 'nx2like: C6 violated' "$IMG" /bin/v_c6
+fi
+
+echo "== $MODE: budgets (peaks per test)"
+for f in "$LOGS"/*.log; do
+	line=$(grep -o 'budgets at exit: .*' "$f" | tail -1)
+	[ -n "$line" ] && printf '  %-11s %s\n' "$(basename "${f%.log}")" "${line#budgets at exit: }"
+done
+
+echo "== $MODE: summary"
+printf '%s\n' "${results[@]}"
+echo "$MODE: $passed passed, $failed failed"
+[ "$failed" = 0 ]

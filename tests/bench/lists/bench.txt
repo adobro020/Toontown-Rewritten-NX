@@ -1,0 +1,13 @@
+# The bench's run of the console's test list in one process (runlist.c):
+# every program after the first starts in place of the last one. Same order
+# as lists/console.txt; jitcount stays under the nx2-like cap here.
+hello     /bin/hello
+threads   /bin/threads
+timers    /bin/timers
+dl        /bin/dl
+x86data   /bin/x86data
+bridge    /bin/bridge
+ptrace    /bin/ptrace
+execve    /bin/execve 100
+netconnect /bin/netconnect
+jitcount  /bin/jitcount 100
