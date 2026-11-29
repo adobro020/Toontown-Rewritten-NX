@@ -353,11 +353,11 @@ firmware change.
 20. **Disk (Phase 3).** 42 GiB free on the Mac at the end of Phase 3; the
     `ttr-nx2-lkl` Docker volume holds the kernel trees (6.1 GB: two worktrees,
     shallow fetch) inside the Colima disk.
-21. **Findings of the Phase 3 console run (new; proposed issues, not filed).**
+21. **Findings of the Phase 3 console run (decided, 2026-11-29: filed).**
     From `docs/hardware/phase-03-20261129-handheld.md`: (1) after RO refuses
-    a code mapping, gx's error path leaves one mapping and 4 blocks behind
-    (`unmap … failed (0xd401)`); (2) hostfs on the console listed 0 entries
-    in `/mnt/cache` where the bench lists 3: the launcher's patcher lists
-    its install folder in Phase 5; (3) 20 KB stays committed after each
-    `gmem_reset()` on the console (constant, not a leak across execs).
-    Shall I open them on GitHub?
+    a code mapping, gx's error path leaves one mapping and its page behind
+    (`unmap … failed (0xd401)`), adobro020/ttr-nx2#15; (2) hostfs on the
+    console listed 0 entries in `/mnt/cache` where the bench lists 3 (needed
+    by the launcher's patcher in Phase 5), #16; (3) 20 KB stays committed
+    after each `gmem_reset()` on the console (constant, not a leak across
+    execs), #17.

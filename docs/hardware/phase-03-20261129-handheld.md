@@ -67,18 +67,18 @@ code mappings printed after every program and under the budgets (blocks
    blocks against 7 and 205 before. The process carried on normally. The
    error path of `image_protect()` (data to code: `svcUnmapMemory`, then
    `MapJitCode` refused, then the page is neither) is upstream's code.
-   Proposed issue.
+   adobro020/ttr-nx2#15.
 2. **hostfs on the console listed 0 entries** in `/mnt/cache` right after a
    file was written and read back there (the bench lists `.`, `..` and the
    file). The test only counts; whether `opendir` failed or the listing is
    empty is not in the log. The launcher's patcher lists its install
-   folder (Phase 5), so this needs a look. Proposed issue, with a bench-side
+   folder (Phase 5), so this needs a look. Issue, with a bench-side
    check first (it may be `hostfs_nx.c`'s `read_dir`, whose path building
-   the compiler warns about).
+   the compiler warns about): #16.
 3. **20 KB stays committed after each `gmem_reset()`** on the console
    (`20 KB still committed` ×199; 0 on the bench). It does not grow (round
    100 equals round 1), so it is not a leak across execs; what it is is not
-   known yet.
+   known yet: #17.
 4. **Fresh memory was not cleared once** (`gx: fresh memory is not cleared:
    cleared here`, in `threads`): `svcMapPhysicalMemory` returned a page that
    was not zero, and gx (upstream's check) cleared it. The memory is the
