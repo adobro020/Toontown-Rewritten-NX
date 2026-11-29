@@ -75,3 +75,20 @@ jobs:
           name: hello-nro
           path: build/hello.nro
           if-no-files-found: error
+
+  probe-nro:
+    name: build probe.nro (devkit container)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: make probe
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-nro
+          path: |
+            build/probe.nro
+            build/probe-memory.nro
+          if-no-files-found: error
