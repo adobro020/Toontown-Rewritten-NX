@@ -125,7 +125,7 @@ for opt in $WITHOUT; do
 	! grep -q "^CONFIG_$opt=y" "$TREE/.config" || { echo "CONFIG_$opt is still on" >&2; exit 1; }
 done
 # Comment lines carry the compiler's version: not part of the record.
-grep -v '^#' "$TREE/.config" | grep . | sort >"$TREES/config-$TARGET"
+grep -v '^#' "$TREE/.config" | grep . | LC_ALL=C sort >"$TREES/config-$TARGET"
 record="$HERE/config-$TARGET"
 if [ "${CONFIG_CHECK:-check}" = update ] || [ ! -e "$record" ]; then
 	cp "$TREES/config-$TARGET" "$record"

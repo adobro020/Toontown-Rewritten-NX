@@ -736,11 +736,17 @@ static int mount_count;
 
 static int mount_host_dirs(void)
 {
+	// The kernel copies a whole page of mount options (copy_mount_options()),
+	// and without an MMU nothing stops it at the end of a short string: the
+	// options must sit in a page of their own.
+	static char options[4096] __attribute__((aligned(4096)));
+
 	for (int i = 0; i < mount_count; i++) {
 		long ret;
 
 		lkl_sys_mkdir(mounts[i].guest, 0755);
-		ret = lkl_sys_mount("none", (char *)mounts[i].guest, "hostfs", 0, (void *)mounts[i].host);
+		snprintf(options, sizeof(options), "%s", mounts[i].host);
+		ret = lkl_sys_mount("none", (char *)mounts[i].guest, "hostfs", 0, options);
 		log_printf("gx: hostfs %s on %s: %s\n", mounts[i].host, mounts[i].guest,
 			   ret ? lkl_strerror(ret) : "mounted");
 		if (ret)

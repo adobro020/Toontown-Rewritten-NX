@@ -16,6 +16,8 @@ image_tag = $(shell git -C $(ROOT) hash-object docker/$(1)/Dockerfile | cut -c1-
 DEVKIT_IMAGE := ttr-nx2/ounce-devkit:$(call image_tag,ounce-devkit)
 BENCH_IMAGE  := ttr-nx2/bench-arm64:$(call image_tag,bench-arm64)
 REF_IMAGE    := ttr-nx2/ref-amd64:$(call image_tag,ref-amd64)
+# On top of the devkit: its tag follows both Dockerfiles.
+LKLNX_IMAGE  := ttr-nx2/lkl-nx:$(call image_tag,lkl-nx)-$(call image_tag,ounce-devkit)
 
 # Run as the invoking user so build output is not owned by root on Linux.
 DOCKER_RUN = $(DOCKER) run --rm --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" -w /work
@@ -186,6 +188,16 @@ lkl-bench: image-bench
 	@grep -qs "$(LKL_COMMIT)" build/lkl-bench/STAMP || \
 	  $(LKL_RUN) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
 	    chown -R $(USER_IDS) /work/build/lkl-bench /work/runtime/lkl; exit $$rc'
+
+image-lkl-nx: image-devkit
+	@$(DOCKER) image inspect $(LKLNX_IMAGE) >/dev/null 2>&1 || \
+	  $(DOCKER) build --build-arg BASE=$(DEVKIT_IMAGE) -t $(LKLNX_IMAGE) docker/lkl-nx
+
+# LKL for the console (lkl-nro.o and the host library sources gx compiles in).
+lkl-nx: image-lkl-nx
+	@grep -qs "$(LKL_COMMIT)" build/lkl-nx/STAMP || \
+	  $(LKL_RUN) $(LKLNX_IMAGE) bash -c 'runtime/lkl/build.sh nx /work/build/lkl-nx; rc=$$?; \
+	    chown -R $(USER_IDS) /work/build/lkl-nx /work/runtime/lkl; exit $$rc'
 
 # gx with the bench host, the guest test programs, test-rootfs.ext4.
 bench-build: image-bench lkl-bench

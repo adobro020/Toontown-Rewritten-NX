@@ -98,6 +98,14 @@ check stdio "stdin and fd 3 carried the host's line, fd 4 carried the reply" \
 check stdio "secrets on stdout and stderr redacted in the log" \
 	bash -c "grep -q 'password=\[REDACTED\]' '$log' && grep -q 'token=\[REDACTED\]' '$log' &&
 		 ! grep -q 'hunter2\|abc123' '$log'"
+# In the container's own file system: over the Mac's shared folder (virtiofs)
+# hostfs hung removing a file just written (not looked into; the console's
+# folder is the SD card).
+hostdir=$(mktemp -d)
+run mounts 0 '\] PASS$' -m "$hostdir:/mnt/data" "$IMG" /bin/mounts
+check mounts "the file reached the host folder and was removed again" \
+	bash -c "grep -q 'wrote and read back' '$LOGS/mounts.log' && [ -z \"\$(ls -A '$hostdir')\" ]"
+rmdir "$hostdir"
 run ptrace 0 '\] PASS$' "$IMG" /bin/ptrace
 note "      $(grep -o 'ptrace(PTRACE_TRACEME) = .*' "$LOGS/ptrace.log" | head -1)"
 run execve 0 '\] PASS$' "$IMG" /bin/execve 100
@@ -112,7 +120,9 @@ fi
 note "      $(grep -o 'jitcount: [0-9]* of .*' "$LOGS/jitcount.log" | head -1)"
 
 echo "== $MODE: the console's list in one process (runlist.c)"
-run list 0 'tests done: 10 passed, 0 failed, of 10' -n -L /etc/bench.txt "$IMG"
+hostdir=$(mktemp -d)
+run list 0 'tests done: 11 passed, 0 failed, of 11' -n -m "$hostdir:/mnt/cache" -L /etc/bench.txt "$IMG"
+rm -rf "$hostdir"
 
 if [ "$MODE" = nx2like ]; then
 	echo "== nx2like: deliberate violations (each must end the run naming its constraint)"

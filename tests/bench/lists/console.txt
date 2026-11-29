@@ -9,6 +9,7 @@ dl        /bin/dl
 x86data   /bin/x86data
 bridge    /bin/bridge
 ptrace    /bin/ptrace
+mounts    /bin/mounts /mnt/cache
 execve    /bin/execve 100
 netconnect /bin/netconnect
 jitcount  /bin/jitcount 600
