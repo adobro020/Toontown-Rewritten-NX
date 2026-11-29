@@ -46,8 +46,10 @@ Last updated: 2026-11-29 (Phase 1: G3 decided).
 | `docs/dev-setup-macos.md` names every installed tool and version | **done** | |
 | Repository is private (`gh repo view --json visibility`) | superseded | the human decided on 2026-11-24 to make it public (G8). https://github.com/adobro020/ttr-nx2 → `{"defaultBranchRef":{"name":"main"},"visibility":"PUBLIC"}`; labels and 13 milestones created |
 
-Branch protection on `main` (2026-11-24, at the human's request): both CI
-jobs required, branch must be up to date, force-pushes and deletion blocked,
+Branch protection on `main` (2026-11-24, at the human's request; the third
+job added 2026-11-29): all three CI jobs required ("guardrails, lint, unit
+tests, doctor", "build hello.nro (devkit container)", "build probe.nro
+(devkit container)"), branch must be up to date, force-pushes and deletion blocked,
 admins can override (`enforce_admins` off). Read back with
 `gh api repos/adobro020/ttr-nx2/branches/main/protection`. If a CI job is
 renamed or a required job added, update `tools/github/setup-project.sh
@@ -77,8 +79,8 @@ Built and checked here (2026-11-29):
   `__nx_jit_publish_alias`, `kaihenJitPublishRanges`), and so are EGL and
   Vulkan.
 - CI: new job "build probe.nro (devkit container)". `tools/github/setup-project.sh
-  protect` now lists it as a required check; **not re-run** (it changes the
-  repository's settings: the human's call, open question 11).
+  protect` lists it as a required check; re-run at the human's request on
+  2026-11-29, after PR #7 merged (open question 11).
 - `make lint` passes (shellcheck `-x`, Python compile).
 - Design: ADR 0007 (two builds; JSON lines; 64 KB record pieces instead of
   1 MB, because 12,000 × 1 MB is more memory than the console has).
@@ -236,11 +238,12 @@ firmware change.
     the server's heartbeat once and reconnected; when (loading or idle) is
     unknown. Phase 7's console interpreter will be slower still; plan for
     it.
-11. **Required CI check for `probe.nro` (new, Phase 1).** CI has a new job,
-    "build probe.nro (devkit container)". `tools/github/setup-project.sh
-    protect` lists it, but changing branch protection is yours: run
-    `tools/github/setup-project.sh protect` after the PR's first green run
-    if you want it required.
+11. **Required CI check for `probe.nro` (decided, 2026-11-29).** At your
+    request, `tools/github/setup-project.sh protect` was re-run after PR #7
+    merged: "build probe.nro (devkit container)" is now required on `main`
+    with the other two jobs. Read back with `gh api
+    repos/adobro020/ttr-nx2/branches/main/protection`: all three contexts,
+    `strict` true, force-pushes and deletion blocked, `enforce_admins` off.
 12. **The memory-record probe may stop the console answering (new,
     Phase 1).** `probe-memory.nro` maps up to 12,000 pieces to find where
     the kernel stops serving the process (C6: about ten thousand). It checks
