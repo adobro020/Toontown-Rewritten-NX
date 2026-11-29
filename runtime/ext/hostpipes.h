@@ -18,5 +18,7 @@ int hostpipes_start(void (*line)(const char *text));
 int hostpipes_send(int guest_fd, const char *text, size_t len);
 // Whether fd is one of the host's ends (never closed for the guest).
 int hostpipes_owns(int fd);
+// The last exit: every line the guest wrote to fd 4 is passed on first.
+void hostpipes_finish(void);
 // End of input on fd 0 or 3.
 void hostpipes_close(int guest_fd);

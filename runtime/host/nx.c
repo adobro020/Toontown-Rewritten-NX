@@ -1165,6 +1165,7 @@ void host_exit(int code)
 		runlist_exited(code);   // starts the next program in place, unless done
 		status_failed = runlist_failures();
 	}
+	hostpipes_finish();
 	gmem_report();
 	log_printf("gx: exit %d\n", code);
 	stage_begin("finished");

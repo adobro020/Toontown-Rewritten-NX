@@ -24,6 +24,7 @@
 
 static int host_end[3] = { -1, -1, -1 };   // write ends for fds 0 and 3; read end of fd 4
 static void (*on_line)(const char *line);
+static volatile int reader_done;
 
 static int pipe_onto(int guest_fd, int guest_reads, int *host_fd)
 {
@@ -79,6 +80,7 @@ static void reader(void *arg)
 		if (on_line)
 			on_line(line);
 	}
+	__atomic_store_n(&reader_done, 1, __ATOMIC_RELEASE);
 }
 
 int hostpipes_start(void (*line)(const char *))
@@ -90,6 +92,22 @@ int hostpipes_start(void (*line)(const char *))
 	    (ret = pipe_onto(GX_FD_HOST_OUT, 0, &host_end[2])))
 		return ret;
 	return host_thread_start(reader, NULL);
+}
+
+// At the last exit: the guest's end of fd 4 is closed, so the reader sees
+// the end of the pipe once it has passed on every line, and is waited for
+// (1 s at most). Without it the process could end with a line still in the
+// reader's hands.
+void hostpipes_finish(void)
+{
+	uint64_t until;
+
+	if (host_end[2] < 0)
+		return;
+	lkl_sys_close(GX_FD_HOST_OUT);
+	until = host_now_ns() + 1000000000ULL;
+	while (!__atomic_load_n(&reader_done, __ATOMIC_ACQUIRE) && host_now_ns() < until)
+		host_yield();
 }
 
 int hostpipes_owns(int fd)

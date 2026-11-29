@@ -563,6 +563,7 @@ void host_exit(int code)
 		runlist_exited(code);
 		code = runlist_failures() ? 1 : 0;
 	}
+	hostpipes_finish();
 	report_budgets("at exit");
 	log_printf("gx: exit %d\n", code);
 	log_flush();
