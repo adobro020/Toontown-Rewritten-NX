@@ -90,6 +90,13 @@ class GuardrailTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("game-file", err)
 
+    def test_console_local_rejected(self) -> None:
+        self.repo.write("tools/console.local", "CONSOLE_IP=192.0.2.10\n")
+        rc, err = self.staged()
+        self.assertEqual(rc, 1)
+        self.assertIn("local-file: tools/console.local", err)
+        self.assertNotIn("192.0.2.10", err)
+
     def test_large_file_rejected(self) -> None:
         self.repo.write("big.bin", b"\0" * (check.MAX_BLOB_BYTES + 1))
         rc, err = self.staged()
