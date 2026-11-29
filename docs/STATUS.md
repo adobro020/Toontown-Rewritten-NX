@@ -163,7 +163,7 @@ Deviations from the phase prompt, with reasons:
 - The bench's block counter models runs of equal state (gaps counted) and
   caps at 8,000; the code-mapping cap is 270 (Phase 1's small-region
   number), to be corrected by the console's `jitcount`.
-- Docked run not in the checklist (Phase 1 decision; question 18).
+- No docked run: the owner's decision of 2026-11-29 (question 18).
 - `rootfs.ext4` for Phase 3 is the test root (busybox-free), built by
   `runtime/build-bench.sh`, not `make rootfs` (Phase 4).
 
@@ -336,9 +336,11 @@ firmware change.
     file `MAP_FIXED` in a small `PROT_NONE` reservation lands in the image
     window; G-5 `#!` scripts in `execve`. Shall I open them on GitHub
     (labels `phase-07`/`phase-03`, `gate`)?
-18. **Docked run of the Phase 3 build (new).** The prompt asks for one run
-    handheld and one docked; Phase 1's docked run was skipped by your
-    decision. The checklist is handheld only. Docked: yes or no?
+18. **Docked run of the Phase 3 build (decided, 2026-11-29).** The prompt
+    asks for one run handheld and one docked; the owner chose **no docked
+    run**, as in Phase 1. The hardware criterion is judged on the handheld
+    run alone. What runs here (memory, RO, kernel blocks, sockets) does not
+    depend on the mode.
 19. **Required check for the new CI job (new, Phase 3).** The job
     "gx bench, nx2-like and ttr-nx2.nro (arm64)" is added to
     `tools/github/setup-project.sh protect` but the protection is **not**

@@ -88,5 +88,5 @@ which are not personal.
 | jitcount | how many code mappings gx's loader could make before RO or the kernel refused (STATUS question 15) |
 | every test | `budgets after the program:` line: kernel blocks under 8,000, code mappings, image pool free |
 
-Docked: not part of this checklist (Phase 1 skipped docked by your
-decision); say if you want a docked run of the same build.
+Docked: not run, by the owner's decision of 2026-11-29 (STATUS question
+18).
