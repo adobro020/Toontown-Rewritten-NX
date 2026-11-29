@@ -196,17 +196,48 @@ static void region_count(void)
         result(PROBE_ID("jit.region_count"), V_NOT_RUN, &v, 0, NULL, "out of memory");
         return;
     }
+    // The first hardware run (2026-11-29) stopped at 270 with 0xce01
+    // (kernel OutOfResource), not RO's 512. The suspicion is the process's
+    // own kernel resource (InfoType_SystemResourceSize*, 2 MB, half used at
+    // start), spent on page tables for regions at scattered addresses: so
+    // record how much of it each region costs.
+    u64 res_total = 0, res_before = 0, res_peak = 0, res_after = 0;
+    svcGetInfo(&res_total, InfoType_SystemResourceSizeTotal, CUR_PROCESS_HANDLE, 0);
+    svcGetInfo(&res_before, InfoType_SystemResourceSizeUsed, CUR_PROCESS_HANDLE, 0);
+    u64 blocks_before = count_memory_blocks(NULL);
+    jk_uint(&v, "system_resource_total", res_total);
+    jk_uint(&v, "system_resource_before", res_before);
+    jk_uint(&v, "memory_blocks_before", blocks_before);
+    jb_key(&v, "checkpoints");
+    jb_arr(&v);
     stage_begin("jit.region_count");
     while (n < REGION_TRY) {
         refusal = jitCreate(&js[n], 0x1000);
         if (R_FAILED(refusal))
             break;
         n++;
-        if (n % 64 == 0)
-            log_printf("jit.region_count: %d live\n", n);
+        if (n % 32 == 0) {
+            u64 used = 0;
+            svcGetInfo(&used, InfoType_SystemResourceSizeUsed, CUR_PROCESS_HANDLE, 0);
+            jb_arr(&v);
+            jb_int(&v, n);
+            jb_uint(&v, used);
+            jb_arr_end(&v);
+            log_printf("jit.region_count: %d live, system resource %llu of %llu\n", n,
+                       (unsigned long long)used, (unsigned long long)res_total);
+        }
     }
+    jb_arr_end(&v);
     log_flush();
     u64 blocks = count_memory_blocks(NULL);
+    svcGetInfo(&res_peak, InfoType_SystemResourceSizeUsed, CUR_PROCESS_HANDLE, 0);
+    // Where the last region landed, against the first: scattered or packed.
+    u64 lo = ~0ULL, hi = 0;
+    for (int i = 0; i < n; i++) {
+        u64 a = (u64)(uintptr_t)jitGetRxAddr(&js[i]);
+        lo = a < lo ? a : lo;
+        hi = a > hi ? a : hi;
+    }
     Result close_rc = 0;
     for (int i = n - 1; i >= 0; i--) {
         Result r = jitClose(&js[i]);
@@ -214,11 +245,18 @@ static void region_count(void)
             close_rc = r;
     }
     free(js);
+    svcGetInfo(&res_after, InfoType_SystemResourceSizeUsed, CUR_PROCESS_HANDLE, 0);
     stage_end("jit.region_count", refusal);
     jk_int(&v, "regions_created", n);
     jk_rc(&v, "refusal_rc", refusal);
     jk_bool(&v, "stopped_at_cap", n >= REGION_TRY);
     jk_uint(&v, "memory_blocks_at_peak", blocks);
+    jk_uint(&v, "system_resource_peak", res_peak);
+    jk_uint(&v, "system_resource_after_close", res_after);
+    jk_num(&v, "system_resource_bytes_per_region",
+           n ? (double)(res_peak - res_before) / n : 0);
+    jk_hex(&v, "rx_lowest", n ? lo : 0);
+    jk_hex(&v, "rx_highest", hi);
     jk_rc(&v, "close_rc", close_rc);
     jb_end(&v);
     // The NRO itself and this program's other mappings may use some slots.

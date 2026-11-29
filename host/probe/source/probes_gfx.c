@@ -232,7 +232,7 @@ static void try_context(EGLDisplay d, const ctx_try *t)
     jk_bool(&v, "context_created", ok);
     if (!ok)
         jk_hex(&v, "egl_error", eglGetError());
-    bool drawn = false;
+    bool drawn = false, got_core = false;
     if (ok && eglMakeCurrent(d, s, s, c)) {
         GLint profile = 0;
         if (t->api == EGL_OPENGL_API) {
@@ -240,9 +240,12 @@ static void try_context(EGLDisplay d, const ctx_try *t)
             jk_int(&v, "GL_CONTEXT_PROFILE_MASK", profile);
             glGetError();   // a 2.x context does not know the query
         }
-        gl_strings(&v, t->api == EGL_OPENGL_ES_API || t->profile ==
-                                                          EGL_CONTEXT_OPENGL_CORE_PROFILE_BIT_KHR);
-        if (t->fixed_function && !(profile & GL_CONTEXT_CORE_PROFILE_BIT)) {
+        // What the context is, not what was asked: on the first hardware
+        // run a request with no profile, or for 2.1, came back core, where
+        // glGetString(GL_EXTENSIONS) is an error.
+        got_core = (profile & GL_CONTEXT_CORE_PROFILE_BIT) != 0;
+        gl_strings(&v, t->api == EGL_OPENGL_ES_API || got_core);
+        if (t->fixed_function && !got_core) {
             stage_begin("gfx.fixed_function_triangle");
             drawn = fixed_function_triangle(d, s, &v);
             stage_end("gfx.fixed_function_triangle", drawn);
@@ -267,7 +270,9 @@ static void try_context(EGLDisplay d, const ctx_try *t)
            t->fixed_function ? "a desktop GL context with fixed-function drawing (the engine uses "
                                "GL up to 2.1, docs/recon/engine-91bff107.md)"
                              : NULL,
-           ok ? NULL : "context not available");
+           !ok ? "context not available"
+           : t->fixed_function && got_core ? "the context came back core: no fixed-function"
+                                           : NULL);
 }
 
 static void vulkan_info(void)

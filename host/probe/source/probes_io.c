@@ -337,11 +337,30 @@ void probe_lifecycle(void)
     Result frc = appletSetFocusHandlingMode(AppletFocusHandlingMode_SuspendHomeSleepNotify);
     u64 last = now_ns(), max_gap = 0, tick_last = armGetSystemTick();
     u64 max_tick_gap = 0;
+    // The first hardware run saw one hook call and a 29 s pause, nothing
+    // else: so also poll the focus state, and note every pause over 0.5 s.
+    struct {
+        u64 t_ms, gap_ms;
+        int focus;
+    } polled[EVENTS_MAX];
+    int n_polled = 0, focus_was = appletGetFocusState();
     while (appletMainLoop() && now_ns() - lifecycle_t0 < 120000000000ULL) {
         padUpdate(pad);
         if (padGetButtonsDown(pad) & HidNpadButton_A)
             break;
         u64 t = now_ns(), tk = armGetSystemTick();
+        int focus = appletGetFocusState();
+        if ((focus != focus_was || t - last > 500000000ULL) && n_polled < EVENTS_MAX) {
+            polled[n_polled].t_ms = (t - lifecycle_t0) / 1000000;
+            polled[n_polled].gap_ms = (t - last) / 1000000;
+            polled[n_polled].focus = focus;
+            n_polled++;
+            log_printf("lifecycle: t=%llu ms focus %d, loop gap %llu ms\n",
+                       (unsigned long long)((t - lifecycle_t0) / 1000000), focus,
+                       (unsigned long long)((t - last) / 1000000));
+            log_flush();
+        }
+        focus_was = focus;
         if (t - last > max_gap)
             max_gap = t - last;
         if (tk - tick_last > max_tick_gap)
@@ -378,8 +397,20 @@ void probe_lifecycle(void)
     jb_arr_end(&v);
     jk_bool(&v, "saw_focus_change", saw_focus);
     jk_bool(&v, "saw_resume", saw_resume);
+    jk_str(&v, "polled_fields", "t_ms gap_ms focus_state (pauses over 0.5 s, focus changes)");
+    jb_key(&v, "polled");
+    jb_arr(&v);
+    for (int i = 0; i < n_polled; i++) {
+        jb_arr(&v);
+        jb_uint(&v, polled[i].t_ms);
+        jb_uint(&v, polled[i].gap_ms);
+        jb_int(&v, polled[i].focus);
+        jb_arr_end(&v);
+    }
+    jb_arr_end(&v);
     jb_end(&v);
-    result(PROBE_ID("lifecycle.home_sleep"), n_events ? V_MEASURED : V_NOT_RUN, &v,
+    bool seen = n_events > 1 || n_polled > 0;
+    result(PROBE_ID("lifecycle.home_sleep"), seen ? V_MEASURED : V_NOT_RUN, &v,
            ms_since(lifecycle_t0), "HOME and sleep are seen as focus and resume messages",
-           n_events ? NULL : "no applet message seen (HOME and sleep not tried?)");
+           seen ? NULL : "no pause or applet message seen (HOME and sleep not tried?)");
 }
