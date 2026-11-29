@@ -23,13 +23,17 @@ DOCKER_RUN = $(DOCKER) run --rm --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" 
 HELLO_DIR := tests/toolchain/hello
 
 .PHONY: help doctor hooks reference images image-devkit image-bench image-ref \
-        hello nro bench test test-nx2like rootfs deploy logs \
+        hello probe nro bench test test-nx2like rootfs deploy logs logserver \
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
 	@echo "make hooks         install the guard-rail pre-commit hook"
 	@echo "make hello         build build/hello.nro in the devkit container"
+	@echo "make probe         build build/probe.nro and build/probe-memory.nro (Phase 1)"
+	@echo "make deploy        upload build/*.nro to the console (IP=.. PORT=.., or tools/console.local)"
+	@echo "make logs          pull sdmc:/switch/ttr-nx2/logs into build/console-logs/ (IP=.. PORT=..)"
+	@echo "make logserver     print the log the console streams to this Mac"
 	@echo "make test          unit tests and launcher contract suite (macOS tier)"
 	@echo "make fetch-game    download TTR's Linux files into ref/game (asks TTR's CDN)"
 	@echo "make recon-static  ELF facts about ref/game into build/recon"
@@ -39,7 +43,7 @@ help:
 	@echo "make guardrails    game-file / launcher-pin / secret checks over the tree"
 	@echo "make images        build all three containers"
 	@echo "make reference     clone read-only upstream sources into third_party/reference"
-	@echo "make nro | bench | test-nx2like | rootfs | deploy IP=.. | logs IP=..  (later phases)"
+	@echo "make nro | bench | test-nx2like | rootfs  (later phases)"
 
 doctor:
 	@tools/doctor.sh $(if $(CI),--ci,)
@@ -78,6 +82,34 @@ hello: image-devkit
 	  { echo "hello: build/hello.nro has no NRO0 magic at 0x10" >&2; exit 1; }
 	@echo "hello: build/hello.nro OK"
 
+# Phase 1 hardware probe (host/probe/): two variants from one source.
+# The commit is compiled in (no build date: same commit, same bytes); a
+# clean build each time, so the objects never carry an older commit.
+PROBE_DIR := host/probe
+PROBE_COMMIT = $(shell git -C $(ROOT) describe --always --dirty=-dirty --abbrev=12 --match=NeVeR)
+probe: image-devkit
+	$(DOCKER_RUN) -w /work/$(PROBE_DIR) $(DEVKIT_IMAGE) \
+	  sh -c 'make clean >/dev/null && make COMMIT=$(PROBE_COMMIT) && \
+	         make VARIANT=memory clean >/dev/null && make VARIANT=memory COMMIT=$(PROBE_COMMIT)'
+	@mkdir -p build
+	cp $(PROBE_DIR)/probe.nro $(PROBE_DIR)/probe-memory.nro build/
+	@for f in build/probe.nro build/probe-memory.nro; do \
+	  [ "$$(dd if=$$f bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
+	    { echo "probe: $$f has no NRO0 magic at 0x10" >&2; exit 1; }; \
+	  echo "probe: $$f OK ($$(wc -c <$$f | tr -d ' ') bytes)"; done
+
+# --- the console (Phase 1): FTP to OunceShell, under sdmc:/switch/ttr-nx2/ only ---
+# IP and PORT (default 21) override tools/console.local. Uploading is
+# outward-facing: only when the console's owner asked for it.
+deploy:
+	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/deploy.sh $(FILES)
+
+logs:
+	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/pull-logs.sh
+
+logserver:
+	python3 tools/logserver.py --out build/console-logs/stream.log
+
 # --- tests --------------------------------------------------------------------
 # Python 3.12 venv with the launcher's packages and pytest, pinned in
 # tests/requirements.txt. Rebuilt when that file changes.
@@ -102,10 +134,10 @@ guardrails:
 	gitleaks git --redact --no-banner --config .gitleaks.toml .
 
 lint:
-	shellcheck tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit
+	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
-	  tools/ref/*.py
+	  tools/ref/*.py tools/logserver.py tools/probe_report.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 
@@ -141,10 +173,11 @@ human-run: image-bench box64-bench
 	  tools/ref/human-run.sh $(or $(MODE),dynarec) $(if $(STRACE),--strace)
 
 # --- later phases ---------------------------------------------------------------
-nro bench test-nx2like rootfs deploy logs:
+nro bench test-nx2like rootfs:
 	@echo "make $@: not implemented in this phase" >&2
 	@exit 1
 
 clean:
-	rm -rf build $(HELLO_DIR)/build
+	rm -rf build $(HELLO_DIR)/build $(PROBE_DIR)/build $(PROBE_DIR)/build-memory
 	rm -f $(HELLO_DIR)/hello.nro $(HELLO_DIR)/hello.nacp $(HELLO_DIR)/hello.elf
+	rm -f $(PROBE_DIR)/*.nro $(PROBE_DIR)/*.nacp $(PROBE_DIR)/*.elf

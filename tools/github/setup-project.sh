@@ -79,7 +79,8 @@ protect() {
     "strict": true,
     "contexts": [
       "guardrails, lint, unit tests, doctor",
-      "build hello.nro (devkit container)"
+      "build hello.nro (devkit container)",
+      "build probe.nro (devkit container)"
     ]
   },
   "enforce_admins": false,

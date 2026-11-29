@@ -18,7 +18,7 @@ in a release zip.
 |---|---|---|---|---|
 | devkitA64, switch-tools, libnx deps | `devkitpro/devkita64` image | GPL (toolchain), mixed | image 20260219, devkitA64 r29.2-1 | NRO toolchain |
 | libounce | https://github.com/ouncebrew/libounce | ISC (see its `LICENSE.md`, `LICENSES/`) | 20261117.1 | links into the NRO: shipped from the first release |
-| OunceVK | https://github.com/ouncebrew/ouncevk | MIT and others (Mesa; see its `licenses/`) | 20261117.1 | linked from Phase 6: shipped |
+| OunceVK | https://github.com/ouncebrew/ouncevk | MIT and others (Mesa; see its `licenses/`) | 20261117.1 | linked into probe.nro from Phase 1 (EGL, GL, Vulkan); into ttr-nx2.nro from Phase 6: shipped |
 | libkaihen | https://github.com/ouncebrew/kaihen (`libkaihen/`) | ISC | 20261117.1 | linked from Phase 1: shipped |
 | ounce-devkit | https://github.com/ouncebrew/ounce-devkit | MIT | main @ 5e95759 | Dockerfile followed |
 | Debian 12 | `debian:12` image + snapshot.debian.org 2026-11-20 | various DFSG | bookworm | bench and reference containers |

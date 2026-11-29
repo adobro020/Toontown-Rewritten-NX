@@ -1,0 +1,90 @@
+[ 6562.462] probe: start, session 4, memory build, handheld mode, commit 18534168cb85
+[ 6562.472] [2J[1;1HTTR NX2 hardware probe (unofficial) - memory build, commit 18534168cb85
+[ 6562.523] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 6562.546] Writes only under sdmc:/switch/ttr-nx2/. Session 4, handheld mode.
+[ 6562.547] 
+[ 6562.565] 8566 MB of the heap went back to the system at start.
+[ 6562.584] This build cannot return to hbmenu (C9): at the end it closes the game,
+[ 6562.585] and the HOME menu shows. That is expected.
+[ 6562.588] 
+[ 6562.599]   A    memory: guest memory and the memory-record budget (about 2 min)
+[ 6562.617]        The record test may stop the console from answering. If nothing
+[ 6562.618]        on the screen moves for 60 seconds, hold POWER for 12 seconds.
+[ 6562.633]   +    quit (also closes the game)
+[ 6567.952] [2J[1;1HTTR NX2 hardware probe (unofficial) - memory build, commit 18534168cb85
+[ 6567.983] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 6568.002] Writes only under sdmc:/switch/ttr-nx2/. Session 4, handheld mode.
+[ 6568.004] 
+[ 6568.007] RESULT memory.giveback measured 0.0 ms
+[ 6568.021] identity...
+[ 6568.022] STAGE identity.firmware begin
+[ 6568.024] STAGE identity.firmware end rc=0
+[ 6568.027] RESULT identity.firmware measured 16.7 ms
+[ 6568.029] STAGE identity.kaihen begin
+[ 6568.034] STAGE identity.kaihen end rc=0
+[ 6568.037] RESULT identity.kaihen pass 6.8 ms
+[ 6568.040] RESULT identity.start measured 0.0 ms
+[ 6568.043] RESULT identity.display measured 0.1 ms
+[ 6568.052] memory...
+[ 6568.055] RESULT memory.regions_giveback measured 8.1 ms
+[ 6568.057] STAGE memory.physical_giveback begin
+[ 6568.129]   mapped 1024 MB
+[ 6568.201]   mapped 2048 MB
+[ 6568.274]   mapped 3072 MB
+[ 6568.346]   mapped 4096 MB
+[ 6568.419]   mapped 5120 MB
+[ 6568.491]   mapped 6144 MB
+[ 6568.564]   mapped 7168 MB
+[ 6568.636]   mapped 8192 MB
+[ 6568.665] STAGE memory.physical_giveback end rc=67585
+[ 6568.668] RESULT memory.physical_giveback pass 609.1 ms
+[ 6568.677] memory records (up to 12000 pieces of 64 KB)...
+[ 6568.677] STAGE memory.records begin
+[ 6568.682] records: 250 pieces, 272 mapped blocks, 530 all, resource 352256/2097152
+[ 6568.708]   250 pieces, 272 blocks
+[ 6568.716] records: 500 pieces, 522 mapped blocks, 1030 all, resource 385024/2097152
+[ 6568.735]   500 pieces, 522 blocks
+[ 6568.742] records: 750 pieces, 772 mapped blocks, 1530 all, resource 413696/2097152
+[ 6568.761]   750 pieces, 772 blocks
+[ 6568.767] records: 1000 pieces, 1022 mapped blocks, 2030 all, resource 466944/2097152
+[ 6568.783]   1000 pieces, 1022 blocks
+[ 6568.790] records: 1250 pieces, 1272 mapped blocks, 2530 all, resource 565248/2097152
+[ 6568.802]   1250 pieces, 1272 blocks
+[ 6568.809] records: 1500 pieces, 1522 mapped blocks, 3030 all, resource 659456/2097152
+[ 6568.820]   1500 pieces, 1522 blocks
+[ 6568.827] records: 1750 pieces, 1772 mapped blocks, 3530 all, resource 757760/2097152
+[ 6568.836]   1750 pieces, 1772 blocks
+[ 6568.843] records: 2000 pieces, 2022 mapped blocks, 4030 all, resource 851968/2097152
+[ 6568.853]   2000 pieces, 2022 blocks
+[ 6568.860] records: 2250 pieces, 2272 mapped blocks, 4530 all, resource 950272/2097152
+[ 6568.870]   2250 pieces, 2272 blocks
+[ 6568.877] records: 2500 pieces, 2522 mapped blocks, 5030 all, resource 1048576/2097152
+[ 6568.886]   2500 pieces, 2522 blocks
+[ 6568.895] records: 2750 pieces, 2772 mapped blocks, 5530 all, resource 1142784/2097152
+[ 6568.904]   2750 pieces, 2772 blocks
+[ 6568.912] records: 3000 pieces, 3022 mapped blocks, 6030 all, resource 1241088/2097152
+[ 6568.921]   3000 pieces, 3022 blocks
+[ 6568.929] records: 3250 pieces, 3272 mapped blocks, 6530 all, resource 1339392/2097152
+[ 6568.938]   3250 pieces, 3272 blocks
+[ 6568.946] records: 3500 pieces, 3522 mapped blocks, 7030 all, resource 1429504/2097152
+[ 6568.955]   3500 pieces, 3522 blocks
+[ 6568.964] records: 3750 pieces, 3772 mapped blocks, 7530 all, resource 1527808/2097152
+[ 6568.972]   3750 pieces, 3772 blocks
+[ 6568.981] records: 4000 pieces, 4022 mapped blocks, 8030 all, resource 1622016/2097152
+[ 6568.990]   4000 pieces, 4022 blocks
+[ 6569.000] records: 4250 pieces, 4272 mapped blocks, 8530 all, resource 1720320/2097152
+[ 6569.010]   4250 pieces, 4272 blocks
+[ 6569.020] records: 4500 pieces, 4522 mapped blocks, 9030 all, resource 1818624/2097152
+[ 6569.028]   4500 pieces, 4522 blocks
+[ 6569.038] records: 4750 pieces, 4772 mapped blocks, 9530 all, resource 1908736/2097152
+[ 6569.047]   4750 pieces, 4772 blocks
+[ 6569.057] records: 5000 pieces, 5022 mapped blocks, 10030 all, resource 2007040/2097152
+[ 6569.065]   5000 pieces, 5022 blocks
+[ 6569.087] STAGE memory.records end rc=52737
+[ 6569.097] RESULT memory.records fail 424.0 ms
+[ 6569.116] 
+[ 6569.117] Memory: done. 8 results so far this launch: 2 pass, 1 fail, 5 measured, 0 not run.
+[ 6569.125] Report: sdmc:/switch/ttr-nx2/logs/probe-report.json
+[ 6569.152] 
+[ 6569.153] Press A to end (closes the game).
+[ 6581.984] probe: ending the process

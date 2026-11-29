@@ -34,6 +34,9 @@ LAUNCHER_PATH = "third_party/Simple-TTR-Launcher"
 LAUNCHER_PIN_FILE = "third_party/launcher.pin"
 ALLOWLIST_FILE = "tools/guardrails/cookie-allowlist.txt"
 GITLINK_MODE = "160000"
+# Files that hold this machine's private settings (the console's address on
+# the owner's network). The repository is public: they never enter git.
+LOCAL_ONLY_FILES = ("tools/console.local",)
 ZERO_SHA = "0" * 40
 
 # Two shapes (examples live in tests/unit/test_guardrails.py, built at run
@@ -139,6 +142,10 @@ def check_entries(repo: Path, entries: list[Entry]) -> list[str]:
     allow = read_allowlist(repo)
     for e in entries:
         name = e.path.rsplit("/", 1)[-1].lower()
+        if e.path in LOCAL_ONLY_FILES:
+            problems.append(f"local-file: {e.path} ({e.where}) holds this "
+                            "machine's private settings; it never enters git")
+            continue
         if any(fnmatch.fnmatchcase(name, p) for p in GAME_FILE_PATTERNS):
             problems.append(f"game-file: {e.path} ({e.where}) matches a TTR "
                             "game file pattern; game files never enter git")

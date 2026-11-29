@@ -1,0 +1,138 @@
+[ 5396.314] probe: start, session 2, main build, handheld mode, commit 1245e9ac9526
+[ 5396.324] [2J[1;1HTTR NX2 hardware probe (unofficial) - main build, commit 1245e9ac9526
+[ 5396.417] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 5396.443] Writes only under sdmc:/switch/ttr-nx2/. Session 2, handheld mode.
+[ 5396.444] 
+[ 5396.464]   A    safe set: identity, memory, CPU, JIT, network, storage (about 1 min)
+[ 5396.485]   X    graphics (the screen goes dark for a few seconds)
+[ 5396.501]   Y    audio, input and keyboard (follow the prompts)
+[ 5396.517]   R    lifecycle (press HOME, sleep and wake when told)
+[ 5396.534]   L    destructive probes (one per launch, run last)
+[ 5396.551]   +    quit to hbmenu
+[ 5402.005] [2J[1;1HTTR NX2 hardware probe (unofficial) - main build, commit 1245e9ac9526
+[ 5402.035] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 5402.056] Writes only under sdmc:/switch/ttr-nx2/. Session 2, handheld mode.
+[ 5402.057] 
+[ 5402.073] identity...
+[ 5402.075] STAGE identity.firmware begin
+[ 5402.077] STAGE identity.firmware end rc=0
+[ 5402.080] RESULT identity.firmware measured 20.2 ms
+[ 5402.082] STAGE identity.kaihen begin
+[ 5402.087] STAGE identity.kaihen end rc=0
+[ 5402.090] RESULT identity.kaihen pass 6.9 ms
+[ 5402.093] RESULT identity.start measured 0.0 ms
+[ 5402.097] RESULT identity.display measured 0.2 ms
+[ 5402.105] memory...
+[ 5402.108] RESULT memory.regions measured 8.1 ms
+[ 5402.110] STAGE memory.physical begin
+[ 5402.111] STAGE memory.physical end rc=67585
+[ 5402.114] RESULT memory.physical measured 3.3 ms
+[ 5402.123] CPU...
+[ 5402.124] STAGE cpu.workload begin
+[ 5405.943] STAGE cpu.workload end rc=0
+[ 5405.946] RESULT cpu.cores measured 3828.7 ms
+[ 5405.955] JIT...
+[ 5405.963]   region 1 MB
+[ 5405.964] STAGE jit.region_1mb begin
+[ 5405.967] STAGE jit.execute begin
+[ 5405.968] STAGE jit.execute end rc=42
+[ 5405.971] STAGE jit.region_1mb end rc=0
+[ 5405.974] RESULT jit.region_1mb pass 8.2 ms
+[ 5405.991]   region 16 MB
+[ 5405.992] STAGE jit.region_16mb begin
+[ 5406.001] STAGE jit.execute begin
+[ 5406.003] STAGE jit.execute end rc=42
+[ 5406.005] STAGE jit.region_16mb end rc=0
+[ 5406.008] RESULT jit.region_16mb pass 15.0 ms
+[ 5406.017]   region 64 MB
+[ 5406.018] STAGE jit.region_64mb begin
+[ 5406.047] STAGE jit.execute begin
+[ 5406.049] STAGE jit.execute end rc=42
+[ 5406.053] STAGE jit.region_64mb end rc=0
+[ 5406.056] RESULT jit.region_64mb pass 36.7 ms
+[ 5406.064]   region 256 MB
+[ 5406.065] STAGE jit.region_256mb begin
+[ 5406.176] STAGE jit.execute begin
+[ 5406.178] STAGE jit.execute end rc=42
+[ 5406.188] STAGE jit.region_256mb end rc=0
+[ 5406.191] RESULT jit.region_256mb pass 124.4 ms
+[ 5406.200]   publish ranges
+[ 5406.200] STAGE jit.publish_ranges begin
+[ 5406.248] STAGE jit.publish_ranges end rc=0
+[ 5406.251] RESULT jit.publish_ranges pass 49.0 ms
+[ 5406.260]   second thread
+[ 5406.261] STAGE jit.second_thread begin
+[ 5406.263] STAGE jit.second_thread end rc=0
+[ 5406.266] RESULT jit.second_thread pass 4.3 ms
+[ 5406.275]   region count
+[ 5406.275] STAGE jit.region_count begin
+[ 5406.279] jit.region_count: 32 live, system resource 2088960 of 2097152
+[ 5406.280] jit.region_count: 64 live, system resource 2088960 of 2097152
+[ 5406.283] jit.region_count: 96 live, system resource 2088960 of 2097152
+[ 5406.285] jit.region_count: 128 live, system resource 2088960 of 2097152
+[ 5406.287] jit.region_count: 160 live, system resource 2088960 of 2097152
+[ 5406.290] jit.region_count: 192 live, system resource 2088960 of 2097152
+[ 5406.292] jit.region_count: 224 live, system resource 2088960 of 2097152
+[ 5406.294] jit.region_count: 256 live, system resource 2088960 of 2097152
+[ 5406.303] STAGE jit.region_count end rc=52737
+[ 5406.306] RESULT jit.region_count fail 29.2 ms
+[ 5406.315] network (DNS and a TCP connect to www.toontownrewritten.com:443; nothing is sent)...
+[ 5406.323] STAGE network.dns begin
+[ 5406.413] STAGE network.dns end rc=0
+[ 5406.416] RESULT network.dns pass 107.2 ms
+[ 5406.418] STAGE network.tcp443 begin
+[ 5406.434] STAGE network.tcp443 end rc=0
+[ 5406.437] RESULT network.tcp443 pass 17.6 ms
+[ 5406.445] storage...
+[ 5406.448] RESULT storage.space measured 7.8 ms
+[ 5406.450] STAGE storage.sequential begin
+[ 5406.853] STAGE storage.sequential end rc=0
+[ 5406.856] RESULT storage.sequential measured 404.7 ms
+[ 5406.858] STAGE storage.small_files begin
+[ 5419.019] STAGE storage.small_files end rc=0
+[ 5419.023] RESULT storage.small_files measured 12163.2 ms
+[ 5419.043] 
+[ 5419.044] Safe set: done. 19 results so far this launch: 9 pass, 1 fail, 9 measured, 0 not run.
+[ 5419.055] Report: sdmc:/switch/ttr-nx2/logs/probe-report.json
+[ 5419.083] 
+[ 5419.084] Press A for the menu, + to quit (then pull the logs with OunceShell's FTP).
+[ 5422.802] [2J[1;1HTTR NX2 hardware probe (unofficial) - main build, commit 1245e9ac9526
+[ 5422.833] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 5422.852] Writes only under sdmc:/switch/ttr-nx2/. Session 2, handheld mode.
+[ 5422.854] 
+[ 5422.871]   A    safe set: identity, memory, CPU, JIT, network, storage (about 1 min)
+[ 5422.886]   X    graphics (the screen goes dark for a few seconds)
+[ 5422.903]   Y    audio, input and keyboard (follow the prompts)
+[ 5422.920]   R    lifecycle (press HOME, sleep and wake when told)
+[ 5422.936]   L    destructive probes (one per launch, run last)
+[ 5422.952]   +    quit to hbmenu
+[ 5431.733] [2J[1;1HTTR NX2 hardware probe (unofficial) - main build, commit 1245e9ac9526
+[ 5431.764] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 5431.784] Writes only under sdmc:/switch/ttr-nx2/. Session 2, handheld mode.
+[ 5431.785] 
+[ 5431.802] lifecycle, about 2 minutes:
+[ 5431.804]   1. press HOME, wait 5 seconds, come back to this program;
+[ 5431.805]   2. press POWER once to sleep, wait 10 seconds, press POWER to wake
+[ 5431.806]      and come back;
+[ 5431.807]   3. press A here when both are done (or wait 2 minutes).
+[ 5431.808] STAGE lifecycle begin
+[ 5452.403] lifecycle: t=20595 ms focus 1, loop gap 17448 ms
+[ 5483.756] lifecycle: t=51947 ms focus 1, loop gap 25878 ms
+[ 5486.772] STAGE lifecycle end rc=1
+[ 5486.775] RESULT lifecycle.home_sleep measured 54965.8 ms
+[ 5486.797] 
+[ 5486.798] Lifecycle: done. 20 results so far this launch: 9 pass, 1 fail, 10 measured, 0 not run.
+[ 5486.815] Report: sdmc:/switch/ttr-nx2/logs/probe-report.json
+[ 5486.842] 
+[ 5486.844] Press A for the menu, + to quit (then pull the logs with OunceShell's FTP).
+[ 5489.921] [2J[1;1HTTR NX2 hardware probe (unofficial) - main build, commit 1245e9ac9526
+[ 5489.952] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 5489.971] Writes only under sdmc:/switch/ttr-nx2/. Session 2, handheld mode.
+[ 5489.973] 
+[ 5489.990]   A    safe set: identity, memory, CPU, JIT, network, storage (about 1 min)
+[ 5490.005]   X    graphics (the screen goes dark for a few seconds)
+[ 5490.023]   Y    audio, input and keyboard (follow the prompts)
+[ 5490.039]   R    lifecycle (press HOME, sleep and wake when told)
+[ 5490.056]   L    destructive probes (one per launch, run last)
+[ 5490.072]   +    quit to hbmenu
+[ 5491.471] probe: quit to hbmenu

@@ -1,0 +1,52 @@
+[ 6262.764] probe: start, session 3, memory build, handheld mode, commit 1245e9ac9526
+[ 6262.775] [2J[1;1HTTR NX2 hardware probe (unofficial) - memory build, commit 1245e9ac9526
+[ 6262.829] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 6262.851] Writes only under sdmc:/switch/ttr-nx2/. Session 3, handheld mode.
+[ 6262.853] 
+[ 6262.871] 8566 MB of the heap went back to the system at start.
+[ 6262.889] This build cannot return to hbmenu (C9): at the end it closes the game,
+[ 6262.891] and the HOME menu shows. That is expected.
+[ 6262.892] 
+[ 6262.905]   A    memory: guest memory and the memory-record budget (about 2 min)
+[ 6262.921]        The record test may stop the console from answering. If nothing
+[ 6262.923]        on the screen moves for 60 seconds, hold POWER for 12 seconds.
+[ 6262.938]   +    quit (also closes the game)
+[ 6281.551] [2J[1;1HTTR NX2 hardware probe (unofficial) - memory build, commit 1245e9ac9526
+[ 6281.605] Not affiliated with Nintendo, Disney or the Toontown Rewritten team.
+[ 6281.614] Writes only under sdmc:/switch/ttr-nx2/. Session 3, handheld mode.
+[ 6281.615] 
+[ 6281.618] RESULT memory.giveback measured 0.0 ms
+[ 6281.641] identity...
+[ 6281.642] STAGE identity.firmware begin
+[ 6281.644] STAGE identity.firmware end rc=0
+[ 6281.647] RESULT identity.firmware measured 25.6 ms
+[ 6281.649] STAGE identity.kaihen begin
+[ 6281.654] STAGE identity.kaihen end rc=0
+[ 6281.657] RESULT identity.kaihen pass 6.9 ms
+[ 6281.660] RESULT identity.start measured 0.0 ms
+[ 6281.663] RESULT identity.display measured 0.1 ms
+[ 6281.672] memory...
+[ 6281.674] RESULT memory.regions_giveback measured 7.8 ms
+[ 6281.676] STAGE memory.physical_giveback begin
+[ 6281.748]   mapped 1024 MB
+[ 6281.820]   mapped 2048 MB
+[ 6281.893]   mapped 3072 MB
+[ 6281.965]   mapped 4096 MB
+[ 6282.037]   mapped 5120 MB
+[ 6282.109]   mapped 6144 MB
+[ 6282.183]   mapped 7168 MB
+[ 6282.256]   mapped 8192 MB
+[ 6282.284] STAGE memory.physical_giveback end rc=67585
+[ 6282.287] RESULT memory.physical_giveback pass 609.4 ms
+[ 6282.296] memory records (up to 12000 pieces of 64 KB)...
+[ 6282.297] STAGE memory.records begin
+[ 6282.301] records: 250 pieces, 272 mapped blocks, 530 all, resource 2088960/2097152
+[ 6282.310]   250 pieces, 272 blocks
+[ 6282.317] STAGE memory.records end rc=0
+[ 6282.326] RESULT memory.records fail 35.6 ms
+[ 6282.342] 
+[ 6282.343] Memory: done. 8 results so far this launch: 2 pass, 1 fail, 5 measured, 0 not run.
+[ 6282.351] Report: sdmc:/switch/ttr-nx2/logs/probe-report.json
+[ 6282.370] 
+[ 6282.372] Press A to end (closes the game).
+[ 6301.325] probe: ending the process

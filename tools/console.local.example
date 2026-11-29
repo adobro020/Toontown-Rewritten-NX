@@ -1,0 +1,17 @@
+# Copy to tools/console.local (git-ignored) and fill in. KEY=value lines only;
+# the file is read, not executed. IP= and PORT= on the make command line win.
+# The example addresses are from the documentation range (RFC 5737).
+
+# The console's address on your network, and the port OunceShell's FTP
+# server shows on its screen (21 if it does not say).
+CONSOLE_IP=192.0.2.10
+CONSOLE_PORT=21
+
+# Only if OunceShell asks for a login.
+#FTP_USER=
+#FTP_PASS=
+
+# Optional: the Mac's address, to stream the console's log to
+# tools/logserver.py while a probe runs (make logserver).
+#LOGSERVER_HOST=192.0.2.20
+#LOGSERVER_PORT=28771
