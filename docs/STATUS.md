@@ -328,14 +328,12 @@ firmware change.
 16. **Joy-Con 2 mouse (new, Phase 1; for Phase 8).** One device was found
     and you slid it, but every sample read x = y = 0. Phase 8 looks at how
     the samples are read (the delta form, flags).
-17. **Proposed issues (new, Phase 3; not filed: outward-facing).** From the
-    syscall gap table (`docs/runtime-notes.md` §7): G-1 Box64's RWX
-    anonymous mappings are refused on the console (C2), Phase 7/10; G-2
-    Box64's `vfork` + `execve` of `sh -c lscpu`, Phase 7; G-3 guest
-    `mount` options read a whole page (no MMU), copy in gsys; G-4 an x86-64
-    file `MAP_FIXED` in a small `PROT_NONE` reservation lands in the image
-    window; G-5 `#!` scripts in `execve`. Shall I open them on GitHub
-    (labels `phase-07`/`phase-03`, `gate`)?
+17. **Gap issues (decided, 2026-11-29: filed).** From the syscall gap table
+    (`docs/runtime-notes.md` §7): G-1 Box64's RWX memory refused on the
+    console (C2), adobro020/ttr-nx2#10; G-2 Box64's `sh -c lscpu` (C7), #11;
+    G-3 guest `mount` options read a whole page, #12; G-4 x86-64 file
+    `MAP_FIXED` in a small reservation lands in the image window, #13; G-5
+    `#!` scripts in `execve`, #14.
 18. **Docked run of the Phase 3 build (decided, 2026-11-29).** The prompt
     asks for one run handheld and one docked; the owner chose **no docked
     run**, as in Phase 1. The hardware criterion is judged on the handheld

@@ -195,16 +195,16 @@ semantics, no MMU); "bench" marks the ones a Phase 3 bench test exercises.
 | `shmget`, `shmat`, `shmctl`, `shmdt` | LKL (SysV IPC, no MMU) | Mesa's MIT-SHM on the bench only; gone with the GL shim (C3) |
 
 Implemented or stubbed now: `execve`; `mount` of hostfs refused. Not cheap,
-left as gaps for the phases that need them (proposed issues, not filed yet):
+left as gaps for the phases that need them (filed 2026-11-29):
 
-- **G-1** Box64's RWX anonymous mappings (bridges in the interpreter build,
+- **G-1** (adobro020/ttr-nx2#10) Box64's RWX anonymous mappings (bridges in the interpreter build,
   code cache in the dynarec): Phase 7 / 10.
-- **G-2** Box64's `vfork` + `execve` of `sh -c lscpu`: Phase 7.
-- **G-3** A guest `mount` whose options string ends near the end of a
+- **G-2** (adobro020/ttr-nx2#11) Box64's `vfork` + `execve` of `sh -c lscpu`: Phase 7.
+- **G-3** (adobro020/ttr-nx2#12) A guest `mount` whose options string ends near the end of a
   mapping would make the kernel read past it (no MMU): copy options into a
   page in gsys before passing them on.
-- **G-4** An x86-64 file mapped `MAP_FIXED` into a small `PROT_NONE`
+- **G-4** (adobro020/ttr-nx2#13) An x86-64 file mapped `MAP_FIXED` into a small `PROT_NONE`
   reservation lands in the image window (gmem puts such reservations there
   for ld.so); it is data there (pool memory, not a code mapping), logged.
   Box64's loader will show whether it matters (Phase 7).
-- **G-5** `#!` scripts in `execve` return `ENOEXEC`; nothing needs them yet.
+- **G-5** (adobro020/ttr-nx2#14) `#!` scripts in `execve` return `ENOEXEC`; nothing needs them yet.
