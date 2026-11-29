@@ -44,8 +44,10 @@ console_load() {
         console_die "no console address: pass IP=<address> (and PORT=<port>), or copy tools/console.local.example to tools/console.local"
     [[ $CONSOLE_IP =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] ||
         console_die "IP must be an IPv4 address, got '$CONSOLE_IP'"
-    [[ $CONSOLE_PORT =~ ^[0-9]{1,5}$ ]] && [ "$CONSOLE_PORT" -ge 1 ] && [ "$CONSOLE_PORT" -le 65535 ] ||
+    if ! [[ $CONSOLE_PORT =~ ^[0-9]{1,5}$ ]] || [ "$CONSOLE_PORT" -lt 1 ] ||
+        [ "$CONSOLE_PORT" -gt 65535 ]; then
         console_die "PORT must be 1-65535, got '$CONSOLE_PORT'"
+    fi
 }
 
 # remote_path REL: REL under /switch/ttr-nx2, or exit. No "..", no absolute
