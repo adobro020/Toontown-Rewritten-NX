@@ -186,6 +186,9 @@ LKL_RUN = $(DOCKER) run --rm -v $(LKL_VOLUME):/lkl -v "$(ROOT):/work" -w /work
 USER_IDS := $(shell id -u):$(shell id -g)
 
 lkl-bench: image-bench
+	@# build/ made by this user first: the container runs as root, and on a
+	@# Linux host a build/ it made would be root's for the steps after.
+	@mkdir -p build
 	@grep -qs "$(LKL_COMMIT)" build/lkl-bench/STAMP || \
 	  $(LKL_RUN) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
 	    chown -R $(USER_IDS) /work/build/lkl-bench /work/runtime/lkl; exit $$rc'
@@ -196,6 +199,9 @@ image-lkl-nx: image-devkit
 
 # LKL for the console (lkl-nro.o and the host library sources gx compiles in).
 lkl-nx: image-lkl-nx
+	@# build/ made by this user first: the container runs as root, and on a
+	@# Linux host a build/ it made would be root's for the steps after.
+	@mkdir -p build
 	@grep -qs "$(LKL_COMMIT)" build/lkl-nx/STAMP || \
 	  $(LKL_RUN) $(LKLNX_IMAGE) bash -c 'runtime/lkl/build.sh nx /work/build/lkl-nx; rc=$$?; \
 	    chown -R $(USER_IDS) /work/build/lkl-nx /work/runtime/lkl; exit $$rc'

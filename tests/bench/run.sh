@@ -28,7 +28,10 @@ plain) X= ;;
 nx2like) X=-x ;;
 *) echo "run.sh: plain or nx2like" >&2; exit 2 ;;
 esac
-[ -x "$GX" ] && [ -e "$IMG" ] || { echo "run.sh: build first (make bench-build)" >&2; exit 2; }
+if [ ! -x "$GX" ] || [ ! -e "$IMG" ]; then
+	echo "run.sh: build first (make bench-build)" >&2
+	exit 2
+fi
 rm -rf "$LOGS"
 mkdir -p "$LOGS"
 
