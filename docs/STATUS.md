@@ -133,8 +133,8 @@ arm64 container (no qemu-user).
 | x86-64 data test: identical checksums before and after mapping | **done** | `placed`, `fixed` (in a reservation) and `mprotect` mappings: `file 298f410743e60f97, mapped 298f410743e60f97: identical`; in nx2-like the placed one is outside the image window; no veneer pool opened (gmem patch 0002) |
 | `execve`: A (3 threads, 256 MB) execs B, which sees the variable and 1 thread; 100 rounds; committed memory within 1 MB | **done** | `B round 100: NX2_TEST_COOKIE present, 1 thread`; `after 100 rounds: 10444 KB committed, 10444 KB in round 1, difference 0 KB` (plain and nx2-like); A's threads wait in a futex, `nanosleep` and `read`; no environment value in the log |
 | Network on the bench: DNS and an HTTPS-port TCP connect through LKL and the NAT | **done** | `netconnect`: `dns: example.com is …`, `tcp: connected to …:443` (nothing sent); upstream `net` (UDP DNS + HTTP) passes too |
-| CI runs bench and nx2-like on an arm64 runner; link the run | **job written, not run** | `.github/workflows/ci.yml` job `gx bench, nx2-like and ttr-nx2.nro (arm64)` (`ubuntu-24.04-arm`); runs when the branch is pushed (your go-ahead) |
-| Hardware: console log shows the tests passing, peak blocks and code mappings under budget | **pending human** | `docs/hardware/phase-03-checklist.md`; `make nro` builds `build/nx/ttr-nx2.nro` (about 8.7 MB; the commit is compiled in, and two builds of one commit are byte-identical) and `rootfs.ext4` (16.8 MB, byte-identical on rebuild) |
+| CI runs bench and nx2-like on an arm64 runner; link the run | **done** | job `gx bench, nx2-like and ttr-nx2.nro (arm64)` (`ubuntu-24.04-arm`) green at `734044c`: https://github.com/adobro020/ttr-nx2/actions/runs/46316006081 (bench, nx2-like, `make nro`). Two fixes it needed: `build/` made by the user before the root LKL container; the host pipe's last line passed on before exit (a race seen only on the runner) |
+| Hardware: console log shows the tests passing, peak blocks and code mappings under budget | **pending human** (build `734044c7f4d5` uploaded 2026-11-29: `ttr-nx2.nro` 8,687,672 bytes, `rootfs.ext4` 16,778,240 bytes, in 3 s) | `docs/hardware/phase-03-checklist.md`; `make nro` builds `build/nx/ttr-nx2.nro` (about 8.7 MB; the commit is compiled in, and two builds of one commit are byte-identical) and `rootfs.ext4` (16.8 MB, byte-identical on rebuild) |
 
 Built and checked here (2026-11-29): `make lint` (shellcheck covers the new
 scripts); `make series-check` (10 patches apply); the patch series, hosts
@@ -339,11 +339,11 @@ firmware change.
     run**, as in Phase 1. The hardware criterion is judged on the handheld
     run alone. What runs here (memory, RO, kernel blocks, sockets) does not
     depend on the mode.
-19. **Required check for the new CI job (new, Phase 3).** The job
-    "gx bench, nx2-like and ttr-nx2.nro (arm64)" is added to
-    `tools/github/setup-project.sh protect` but the protection is **not**
-    changed: run it after the job's first green run if you want it
-    required.
+19. **Required check for the new CI job (decided, 2026-11-29: required).**
+    "gx bench, nx2-like and ttr-nx2.nro (arm64)" is required on `main`
+    since its first green run (`tools/github/setup-project.sh protect` re-run
+    at the owner's request; read back: four required checks, strict, no
+    force-push or deletion, admins not enforced).
 20. **Disk (Phase 3).** 42 GiB free on the Mac at the end of Phase 3; the
     `ttr-nx2-lkl` Docker volume holds the kernel trees (6.1 GB: two worktrees,
     shallow fetch) inside the Colima disk.
