@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:59:56 -0500
+Subject: [PATCH] hostfs_nx: its own files in a folder the build names
+
+Why: rule 6 (CLAUDE.md): this project's app keeps to
+sdmc:/switch/ttr-nx2/. hostfs_nx.c kept its list of symbolic links and
+its folder of files removed while open in /switch/chromium-nx, written
+at every start. GX_HOSTFS_DIR names the folder; Chromium NX's stays the
+default.
+---
+ gx/hostfs_nx.c | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
+
+diff --git a/gx/hostfs_nx.c b/gx/hostfs_nx.c
+index b1e73a9..50f4893 100644
+--- a/gx/hostfs_nx.c
++++ b/gx/hostfs_nx.c
+@@ -28,8 +28,14 @@
+ #include <string.h>
+ #include "gx.h"
+ 
+-#define LINKS_FILE "/switch/chromium-nx/.gx-links"
+-#define TRASH_DIR "/switch/chromium-nx/.gx-trash"
++/* hostfs's own files (the list of links, the folder of files removed while
++ * open) are kept in the program's folder of the card, which the build names:
++ * a program keeps to its folder. */
++#ifndef GX_HOSTFS_DIR
++#define GX_HOSTFS_DIR "/switch/chromium-nx"
++#endif
++#define LINKS_FILE GX_HOSTFS_DIR "/.gx-links"
++#define TRASH_DIR GX_HOSTFS_DIR "/.gx-trash"
+ #define PATH_LEN FS_MAX_PATH
+ 
+ /* As in the kernel's fs/hostfs/hostfs.h. */

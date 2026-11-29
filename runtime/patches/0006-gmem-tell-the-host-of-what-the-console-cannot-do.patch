@@ -1,0 +1,101 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:55:34 -0500
+Subject: [PATCH] gmem: tell the host of what the console cannot do
+
+Why: the nx2-like bench (ADR 0010) has to be loud where the console is
+silent, and the console host should refuse what would otherwise end the
+process later without a word.
+
+- Memory writable and executable at once, asked by mmap or mprotect,
+  is refused with EACCES when gx_refuse_wx is set (the Switch 2 and the
+  nx2-like bench), after host_violation(2, ...). Before, gmem made such
+  pages writable or executable by turns, on faults: on the Switch 2 no
+  fault reaches gx (C1), so the first write or jump ended the process.
+  Hosts that have faults (the plain bench, the Switch 1) keep the turns.
+- A second view at once of a shared file on a host without shared
+  memory gets the address of the first (every view is the one copy):
+  host_violation(3, ...) says so. The nx2-like bench ends the run there.
+---
+ gx/gmem.c | 25 +++++++++++++++++++++++++
+ gx/gx.h   | 10 ++++++++++
+ 2 files changed, 35 insertions(+)
+
+diff --git a/gx/gmem.c b/gx/gmem.c
+index 843355f..0de3fd6 100644
+--- a/gx/gmem.c
++++ b/gx/gmem.c
+@@ -267,6 +267,16 @@ int gx_patch_counter = 1;
+ int gx_patch_counter;
+ #endif
+ 
++/* Whether memory writable and executable is refused rather than made so by
++ * turns (gmem_fault()): on the Switch 2 no fault reaches gx, so the turns
++ * cannot happen and such memory would end the process at its first use (C1,
++ * C2); refused, the guest at least hears no. The nx2-like bench sets it. */
++#ifdef __SWITCH2__
++int gx_refuse_wx = 1;
++#else
++int gx_refuse_wx;
++#endif
++
+ /* Where the committed memory is, when there is a lot of it: the largest runs
+  * of committed pages and the 4 GB pieces of the arena they are in (each of
+  * Chromium's allocators has its own: V8's cage, PartitionAlloc's pools). Said
+@@ -1398,6 +1408,12 @@ static long map_shared(uint64_t len, int prot, int fd, uint64_t off)
+ 			s->kept = 0;
+ 			kept_count--;
+ 		}
++		/* Without the host's shared memory every view is the one copy, at
++		 * one address: a program that maps a file twice at once gets the
++		 * same address twice (C3). */
++		if (s->views && !s->chunk)
++			host_violation(3, "a second view at once of a shared file, without shared memory",
++				       s->addr + off, len);
+ 		s->views++;
+ 	}
+ 
+@@ -1437,6 +1453,10 @@ static long do_mmap(uint64_t addr, uint64_t len, int prot, int flags, int fd, ui
+ 
+ 	if (!len)
+ 		return -GX_EINVAL;
++	if (gx_refuse_wx && (prot & PG_PROT) == WX_PROT) {
++		host_violation(2, "mmap of memory writable and executable", addr, len);
++		return -13;   /* EACCES */
++	}
+ 	/* Every file, whatever the protection asked: one mapped readable now
+ 	 * may be made executable by mprotect later. */
+ 	if (!anonymous && !native_code_file(fd)) {
+@@ -1661,6 +1681,11 @@ long gmem_mprotect(uint64_t addr, uint64_t len, int prot)
+ 	/* Foreign code stays data (see is_foreign()). */
+ 	if (foreign_count && (prot & GX_PROT_EXEC) && is_foreign(addr, size))
+ 		prot &= ~GX_PROT_EXEC;
++	if (gx_refuse_wx && (prot & PG_PROT) == WX_PROT) {
++		host_lock_release(lock);
++		host_violation(2, "mprotect to writable and executable", addr, len);
++		return -13;   /* EACCES */
++	}
+ 	first = page_of(addr);
+ 	n = size / GX_PAGE;
+ 	/* Pages are handled in runs that share a state, so that a run mapped
+diff --git a/gx/gx.h b/gx/gx.h
+index c9abd5f..6d78588 100644
+--- a/gx/gx.h
++++ b/gx/gx.h
+@@ -123,6 +123,16 @@ int gmem_page_state(uint64_t addr);
+  * the Switch 2 (C4) and by a host that runs as it does. */
+ extern int gx_patch_counter;
+ 
++/* Refuse memory writable and executable (gmem.c; on the Switch 2 and the
++ * nx2-like bench). */
++extern int gx_refuse_wx;
++/* The host is told of a request the console cannot serve, by the number of
++ * its constraint in docs/ARCHITECTURE.md (2: code, 3: shared memory, ...).
++ * It logs it and returns (the request is then refused or served as gx
++ * can), or ends the run there (the nx2-like bench: loud where the console
++ * is silent). */
++void host_violation(int constraint, const char *what, uint64_t addr, uint64_t len);
++
+ /* gelf.c */
+ struct gx_image {
+ 	uint64_t base, entry, phdr, end;

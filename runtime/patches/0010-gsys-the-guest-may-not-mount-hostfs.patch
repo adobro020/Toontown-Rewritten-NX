@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:59:56 -0500
+Subject: [PATCH] gsys: the guest may not mount hostfs
+
+Why: hostfs gives the kernel a folder of the host's files, chosen by
+the mount's data. On the console that is the SD card, which also holds
+other titles' data and the system's; this project's app may only touch
+sdmc:/switch/ttr-nx2/ (CLAUDE.md rule 6), and it must be incapable of
+more by construction. The host mounts the folders the guest needs
+(data/, game/, cache/) before the guest starts; a mount of type hostfs
+from the guest is refused with EPERM.
+---
+ gx/gsys.c | 9 +++++++++
+ 1 file changed, 9 insertions(+)
+
+diff --git a/gx/gsys.c b/gx/gsys.c
+index 15142e9..760255d 100644
+--- a/gx/gsys.c
++++ b/gx/gsys.c
+@@ -784,6 +784,15 @@ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ 		}
+ 		return ret;
+ 	}
++	case 40:                           /* mount */
++		/* hostfs is the host's files (the console's SD card): only the
++		 * host mounts it, at folders it chose. A guest that could name
++		 * the path would reach the whole card (rule 6 of this project:
++		 * the app touches only its own folder, by construction). */
++		if (f->x[2] && gmem_accessible(f->x[2], 7, 0) &&
++		    !strncmp((const char *)f->x[2], "hostfs", 7))
++			return -1;   /* EPERM */
++		break;
+ 	case 25:                           /* fcntl */
+ 		if (f->x[1] == 1033 /* F_ADD_SEALS */ || f->x[1] == 1034 /* F_GET_SEALS */)
+ 			return 0;              /* only memfd has seals */

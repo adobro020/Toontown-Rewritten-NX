@@ -1,0 +1,15 @@
+# Phase 3 console test list (docs/hardware/phase-03-checklist.md). Run by
+# ttr-nx2.nro from /etc/console.txt of test-rootfs.ext4, in this order, in one
+# process. jitcount goes last: it maps code until the console refuses (STATUS
+# open question 15), then gives it all back.
+hello     /bin/hello
+threads   /bin/threads
+timers    /bin/timers
+dl        /bin/dl
+x86data   /bin/x86data
+bridge    /bin/bridge
+ptrace    /bin/ptrace
+mounts    /bin/mounts /mnt/cache
+execve    /bin/execve 100
+netconnect /bin/netconnect
+jitcount  /bin/jitcount 600

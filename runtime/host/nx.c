@@ -1,0 +1,1516 @@
+// SPDX-License-Identifier: GPL-2.0-only
+//
+// TTR NX2 (unofficial) - the gx host layer and entry point for the Switch 2
+// (libounce, kaiHEN): the Phase 3 console test build, ttr-nx2.nro.
+//
+// Derived from Chromium NX gx/host_nx.c at 8652bc7 (GPL-2.0; THIRD_PARTY.md).
+// Kept from it, as it is apart from the numbers marked: the Switch 2's guest
+// memory (data in the alias region by svcMapPhysicalMemory, images in a
+// window of the stack region from a pool of the heap, code by RO's
+// MapJitCode), the heap given back in __libnx_initheap(), the threads and
+// their cores, the kernel's priority for syscalls, the network, the root
+// image as a disk, leave(). Left out: the browser (EGL/GLES, Wayland, the
+// overlay, the debugging pipe, video, sound, the pad as a game controller),
+// the launcher and the updater, the menu, the profiler.
+//
+// Added here: the host log with its redaction filter and stage markers
+// (host/platform/log.c, under sdmc:/switch/ttr-nx2/logs/), the bridge, the
+// host pipes, hostfs mounts of the app's own folders, a test list run in
+// one process (/etc/console.txt of the root image), and the budgets of ADR
+// 0010 printed after each program (kernel blocks counted with
+// svcQueryMemory over the whole address space, gaps included; code
+// mappings from the RO table).
+//
+// On the SD card (rule 6: nothing outside it is touched):
+//   sdmc:/switch/ttr-nx2/ttr-nx2.nro   this program
+//   sdmc:/switch/ttr-nx2/rootfs.ext4   the root, read-only
+//   sdmc:/switch/ttr-nx2/data/ game/ cache/   mounted at /mnt/data, /mnt/game, /mnt/cache
+//   sdmc:/switch/ttr-nx2/logs/runtime.log
+#include <arpa/inet.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <malloc.h>
+#include <netinet/in.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <time.h>
+#include <unistd.h>
+#include <switch.h>
+#include <lkl.h>
+#include <lkl_host.h>
+#include "gx.h"
+#include "nat.h"
+#include "gxext.h"
+#include "hostpipes.h"
+#include "runlist.h"
+#include "bridge.h"
+#include "log.h"
+
+#ifndef TTR_COMMIT
+#define TTR_COMMIT "unknown"
+#endif
+
+#define APP_DIR "sdmc:/switch/ttr-nx2"
+#define SD_APP_DIR "/switch/ttr-nx2"
+#define ROOT_IMAGE APP_DIR "/rootfs.ext4"
+#define LOG_PATH APP_DIR "/logs/runtime.log"
+#define TEST_LIST "/etc/console.txt"
+
+// The host keeps H of the heap (ADR 0010); the rest is the guest's data.
+#define HOST_HEAP (2048UL << 20)
+#define KERNEL_MEM "256M"
+#define MAIN_STACK (4UL << 20)
+#define THREAD_STACK (2UL << 20)
+#define GUEST_PRIO 0x3B   // the only priority Horizon time-slices
+#define KERNEL_PRIO 0x2C
+
+static Mutex mem_lock;
+static volatile int ran_out;         // memory was refused (for the log)
+static volatile int finished;        // the list is done: the main thread may leave
+static volatile int status_failed = -1, status_total;
+static u64 cores = 0x3f;
+static int core_list[64], core_count;
+
+static void cores_init(void)
+{
+	u64 mask = 0;
+
+	if (R_SUCCEEDED(svcGetInfo(&mask, InfoType_CoreMask, CUR_PROCESS_HANDLE, 0)) && mask)
+		cores = mask;
+	core_count = 0;
+	for (int i = 0; i < 64; i++)
+		if (cores >> i & 1)
+			core_list[core_count++] = i;
+	mutexInit(&mem_lock);
+}
+
+// ---------- logging ----------
+
+static uint64_t clock_ns(void) { return armTicksToNs(armGetSystemTick()); }
+static uint64_t start_ns;
+static uint64_t since_start(void) { return clock_ns() - start_ns; }
+
+void host_log(const char *fmt, ...)
+{
+	va_list ap;
+
+	va_start(ap, fmt);
+	log_vprintf(fmt, ap);
+	va_end(ap);
+}
+
+void host_stage(const char *name, int begin, long rc)
+{
+	if (begin)
+		stage_begin(name);
+	else
+		stage_end(name, rc);
+}
+
+// Guest stdout and stderr, in lines per descriptor, to the log (redacted).
+static Mutex console_lock;
+static char console_line[3][1024];
+static size_t console_len[3];
+
+static void console_flush_locked(int fd)
+{
+	console_line[fd][console_len[fd]] = 0;
+	runlist_line(console_line[fd]);
+	log_printf("[%d] %s\n", fd, console_line[fd]);
+	console_len[fd] = 0;
+}
+
+void host_console_write(int fd, const void *buf, size_t len)
+{
+	const char *p = buf;
+
+	if (fd != 1 && fd != 2)
+		return;
+	mutexLock(&console_lock);
+	for (size_t i = 0; i < len; i++) {
+		if (p[i] == '\n') {
+			console_flush_locked(fd);
+			continue;
+		}
+		console_line[fd][console_len[fd]++] = p[i];
+		if (console_len[fd] == sizeof(console_line[fd]) - 1)
+			console_flush_locked(fd);
+	}
+	mutexUnlock(&console_lock);
+}
+
+static void console_flush_all(void)
+{
+	mutexLock(&console_lock);
+	for (int fd = 1; fd <= 2; fd++)
+		if (console_len[fd])
+			console_flush_locked(fd);
+	mutexUnlock(&console_lock);
+}
+
+
+// ---------- the Switch 2's guest memory (Chromium NX host_nx.c, as it is but for the numbers marked) ----------
+
+/* ---------- memory ---------- */
+
+#define PG_MAPPED 0x80
+#define PG_DATA 0x40   /* was made writable: no longer "code" for the kernel */
+/* The protection the kernel has for the page, which it wants uniform over
+ * the range of a call; a page just mapped has one of its own. */
+#define PG_PERM 0x07
+enum { P_FRESH, P_NONE, P_R, P_RW, P_RX };
+
+static uint8_t *arena;
+/* What is known of each arena page, in leaves made as the arena fills: it is
+ * tens of gigabytes of addresses, nearly all of them never used. */
+#define LEAF_PAGES 1024
+struct leaf {
+	uint32_t src[LEAF_PAGES];      /* pool page behind each arena page */
+	uint8_t flags[LEAF_PAGES];
+};
+static struct leaf **leaves;
+
+static uint8_t flags_at(size_t p)
+{
+	struct leaf *l = leaves[p / LEAF_PAGES];
+
+	return l ? l->flags[p % LEAF_PAGES] : 0;
+}
+
+static uint32_t src_at(size_t p)
+{
+	struct leaf *l = leaves[p / LEAF_PAGES];
+
+	return l ? l->src[p % LEAF_PAGES] : 0;
+}
+
+static void set_flags(size_t p, size_t n, uint8_t flags)
+{
+	for (; n; p++, n--)
+		if (leaves[p / LEAF_PAGES])
+			leaves[p / LEAF_PAGES]->flags[p % LEAF_PAGES] = flags;
+}
+
+static int set_page(size_t p, uint32_t src, uint8_t flags)
+{
+	struct leaf **l = &leaves[p / LEAF_PAGES];
+
+	if (!*l && !(*l = calloc(1, sizeof(**l))))
+		return -1;
+	(*l)->src[p % LEAF_PAGES] = src;
+	(*l)->flags[p % LEAF_PAGES] = flags;
+	return 0;
+}
+static uint8_t *pool, *pool_used;
+static size_t pool_pages, pool_hint, pool_free;
+static Handle self;
+
+/*
+ * The code mapping syscalls. On the Switch 2, homebrew runs in a game's
+ * process, whose policy has none of them (kaiHEN's JIT.md); kaiHEN's RO, as
+ * it is, maps code for it: read and execute, from pages of its heap, at an
+ * address it chooses (its JIT commands, which libounce's Jit API uses). The
+ * session is the one hbloader hands every NRO, as its "ldr:ro" service
+ * override. The rest of the guest's memory is made otherwise: see "the
+ * Switch 2's guest memory" below.
+ */
+enum { RO_MAP_JIT_CODE = 65010, RO_UNMAP_JIT_CODE = 65011 };
+static Service ro;
+
+static int ro_open(void)
+{
+	Handle session = smGetServiceOverride(smEncodeName("ldr:ro"));
+
+	if (session == INVALID_HANDLE) {
+		host_log("gx: no ldr:ro session from the Homebrew loader: start TTR NX2 from hbmenu\n");
+		return -1;
+	}
+	serviceCreate(&ro, session);
+	ro.own_handle = 0;   /* hbloader's: never closed here */
+	return 0;
+}
+
+static Result ro_call3(u32 cmd, u64 a, u64 b, u64 c)
+{
+	const struct {
+		u64 pid_placeholder, a, b, c;
+	} in = { 0, a, b, c };
+
+	return serviceDispatchIn(&ro, cmd, in, .in_send_pid = true);
+}
+
+/*
+ * Where the arena goes. The address space of the process is 512 GB with a
+ * Homebrew Loader that asks for 39 bits (64 GB otherwise), but the kernel puts
+ * the regions it keeps for the heap, the stacks and its aliases anywhere in
+ * it, and things are mapped here and there: no single free run is sure to be
+ * large enough for a program like Chromium. So the arena is a window of the
+ * address space, the one with the most free addresses in it, and what is not
+ * free in the window is reported to the core as holes.
+ */
+#define MAX_SPANS 64
+#define SPAN_MARGIN (16UL << 20)   /* left free around what others mapped */
+#define SPAN_MIN (256UL << 20)
+
+static struct span {
+	u64 start, end;
+} spans[MAX_SPANS];                /* the free runs of the window, in order */
+static int span_count;
+static u64 window_start, window_end;
+
+/* The holes are what lies between the free runs of the window. */
+int host_reserved_hole(int index, void **addr, size_t *len)
+{
+	if (index + 1 >= span_count)
+		return 0;
+	*addr = (void *)spans[index].end;
+	*len = spans[index + 1].start - spans[index].end;
+	return 1;
+}
+
+static size_t page_of(void *addr) { return ((uint8_t *)addr - arena) / GX_PAGE; }
+
+/* Finds free pool pages, n at most and in one piece. Large pieces come from
+ * the top of the pool, at places that are multiples of their usual size, and
+ * small ones from the bottom: memory that is given back in pieces of every
+ * size otherwise leaves the pool, and with it the heap it is made of, cut
+ * into thousands of runs the kernel keeps a record of each. */
+#define POOL_LARGE 64   /* pages: the unit data is committed by (gmem.c) */
+
+static size_t pool_take(size_t n, size_t *first)
+{
+	if (n >= POOL_LARGE && n <= pool_pages) {
+		/* All of it in one run, the highest there is; in pieces as for
+		 * small ones if the pool has no such run left. */
+		for (size_t p = (pool_pages - n) & ~(size_t)(POOL_LARGE - 1);; p -= POOL_LARGE) {
+			if (!pool_used[p] && !pool_used[p + n - 1] && !memchr(&pool_used[p], 1, n)) {
+				memset(&pool_used[p], 1, n);
+				pool_free -= n;
+				*first = p;
+				return n;
+			}
+			if (p < POOL_LARGE)
+				break;
+		}
+	}
+	/* A small piece: the lowest run that holds all of it. Taking whatever
+	 * came first, a page here and three there, made one mapping of every
+	 * crumb: a browser had 1300 of them after a while, two records each. */
+	while (pool_hint < pool_pages && pool_used[pool_hint])
+		pool_hint++;
+	for (size_t p = pool_hint; p + n <= pool_pages;) {
+		const uint8_t *used = memchr(&pool_used[p], 1, n);
+
+		if (!used) {
+			memset(&pool_used[p], 1, n);
+			pool_free -= n;
+			*first = p;
+			return n;
+		}
+		/* On to the next free page after what is in the way. */
+		p = used - pool_used + 1;
+		while (p < pool_pages && pool_used[p])
+			p++;
+	}
+	/* No such run: in pieces, lowest first. */
+	for (size_t p = pool_hint; p < pool_pages; p++) {
+		size_t run = 0;
+
+		if (pool_used[p])
+			continue;
+		while (run < n && p + run < pool_pages && !pool_used[p + run])
+			run++;
+		memset(&pool_used[p], 1, run);
+		pool_free -= run;
+		*first = p;
+		return run;
+	}
+	return 0;
+}
+
+static void pool_give(size_t first, size_t n)
+{
+	memset(&pool_used[first], 0, n);
+	pool_free += n;
+	if (first < pool_hint)
+		pool_hint = first;
+}
+
+/* The pages from p on that share flags and are backed by consecutive pool
+ * pages, n at most: what one call to the kernel can cover. */
+static size_t run_of(size_t p, size_t n)
+{
+	size_t run = 1;
+
+	while (run < n && flags_at(p + run) == flags_at(p) &&
+	       src_at(p + run) == src_at(p) + run)
+		run++;
+	return run;
+}
+
+/* The kernel's records of this process, as last counted (report_kernel_use()).
+ * Past about ten thousand, the kernel stops serving the process: it cannot
+ * even be told so, the calls to the SD card being the first to fail. Refusing
+ * memory before that at least ends in a message. */
+static volatile unsigned long kernel_blocks;
+#define KERNEL_BLOCKS_MAX 8000   /* all blocks, gaps counted (Phase 1, ADR 0010); Chromium NX: 8,500 mapped */
+
+/* ---------- the Switch 2's guest memory ----------
+ *
+ * With kaiHEN as it is, without the code mapping syscalls (see above), from
+ * what a game's process may do:
+ * - Data (the guest's anonymous memory: nearly all of it) is in the alias
+ *   region, 128 GB: svcMapPhysicalMemory puts fresh memory at an address of
+ *   ours, read and write, and svcSetMemoryPermission makes it read-only or
+ *   inaccessible. The memory is what the process has not claimed: the heap
+ *   is made small for it (__libnx_initheap()).
+ * - Images (the files mapped with their code: programs and libraries, whose
+ *   code and data must be next to each other) are in part of the stack
+ *   region, 2 GB, its rest left to the threads' stacks, out of a pool of the
+ *   heap: their data by svcMapMemory (read and write; that memory takes no
+ *   other protection, and is left writable when made read-only), their code
+ *   by RO's MapJitCode (read and execute). Data becomes code by being
+ *   unmapped and mapped as code from the same pages of the pool, which keep
+ *   what was written.
+ * Code anywhere else, and memory that is writable and executable by turns,
+ * cannot be: V8 runs without its compilers (--jitless, JS_FLAGS).
+ */
+#define IMAGE_WINDOW (1280UL << 20)   /* of the stack region, at most */
+#define STACKS_LEFT (640UL << 20)     /* of it, for the threads' stacks */
+#define IMAGE_POOL (512UL << 20)      /* of the heap H, behind the images (ADR 0010; Chromium NX: 1 GB) */
+#define PHYSICAL_LOW (768UL << 20)    /* memory left that is short */
+
+static u64 alias_lo, alias_hi, image_lo, image_hi;
+static int physical_dirty;   /* fresh memory came with something in it */
+
+static int in_alias(u64 addr, u64 len)
+{
+	return addr >= alias_lo && addr < alias_hi && len <= alias_hi - addr;
+}
+
+static u64 arena_addr(size_t p) { return (u64)(arena + p * GX_PAGE); }
+static u64 pool_addr(size_t src) { return (u64)(pool + (u64)src * GX_PAGE); }
+
+static u32 kernel_perm(int prot)
+{
+	return (prot & GX_PROT_WRITE) ? Perm_Rw : (prot & GX_PROT_READ) ? Perm_R : Perm_None;
+}
+
+/* What RO mapped as code for us: it unmaps a mapping only whole. At most 512
+ * (RO's own limit for a session). */
+#define MAX_JIT 1024   /* above RO's 512, so that what refuses first is RO or the kernel (STATUS question 15) */
+static struct {
+	size_t p, n, src;
+} jit[MAX_JIT];
+static int jit_count, jit_peak;
+
+static Result jit_map(size_t p, size_t n, size_t src)
+{
+	Result rc;
+
+	if (jit_count >= MAX_JIT)
+		return MAKERESULT(Module_Libnx, LibnxError_OutOfMemory);
+	rc = ro_call3(RO_MAP_JIT_CODE, arena_addr(p), pool_addr(src), n * GX_PAGE);
+	if (R_SUCCEEDED(rc)) {
+		jit[jit_count].p = p;
+		jit[jit_count].n = n;
+		jit[jit_count].src = src;
+		if (++jit_count > jit_peak)
+			jit_peak = jit_count;
+		armICacheInvalidate((void *)arena_addr(p), n * GX_PAGE);
+	}
+	return rc;
+}
+
+/* Unmaps the code of [p, p + n): the mappings that touch it, and what of them
+ * is outside is mapped again. */
+static Result jit_unmap(size_t p, size_t n)
+{
+	for (int i = 0; i < jit_count;) {
+		size_t ep = jit[i].p, en = jit[i].n, es = jit[i].src;
+		Result rc;
+
+		if (ep + en <= p || p + n <= ep) {
+			i++;
+			continue;
+		}
+		rc = ro_call3(RO_UNMAP_JIT_CODE, arena_addr(ep), pool_addr(es), en * GX_PAGE);
+		if (R_FAILED(rc))
+			return rc;
+		jit[i] = jit[--jit_count];
+		if (ep < p && R_FAILED(rc = jit_map(ep, p - ep, es)))
+			return rc;
+		if (ep + en > p + n && R_FAILED(rc = jit_map(p + n, ep + en - (p + n), es + (p + n - ep))))
+			return rc;
+	}
+	return 0;
+}
+
+/* ... the images: in the stack region, from the pool. */
+static int image_unmap(size_t p, size_t n)
+{
+	while (n) {
+		size_t run;
+		Result rc;
+
+		if (!(flags_at(p) & PG_MAPPED)) {
+			p++;
+			n--;
+			continue;
+		}
+		run = run_of(p, n);
+		rc = (flags_at(p) & PG_DATA) ? svcUnmapMemory((void *)arena_addr(p), (void *)pool_addr(src_at(p)),
+							      run * GX_PAGE)
+					     : jit_unmap(p, run);
+		if (R_FAILED(rc)) {
+			host_log("gx: unmap of %p failed (%#x)\n", (void *)arena_addr(p), rc);
+			return -1;
+		}
+		pool_give(src_at(p), run);
+		set_flags(p, run, 0);
+		p += run;
+		n -= run;
+	}
+	return 0;
+}
+
+static int image_protect(size_t p, size_t n, int prot)
+{
+	int exec = prot & GX_PROT_EXEC;
+
+	if (exec && (prot & GX_PROT_WRITE))
+		return -1;
+	while (n) {
+		size_t run;
+		u64 addr = arena_addr(p), len;
+		Result rc = 0;
+
+		if (!(flags_at(p) & PG_MAPPED))
+			return -1;
+		run = run_of(p, n);
+		len = run * GX_PAGE;
+		if (exec && (flags_at(p) & PG_DATA)) {
+			/* Data to code: what was written goes to memory first. */
+			armDCacheFlush((void *)addr, len);
+			rc = svcUnmapMemory((void *)addr, (void *)pool_addr(src_at(p)), len);
+			if (R_SUCCEEDED(rc))
+				rc = jit_map(p, run, src_at(p));
+			if (R_SUCCEEDED(rc))
+				set_flags(p, run, PG_MAPPED | P_RX);
+		} else if (!exec && !(flags_at(p) & PG_DATA)) {
+			/* Code to data. */
+			rc = jit_unmap(p, run);
+			if (R_SUCCEEDED(rc))
+				rc = svcMapMemory((void *)addr, (void *)pool_addr(src_at(p)), len);
+			if (R_SUCCEEDED(rc))
+				set_flags(p, run, PG_MAPPED | PG_DATA | P_RW);
+		}
+		/* Otherwise as it is: data read and write, code read and execute. */
+		if (R_FAILED(rc)) {
+			host_log("gx: protection %d of %p+%#lx failed (%#x)\n", prot, (void *)addr,
+				 (unsigned long)len, rc);
+			return -1;
+		}
+		p += run;
+		n -= run;
+	}
+	return 0;
+}
+
+static int image_commit(void *addr, size_t len, int prot)
+{
+	size_t first = page_of(addr), n = len / GX_PAGE, done = 0;
+	int exec = prot & GX_PROT_EXEC;
+
+	if (n > pool_free) {
+		ran_out = 1;
+		host_log("gx: out of memory for programs and libraries (%lu KB asked, %lu KB left)\n",
+			 (unsigned long)(len >> 10), (unsigned long)(pool_free * 4));
+		return -1;
+	}
+	if (exec && (prot & GX_PROT_WRITE))
+		return -1;
+	while (done < n) {
+		size_t src = 0, run = pool_take(n - done, &src);
+		Result rc;
+
+		if (!run)
+			break;
+		/* The pool is ordinary memory until it is mapped: zero it here. */
+		memset(pool + src * GX_PAGE, 0, run * GX_PAGE);
+		if (exec) {
+			armDCacheFlush(pool + src * GX_PAGE, run * GX_PAGE);
+			rc = jit_map(first + done, run, src);
+		} else {
+			rc = svcMapMemory((uint8_t *)addr + done * GX_PAGE, pool + src * GX_PAGE, run * GX_PAGE);
+		}
+		if (R_FAILED(rc)) {
+			host_log("gx: map of %p failed (%#x): %lu KB as %s\n", (uint8_t *)addr + done * GX_PAGE, rc,
+				 (unsigned long)(run * 4), exec ? "code" : "data");
+			pool_give(src, run);
+			break;
+		}
+		for (size_t i = 0; i < run; i++)
+			set_page(first + done + i, src + i, PG_MAPPED | (exec ? P_RX : PG_DATA | P_RW));
+		kernel_blocks += 2;
+		done += run;
+	}
+	if (done < n) {
+		image_unmap(first, done);
+		return -1;
+	}
+	return 0;
+}
+
+/* ... the data: in the alias region, fresh memory. */
+static int data_commit(void *addr, size_t len, int prot)
+{
+	Result rc;
+
+	if (prot & GX_PROT_EXEC) {
+		static int said;
+
+		if (!said++)
+			host_log("gx: code asked for among data at %p: there is none outside the images here\n", addr);
+		return -1;
+	}
+	rc = svcMapPhysicalMemory(addr, len);
+	if (R_FAILED(rc)) {
+		u64 total = 0, used = 0;
+
+		svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
+		svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
+		ran_out = 1;
+		host_log("gx: out of guest memory (%#x): %lu KB asked, %lu MB left\n", rc,
+			 (unsigned long)(len >> 10), (unsigned long)((total - used) >> 20));
+		return -1;
+	}
+	/* Fresh memory is cleared by the kernel; if ever not, here. */
+	if (physical_dirty || *(volatile u64 *)addr || ((volatile u64 *)((uint8_t *)addr + len))[-1]) {
+		if (!physical_dirty++)
+			host_log("gx: fresh memory is not cleared: cleared here\n");
+		memset(addr, 0, len);
+	}
+	if (kernel_perm(prot) != Perm_Rw &&
+	    R_FAILED(rc = svcSetMemoryPermission(addr, len, kernel_perm(prot)))) {
+		host_log("gx: protection %d of %p+%#lx failed (%#x)\n", prot, addr, (unsigned long)len, rc);
+		svcUnmapPhysicalMemory(addr, len);
+		return -1;
+	}
+	kernel_blocks += 1;
+	return 0;
+}
+
+void host_arena_window(int kind, uint64_t *start, uint64_t *end)
+{
+	*start = kind == GX_ARENA_IMAGES ? image_lo : alias_lo;
+	*end = kind == GX_ARENA_IMAGES ? image_hi : alias_hi;
+}
+
+/* The largest free run of [start, start + size), 2 MB aligned, less margin at
+ * each end; its length, 0 if none. */
+static u64 largest_free(u64 start, u64 size, u64 margin, u64 *out)
+{
+	u64 addr = start, end = start + size, best = 0;
+
+	while (addr < end) {
+		MemoryInfo info;
+		u32 page_info;
+
+		if (R_FAILED(svcQueryMemory(&info, &page_info, addr)) || !info.size)
+			break;
+		if (info.type == MemType_Unmapped) {
+			u64 lo = ((info.addr < start ? start : info.addr) + margin + 0x1fffff) & ~0x1fffffUL;
+			u64 hi_end = info.addr + info.size < end ? info.addr + info.size : end;
+			u64 hi = hi_end > margin ? (hi_end - margin) & ~0x1fffffUL : 0;
+
+			if (hi > lo && hi - lo > best) {
+				best = hi - lo;
+				*out = lo;
+			}
+		}
+		addr = info.addr + info.size;
+	}
+	return best;
+}
+
+/* The window of the images in the stack region, taken before any thread is
+ * made (main()): libnx puts each thread's stack anywhere in that region, and
+ * after dozens of them no run of a gigabyte was left (seen). libnx keeps
+ * clear of it after. */
+static u64 images_run;   /* the largest free run there was, for the log */
+
+static void images_reserve(void)
+{
+	u64 stack = 0, stack_size = 0, size;
+
+	if (image_hi)
+		return;
+	svcGetInfo(&stack, InfoType_StackRegionAddress, CUR_PROCESS_HANDLE, 0);
+	svcGetInfo(&stack_size, InfoType_StackRegionSize, CUR_PROCESS_HANDLE, 0);
+	images_run = largest_free(stack, stack_size, 0, &image_lo);
+	size = images_run > STACKS_LEFT ? (images_run - STACKS_LEFT) & ~0x1fffffUL : 0;
+	if (size > IMAGE_WINDOW)
+		size = IMAGE_WINDOW;
+	if (size < (256UL << 20))
+		return;
+	image_hi = image_lo + size;
+	virtmemLock();
+	virtmemAddReservation((void *)image_lo, size);
+	virtmemUnlock();
+}
+
+void *host_reserve(size_t *len)
+{
+	u64 alias = 0, alias_size = 0, run, size;
+
+	if (ro_open())
+		return NULL;
+	svcGetInfo(&alias, InfoType_AliasRegionAddress, CUR_PROCESS_HANDLE, 0);
+	svcGetInfo(&alias_size, InfoType_AliasRegionSize, CUR_PROCESS_HANDLE, 0);
+	images_reserve();
+	run = largest_free(alias, alias_size, SPAN_MARGIN, &alias_lo);
+	alias_hi = alias_lo + run;
+	if (!image_hi || run < (4UL << 30)) {
+		host_log("gx: no room for the guest: %lu MB of the stack region free in one run (%lu MB "
+			 "kept for the threads' stacks), %lu MB of the alias region\n",
+			 (unsigned long)(images_run >> 20), (unsigned long)(STACKS_LEFT >> 20),
+			 (unsigned long)(run >> 20));
+		return NULL;
+	}
+	/* The window: both, and what is between them is a hole. */
+	span_count = 2;
+	spans[image_lo < alias_lo ? 0 : 1] = (struct span){ image_lo, image_hi };
+	spans[image_lo < alias_lo ? 1 : 0] = (struct span){ alias_lo, alias_hi };
+	window_start = spans[0].start;
+	window_end = spans[1].end;
+	if (window_end - window_start > *len) {
+		host_log("gx: the stack and alias regions are %lu GB apart, more than the arena's %lu GB\n",
+			 (unsigned long)((window_end - window_start) >> 30), (unsigned long)(*len >> 30));
+		return NULL;
+	}
+	virtmemLock();
+	virtmemAddReservation((void *)alias_lo, alias_hi - alias_lo);
+	virtmemUnlock();
+	arena = (uint8_t *)window_start;
+	*len = window_end - window_start;
+	leaves = calloc(*len / GX_PAGE / LEAF_PAGES + 1, sizeof(*leaves));
+
+	/* The pool behind the images. */
+	for (size = IMAGE_POOL; size >= (256UL << 20) && !pool; size -= 64UL << 20)
+		pool = memalign(GX_PAGE, size);
+	if (pool)
+		size += 64UL << 20;   /* the loop went one step past it */
+	if (!leaves || !pool) {
+		host_log("gx: not enough memory for programs and libraries\n");
+		return NULL;
+	}
+	pool_pages = pool_free = size / GX_PAGE;
+	pool_used = calloc(pool_pages, 1);
+	if (!pool_used)
+		return NULL;
+	self = envGetOwnProcessHandle();
+	{
+		extern char *fake_heap_start, *fake_heap_end;
+		u64 total = 0, used = 0;
+
+		svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
+		svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
+		host_log("gx: data at %#lx, %lu GB of addresses, %lu MB of memory; programs and libraries "
+			 "at %#lx, %lu MB of addresses, %lu MB of memory; heap %lu MB\n",
+			 (unsigned long)alias_lo, (unsigned long)((alias_hi - alias_lo) >> 30),
+			 (unsigned long)((total - used) >> 20), (unsigned long)image_lo,
+			 (unsigned long)((image_hi - image_lo) >> 20), (unsigned long)(size >> 20),
+			 (unsigned long)((fake_heap_end - fake_heap_start) >> 20));
+	}
+	return arena;
+}
+
+/* Chromium NX's host_commit(); this project's host_commit() counts first. */
+static int commit_upstream(void *addr, size_t len, int prot)
+{
+	int ret;
+
+	if (kernel_blocks > KERNEL_BLOCKS_MAX) {
+		static int said;
+
+		if (!said++)
+			host_log("gx: the kernel is short of memory records (%lu): no more memory "
+				 "for the guest\n", kernel_blocks);
+		return -1;
+	}
+	mutexLock(&mem_lock);
+	ret = in_alias((u64)addr, len) ? data_commit(addr, len, prot) : image_commit(addr, len, prot);
+	mutexUnlock(&mem_lock);
+	return ret;
+}
+
+int host_protect(void *addr, size_t len, int prot)
+{
+	int ret = 0;
+
+	mutexLock(&mem_lock);
+	if (in_alias((u64)addr, len)) {
+		Result rc = (prot & GX_PROT_EXEC) ? MAKERESULT(Module_Libnx, LibnxError_BadInput)
+						  : svcSetMemoryPermission(addr, len, kernel_perm(prot));
+
+		if (R_FAILED(rc)) {
+			host_log("gx: protection %d of %p+%#lx failed (%#x)\n", prot, addr, (unsigned long)len, rc);
+			ret = -1;
+		}
+	} else {
+		ret = image_protect(page_of(addr), len / GX_PAGE, prot);
+	}
+	mutexUnlock(&mem_lock);
+	return ret;
+}
+
+/* Short: little memory left that the process has not claimed, or a pool of
+ * images nearly full. */
+int host_memory_low(void)
+{
+	u64 total = 0, used = 0;
+
+	svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
+	svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
+	return total - used < PHYSICAL_LOW || pool_free < pool_pages / 8;
+}
+
+int host_decommit(void *addr, size_t len)
+{
+	int ret = 0;
+
+	mutexLock(&mem_lock);
+	if (in_alias((u64)addr, len)) {
+		Result rc = svcUnmapPhysicalMemory(addr, len);
+
+		if (R_FAILED(rc)) {
+			host_log("gx: unmap of %p failed (%#x)\n", addr, rc);
+			ret = -1;
+		}
+	} else {
+		ret = image_unmap(page_of(addr), len / GX_PAGE);
+	}
+	mutexUnlock(&mem_lock);
+	return ret;
+}
+
+// ---------- this project's additions to the memory code ----------
+
+// The kernel's memory blocks of the whole address space, counted with
+// svcQueryMemory: every block, the unmapped ones between mappings included
+// (Phase 1: the kernel refused at about 10,460 of them all). The estimate in
+// kernel_blocks (+1 or +2 per mapping, as Chromium NX counts) is put right
+// with this count at every test boundary and every 64 commits.
+static unsigned long blocks_peak;
+static unsigned long commits_since_count;
+
+static unsigned long count_blocks(void)
+{
+	u64 addr = 0;
+	unsigned long blocks = 0;
+
+	// The last block reaches the end of the address space; past it the
+	// query fails, or the address wraps to 0.
+	for (int i = 0; i < 100000; i++) {
+		MemoryInfo info;
+		u32 page_info;
+		u64 next;
+
+		if (R_FAILED(svcQueryMemory(&info, &page_info, addr)) || !info.size)
+			break;
+		blocks++;
+		next = info.addr + info.size;
+		if (next <= addr)
+			break;
+		addr = next;
+	}
+	return blocks;
+}
+
+static void recount_blocks(void)
+{
+	unsigned long n = count_blocks();
+
+	kernel_blocks = n;
+	if (n > blocks_peak)
+		blocks_peak = n;
+}
+
+static void report_budgets(const char *when)
+{
+	u64 total = 0, used = 0;
+
+	recount_blocks();
+	svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
+	svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
+	log_printf("gx: budgets %s: kernel blocks %lu (at most %lu of %d), code mappings %d (at most %d), "
+		   "image pool %lu MB free of %lu, process memory %lu MB free%s\n",
+		   when, kernel_blocks, blocks_peak, KERNEL_BLOCKS_MAX, jit_count, jit_peak,
+		   (unsigned long)(pool_free >> 8), (unsigned long)(pool_pages >> 8),
+		   (unsigned long)((total - used) >> 20), ran_out ? "; memory was refused" : "");
+}
+
+// Every commit goes through here: the estimate put right every 64 commits,
+// then upstream's code, which refuses past KERNEL_BLOCKS_MAX.
+int host_commit(void *addr, size_t len, int prot)
+{
+	if (++commits_since_count >= 64) {
+		commits_since_count = 0;
+		recount_blocks();
+	}
+	return commit_upstream(addr, len, prot);
+}
+
+// ---------- shared memory: none on the Switch 2 (C3) ----------
+
+size_t host_shared_chunk(void) { return 16UL << 20; }
+int host_shared_new(size_t len) { (void)len; return -1; }
+int host_shared_map(int handle, void *addr, size_t len, int prot)
+{
+	(void)handle; (void)addr; (void)len; (void)prot;
+	return -1;
+}
+void host_shared_unmap(int handle, void *addr, size_t len) { (void)handle; (void)addr; (void)len; }
+void host_shared_free(int handle) { (void)handle; }
+
+// The kernel flushes the instruction cache when RO maps code, the only way
+// code appears here.
+void host_flush_icache(void *addr, size_t len) { (void)addr; (void)len; }
+
+// ---------- the heap ----------
+
+// Replaces libounce's (Chromium NX's, for the Switch 2): of the heap hbloader
+// hands over, the host keeps HOST_HEAP and gives the rest back to the
+// system, out of which svcMapPhysicalMemory takes the guest's data. A program
+// that did this cannot return to hbmenu (C9): it always ends with leave().
+void __libnx_initheap(void)
+{
+	extern char *fake_heap_start, *fake_heap_end;
+	u64 region = 0, total;
+	void *addr = NULL;
+	size_t size;
+
+	if (envHasHeapOverride()) {
+		addr = envGetHeapOverrideAddr();
+		size = envGetHeapOverrideSize();
+		svcGetInfo(&region, InfoType_HeapRegionAddress, CUR_PROCESS_HANDLE, 0);
+		total = (u64)addr + size - region;
+		if (size > HOST_HEAP && region && region <= (u64)addr && !(total & 0x1fffff)) {
+			u64 out = (size - HOST_HEAP) & ~0x1fffffUL;
+			void *base;
+
+			if (R_SUCCEEDED(svcSetHeapSize(&base, total - out)))
+				size -= out;
+		}
+	} else {
+		u64 available = 0, used = 0;
+
+		svcGetInfo(&available, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
+		svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
+		size = available > used + 0x200000 ? (available - used - 0x200000) & ~0x1fffffUL : 0;
+		if (size > HOST_HEAP)
+			size = HOST_HEAP;
+		if (!size)
+			size = 0x2000000 * 16;
+		if (R_FAILED(svcSetHeapSize(&addr, size)))
+			diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_HeapAllocFailed));
+	}
+	fake_heap_start = addr;
+	fake_heap_end = (char *)addr + size;
+}
+
+// Chromium NX's way out: the process cannot go back to hbmenu (C9).
+static void NX_NORETURN leave(void)
+{
+	AppletType type = appletGetAppletType();
+
+	if (type == AppletType_Application || type == AppletType_SystemApplication) {
+		Service *s = appletGetServiceSession_SelfController();
+
+		if (s && serviceIsActive(s) && R_SUCCEEDED(serviceDispatch(s, 0)))
+			for (int i = 0; i < 500; i++)
+				svcSleepThread(10000000ULL);
+	}
+	svcExitProcess();
+	__builtin_unreachable();
+}
+
+// ---------- threads (Chromium NX's) ----------
+
+struct start {
+	Thread thread;         // first: threadGetSelf() of the thread finds this
+	void (*fn)(void *);
+	void *arg;
+	struct start *next;    // among the threads that ended
+};
+
+static struct start *ended;
+static Mutex ended_lock;
+static int next_core;
+
+// A thread cannot give back its own stack: those that ended wait here.
+static void bury_threads(void)
+{
+	struct start *s;
+
+	mutexLock(&ended_lock);
+	s = ended;
+	ended = NULL;
+	mutexUnlock(&ended_lock);
+	while (s) {
+		struct start *next = s->next;
+
+		threadWaitForExit(&s->thread);
+		threadClose(&s->thread);
+		free(s);
+		s = next;
+	}
+}
+
+static void thread_start(void *p)
+{
+	struct start *s = p;
+
+	s->fn(s->arg);
+}
+
+static int start_thread(void (*fn)(void *), void *arg, size_t stack)
+{
+	struct start *s = malloc(sizeof(*s));
+	int core = core_list[__atomic_fetch_add(&next_core, 1, __ATOMIC_RELAXED) % core_count];
+	Result rc;
+
+	if (!s)
+		return -1;
+	bury_threads();
+	s->fn = fn;
+	s->arg = arg;
+	rc = threadCreate(&s->thread, thread_start, s, NULL, stack, GUEST_PRIO, core);
+	for (int tries = 0; rc == 0x10801 /* LimitReached */ && tries < 100; tries++) {
+		svcSleepThread(100000000ULL);
+		bury_threads();
+		rc = threadCreate(&s->thread, thread_start, s, NULL, stack, GUEST_PRIO, core);
+	}
+	if (R_SUCCEEDED(rc)) {
+		// Any core: a thread tied to one waits for the others tied to it.
+		svcSetThreadCoreMask(s->thread.handle, core, cores);
+		rc = threadStart(&s->thread);
+		if (R_FAILED(rc))
+			threadClose(&s->thread);
+	}
+	if (R_FAILED(rc)) {
+		host_log("gx: cannot start a thread (%#x)\n", rc);
+		free(s);
+		return -1;
+	}
+	return 0;
+}
+
+int host_thread_start(void (*fn)(void *), void *arg)
+{
+	return start_thread(fn, arg, THREAD_STACK);
+}
+
+void host_thread_exit(void)
+{
+	struct start *s = (struct start *)threadGetSelf();
+
+	mutexLock(&ended_lock);
+	s->next = ended;
+	ended = s;
+	mutexUnlock(&ended_lock);
+	threadExit();
+	__builtin_unreachable();
+}
+
+void host_yield(void) { svcSleepThread(YieldType_WithCoreMigration); }
+
+// Every syscall of the kernel runs at the kernel's priority (linked with
+// --wrap=lkl_syscall): the kernel has one processor, handed between threads.
+long __real_lkl_syscall(long no, long *params);
+long __wrap_lkl_syscall(long no, long *params);
+long __wrap_lkl_syscall(long no, long *params)
+{
+	s32 prio = KERNEL_PRIO;
+	long ret;
+
+	svcGetThreadPriority(&prio, CUR_THREAD_HANDLE);
+	if (prio <= KERNEL_PRIO)
+		return __real_lkl_syscall(no, params);
+	svcSetThreadPriority(CUR_THREAD_HANDLE, KERNEL_PRIO);
+	ret = __real_lkl_syscall(no, params);
+	svcSetThreadPriority(CUR_THREAD_HANDLE, prio);
+	return ret;
+}
+
+int host_thread_priority(uint64_t thread, int level)
+{
+	static const int prio[] = { GUEST_PRIO, GUEST_PRIO - 1, GUEST_PRIO - 2 };
+
+	if (level < 0 || level > 2)
+		return -1;
+	return R_FAILED(svcSetThreadPriority((Handle)thread, prio[level])) ? -1 : 0;
+}
+
+void host_in_kernel(int in) { svcSetThreadPriority(CUR_THREAD_HANDLE, in ? KERNEL_PRIO : GUEST_PRIO); }
+uint64_t host_thread_self(void) { return threadGetCurHandle(); }
+
+uint64_t host_thread_cpu_ns(uint64_t thread)
+{
+	u64 ticks = 0;
+
+	if (R_FAILED(svcGetInfo(&ticks, InfoType_ThreadTickCount, (Handle)thread, (u64)-1)))
+		return 0;
+	return armTicksToNs(ticks);
+}
+
+struct host_lock { Mutex m; };
+struct host_cond { CondVar c; };
+
+struct host_lock *host_lock_new(void)
+{
+	struct host_lock *l = malloc(sizeof(*l));
+
+	if (!l)
+		diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_OutOfMemory));
+	mutexInit(&l->m);
+	return l;
+}
+
+void host_lock_acquire(struct host_lock *l) { mutexLock(&l->m); }
+void host_lock_release(struct host_lock *l) { mutexUnlock(&l->m); }
+
+struct host_cond *host_cond_new(void)
+{
+	struct host_cond *c = malloc(sizeof(*c));
+
+	if (!c)
+		diagAbortWithResult(MAKERESULT(Module_Libnx, LibnxError_OutOfMemory));
+	condvarInit(&c->c);
+	return c;
+}
+
+int host_cond_wait(struct host_cond *c, struct host_lock *l, int64_t ns)
+{
+	if (ns < 0) {
+		condvarWait(&c->c, &l->m);
+		return 0;
+	}
+	return R_FAILED(condvarWaitTimeout(&c->c, &l->m, ns));
+}
+
+void host_cond_signal(struct host_cond *c) { condvarWakeOne(&c->c); }
+
+// ---------- the rest of the host interface ----------
+
+void host_random(void *buf, size_t len) { randomGet(buf, len); }
+uint64_t host_now_ns(void) { return armTicksToNs(armGetSystemTick()); }
+void host_busy(int on) { (void)on; }
+
+// fp, asimd, aes, pmull, sha1, sha2, crc32 (Chromium NX's set; no HWCAP_CPUID:
+// glibc would read ID registers with mrs, which only a kernel can answer).
+uint64_t host_hwcap(int which) { return which ? 0 : 0xfb; }
+
+volatile int gx_hostcall_tracing;
+void gx_hostcall_trace(void *fn);
+void gx_hostcall_trace(void *fn) { (void)fn; }
+
+void *host_symbol(const char *name) { return bridge_symbol(name); }
+
+void host_on_exec(void)
+{
+	console_flush_all();
+	bridge_on_exec();
+}
+
+// The console refuses or serves as gx can; said once per constraint.
+void host_violation(int constraint, const char *what, uint64_t addr, uint64_t len)
+{
+	static int said[10];
+
+	if (constraint >= 0 && constraint < 10 && !said[constraint]++)
+		log_printf("gx: C%d: %s at %#lx (+%#lx): refused\n", constraint, what, (unsigned long)addr,
+			   (unsigned long)len);
+}
+
+static void bridge_log(int level, const char *text)
+{
+	static const char *const levels[] = { "info", "warn", "error", "?" };
+
+	log_printf("guest %s: %s\n", levels[level & 3], text);
+}
+
+static void bridge_info(struct bridge_sys_info *out)
+{
+	out->threads = gx_thread_count();
+	out->committed = gmem_committed();
+	out->blocks = count_blocks();
+	out->blocks_peak = blocks_peak > out->blocks ? blocks_peak : out->blocks;
+	out->code = jit_count;
+	out->code_peak = jit_peak;
+	out->nx2like = 0;
+	out->host = 2;
+}
+
+void host_exit(int code)
+{
+	console_flush_all();
+	report_budgets("after the program");
+	if (runlist_active()) {
+		runlist_exited(code);   // starts the next program in place, unless done
+		status_failed = runlist_failures();
+	}
+	hostpipes_finish();
+	gmem_report();
+	log_printf("gx: exit %d\n", code);
+	stage_begin("finished");
+	log_flush();
+	finished = 1;
+	// Other guest threads are left alone: Horizon cannot stop them, and
+	// the main thread ends the whole process.
+	for (;;)
+		svcSleepThread(1000000000ULL);
+}
+
+// ---------- the kernel ----------
+
+static void kernel_print(const char *str, int len)
+{
+	log_write(str, len);
+}
+
+// The root image, read-only, with the file system's own calls (Chromium NX).
+static FsFile root_file;
+static int root_open;
+
+static int image_capacity(struct lkl_disk disk, unsigned long long *res)
+{
+	s64 size = 0;
+
+	(void)disk;
+	if (R_FAILED(fsFileGetSize(&root_file, &size)))
+		return -1;
+	*res = (unsigned long long)size;
+	return 0;
+}
+
+static int image_request(struct lkl_disk disk, struct lkl_blk_req *req)
+{
+	uint64_t at = req->sector * 512;
+	int status = LKL_DEV_BLK_STATUS_OK;
+
+	(void)disk;
+	if (req->type == LKL_DEV_BLK_TYPE_FLUSH || req->type == LKL_DEV_BLK_TYPE_FLUSH_OUT)
+		return LKL_DEV_BLK_STATUS_OK;
+	if (req->type != LKL_DEV_BLK_TYPE_READ)
+		return LKL_DEV_BLK_STATUS_UNSUP;   // the root is read-only
+	for (int i = 0; i < req->count && status == LKL_DEV_BLK_STATUS_OK; i++) {
+		u64 done = 0;
+		size_t len = req->buf[i].iov_len;
+
+		if (R_FAILED(fsFileRead(&root_file, at, req->buf[i].iov_base, len, FsReadOption_None, &done)) ||
+		    done != len)
+			status = LKL_DEV_BLK_STATUS_IOERR;
+		at += len;
+	}
+	return status;
+}
+
+struct lkl_dev_blk_ops lkl_dev_blk_ops = {
+	.get_capacity = image_capacity,
+	.request = image_request,
+};
+static struct lkl_disk root_disk;
+
+static int net_add(void)
+{
+	u32 addr = 0, mask = 0, gateway = 0, dns = 0, dns2 = 0;
+	struct lkl_netdev_args args;
+	struct lkl_netdev *nd;
+	static uint8_t mac[6];
+	SocketInitConfig config = *socketGetDefaultInitConfig();
+	Result rc;
+	int id;
+
+	config.tcp_tx_buf_size = 0x4000;
+	config.tcp_rx_buf_size = 0x8000;
+	config.tcp_tx_buf_max_size = 0x100000;
+	config.tcp_rx_buf_max_size = 0x100000;
+	config.sb_efficiency = 8;
+	rc = socketInitialize(&config);
+	if (R_FAILED(rc))
+		rc = socketInitializeDefault();
+	if (R_FAILED(rc)) {
+		host_log("gx: no sockets, no network (%#x)\n", rc);
+		return -1;
+	}
+	if (R_SUCCEEDED(nifmInitialize(NifmServiceType_User))) {
+		nifmGetCurrentIpConfigInfo(&addr, &mask, &gateway, &dns, &dns2);
+		nifmExit();
+	}
+	if (!dns)
+		dns = inet_addr("1.1.1.1");
+	nd = nat_create(dns, dns2, mac);
+	memset(&args, 0, sizeof(args));
+	args.mac = mac;
+	id = nd ? lkl_netdev_add(nd, &args) : -1;
+	// The addresses of the owner's network stay out of the log.
+	host_log("gx: network device %d, resolver from the console's settings\n", id);
+	return id;
+}
+
+static void net_up(int id)
+{
+	int ifindex = lkl_netdev_get_ifindex(id);
+	int ret = ifindex < 0 ? ifindex : lkl_if_up(ifindex);
+
+	lkl_if_up(1);   // lo
+	if (!ret)
+		ret = lkl_if_set_ipv4(ifindex, htonl(NAT_GUEST), NAT_PREFIX);
+	if (!ret)
+		ret = lkl_set_ipv4_gateway(htonl(NAT_GATEWAY));
+	if (ret)
+		host_log("gx: cannot configure the network (%d)\n", ret);
+}
+
+static void populate_root(void)
+{
+	static const struct {
+		const char *path;
+		int minor;
+	} nodes[] = {
+		{ "/dev/null", 3 }, { "/dev/zero", 5 }, { "/dev/full", 7 },
+		{ "/dev/random", 8 }, { "/dev/urandom", 9 },
+	};
+
+	// The mount points are in the image (the root is read-only).
+	lkl_sys_mount("proc", "/proc", "proc", 0, NULL);
+	lkl_sys_mount("sysfs", "/sys", "sysfs", 0, NULL);
+	lkl_sys_mount("tmpfs", "/dev", "tmpfs", 0, NULL);
+	lkl_sys_mount("tmpfs", "/tmp", "tmpfs", 0, NULL);
+	lkl_sys_mount("tmpfs", "/run", "tmpfs", 0, NULL);
+	lkl_sys_mount("tmpfs", "/root", "tmpfs", 0, NULL);
+	lkl_sys_mount("tmpfs", "/mnt", "tmpfs", 0, NULL);
+	lkl_sys_mkdir("/dev/shm", 01777);
+	for (size_t i = 0; i < sizeof(nodes) / sizeof(nodes[0]); i++)
+		lkl_sys_mknod(nodes[i].path, LKL_S_IFCHR | 0666, 1 << 8 | nodes[i].minor);
+}
+
+// The app's own folders of the card, and only those (rule 6; the guest
+// cannot mount hostfs itself, patch 0010).
+static void mount_app_dirs(void)
+{
+	static const char *const dirs[] = { "data", "game", "cache" };
+	// The kernel copies a whole page of options (copy_mount_options()).
+	static char options[4096] __attribute__((aligned(4096)));
+
+	for (size_t i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+		char guest[32];
+		long ret;
+
+		snprintf(options, sizeof(options), SD_APP_DIR "/%s", dirs[i]);
+		hostfs_nx_mkdirs(options);
+		snprintf(guest, sizeof(guest), "/mnt/%s", dirs[i]);
+		lkl_sys_mkdir(guest, 0755);
+		ret = lkl_sys_mount("none", guest, "hostfs", 0, options);
+		host_log("gx: %s on %s: %s\n", options, guest, ret ? lkl_strerror(ret) : "mounted");
+	}
+}
+
+static char *read_guest_text(const char *path)
+{
+	struct lkl_stat st;
+	char *text;
+	long n = 0, got;
+	int fd = lkl_sys_open(path, LKL_O_RDONLY, 0);
+
+	if (fd < 0)
+		return NULL;
+	if (lkl_sys_fstat(fd, &st) || !(text = calloc(1, st.st_size + 1))) {
+		lkl_sys_close(fd);
+		return NULL;
+	}
+	while (n < (long)st.st_size && (got = lkl_sys_read(fd, text + n, st.st_size - n)) > 0)
+		n += got;
+	lkl_sys_close(fd);
+	return text;
+}
+
+static void pipe_line(const char *text)
+{
+	log_printf("fd%d: %s\n", GX_FD_HOST_OUT, text);
+}
+
+static void fail_run(const char *what) __attribute__((noreturn));
+static void fail_run(const char *what)
+{
+	log_printf("gx: %s: the tests cannot run\n", what);
+	status_failed = -2;
+	log_flush();
+	finished = 1;
+	for (;;)
+		svcSleepThread(1000000000ULL);
+}
+
+static void run(void *arg)
+{
+	static char *guest_env[] = {
+		"PATH=/bin:/usr/bin", "HOME=/root", "LD_LIBRARY_PATH=/lib:/usr/lib", "TMPDIR=/tmp",
+		"NX2_HOST_IN=3", "NX2_HOST_OUT=4", NULL,
+	};
+	struct __lkl__kernel_timespec now = { .tv_sec = time(NULL) };
+	long params[6] = { LKL_CLOCK_REALTIME, (long)&now };
+	static const char node[] = "/gx-root-disk", mnt[] = "/gx-root";
+	long mknod_args[6] = { LKL_AT_FDCWD, (long)node, LKL_S_IFBLK | 0600 };
+	FsFileSystem *sd = fsdevGetDeviceFileSystem("sdmc");
+	uint32_t dev = 0;
+	int ret, net_id = -1, disk_id = -1, argc;
+	char **argv, *list;
+	const char *first;
+
+	(void)arg;
+	stage_begin("kernel");
+	lkl_host_ops.virtio_devices = lkl_virtio_devs;
+	lkl_host_ops.print = kernel_print;
+	ret = lkl_init(&lkl_host_ops);
+	if (!ret)
+		net_id = net_add();
+	if (!sd || R_FAILED(fsFsOpenFile(sd, SD_APP_DIR "/rootfs.ext4", FsOpenMode_Read, &root_file)))
+		fail_run("no " ROOT_IMAGE);
+	root_open = 1;
+	disk_id = lkl_disk_add(&root_disk);
+	if (disk_id < 0)
+		fail_run("the root image is not a disk");
+	if (hostfs_nx_init())
+		host_log("gx: the SD card cannot be shared with the kernel\n");
+	if (!ret)
+		ret = lkl_start_kernel("mem=" KERNEL_MEM " loglevel=4 nohz=off");
+	stage_end("kernel", ret);
+	if (ret)
+		fail_run("the kernel did not start");
+	lkl_syscall(__lkl__NR_clock_settime, params);
+	if (net_id >= 0)
+		net_up(net_id);
+
+	// By hand rather than with lkl_mount_dev(): LKL's wrappers pass the
+	// device number as a 16-bit dev_t, which loses the virtio disk's major
+	// number (Chromium NX).
+	stage_begin("root");
+	ret = lkl_get_virtio_blkdev(disk_id, 0, &dev);
+	mknod_args[3] = dev;
+	if (!ret)
+		ret = lkl_syscall(__lkl__NR_mknodat, mknod_args);
+	if (!ret)
+		ret = lkl_sys_mkdir(mnt, 0755);
+	if (!ret)
+		ret = lkl_sys_mount((char *)node, (char *)mnt, "ext4", LKL_MS_RDONLY, NULL);
+	if (!ret)
+		ret = lkl_sys_chroot(mnt);
+	if (!ret)
+		ret = lkl_sys_chdir("/");
+	stage_end("root", ret);
+	if (ret)
+		fail_run("the root image could not be mounted");
+	populate_root();
+	mount_app_dirs();
+	gx_set_cpus(core_count);
+	for (int i = 0; i <= GX_FD_HOST_LAST; i++)
+		if (lkl_sys_open("/tmp/.stdio", LKL_O_RDWR | LKL_O_CREAT, 0644) != i)
+			fail_run("no descriptors for stdio");
+	if (hostpipes_start(pipe_line))
+		fail_run("no host pipes");
+	hostpipes_close(0);
+	hostpipes_close(GX_FD_HOST_IN);
+
+	if (gmem_init())
+		fail_run("no guest address space");
+	report_budgets("before the first program");
+	list = read_guest_text(TEST_LIST);
+	if (!list || (status_total = runlist_load(list, guest_env)) <= 0)
+		fail_run("no test list " TEST_LIST);
+	first = runlist_first(&argc, &argv);
+	log_printf("gx: %d programs in %s\n", status_total, TEST_LIST);
+	gx_exec(first, argc, argv, guest_env);
+	log_printf("gx: %s could not be started\n", first);
+	runlist_exited(127);
+	host_exit(1);
+}
+
+// Every 10 s: the budgets and the log to the card (C1: what is on the card
+// is all a silent end leaves).
+static void watchdog(void *arg)
+{
+	(void)arg;
+	for (int seconds = 10; !finished; seconds += 10) {
+		svcSleepThread(10000000000ULL);
+		bury_threads();
+		log_printf("gx: after %d s\n", seconds);
+		report_budgets("now");
+		log_flush();
+	}
+}
+
+// ---------- main ----------
+
+int main(int argc, char **argv)
+{
+	static Thread watchdog_thread;
+	PadState pad;
+	int shown = -1;
+
+	(void)argc;
+	(void)argv;
+	start_ns = clock_ns();
+	cores_init();
+	mutexInit(&console_lock);
+	mutexInit(&ended_lock);
+	// Before any thread: their stacks go anywhere in the stack region.
+	images_reserve();
+	consoleInit(NULL);
+	padConfigureInput(8, HidNpadStyleSet_NpadStandard);
+	padInitializeAny(&pad);
+	mkdir(APP_DIR, 0777);
+	mkdir(APP_DIR "/logs", 0777);
+	log_init(since_start);
+	if (log_open_file(LOG_PATH))
+		printf("cannot open %s\n", LOG_PATH);
+	log_printf("ttr-nx2 (unofficial) Phase 3 runtime test build %s: %d cores (mask %#lx), host heap %lu MB, "
+		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
+	bridge_init(bridge_log, bridge_info);
+	printf("TTR NX2 (unofficial) - runtime tests\n%s\n\nRunning; the log is %s\n\n", TTR_COMMIT, LOG_PATH);
+	consoleUpdate(NULL);
+	if (R_SUCCEEDED(threadCreate(&watchdog_thread, watchdog, NULL, NULL, 0x10000, GUEST_PRIO, -2))) {
+		svcSetThreadCoreMask(watchdog_thread.handle, -3, cores);
+		threadStart(&watchdog_thread);
+	}
+	// Everything runs on created threads: on the main thread of a homebrew,
+	// threadGetSelf() is not what LKL needs (Chromium NX).
+	if (start_thread(run, NULL, MAIN_STACK))
+		printf("cannot start the runtime\n");
+	while (appletMainLoop()) {
+		padUpdate(&pad);
+		if (finished && shown != status_failed) {
+			shown = status_failed;
+			if (status_failed == -2)
+				printf("The tests could not run: see the log.\n");
+			else
+				printf("tests done: %d passed, %d failed, of %d\n", status_total - status_failed,
+				       status_failed, status_total);
+			printf("\nPress + to quit (the console goes back to the HOME menu).\n");
+		}
+		consoleUpdate(NULL);
+		if (padGetButtonsDown(&pad) & HidNpadButton_Plus)
+			break;
+		svcSleepThread(50000000ULL);
+	}
+	log_printf("gx: quit\n");
+	log_flush();
+	consoleExit(NULL);
+	leave();
+	return 0;
+}

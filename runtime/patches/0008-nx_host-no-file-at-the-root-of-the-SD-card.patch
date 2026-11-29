@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:59:56 -0500
+Subject: [PATCH] nx_host: no file at the root of the SD card
+
+Why: this project's rule 6 (CLAUDE.md): the app reads and writes only
+under sdmc:/switch/ttr-nx2/. nx_print() opened sdmc:/lkl-boot.log the
+first time it printed. gx's hosts replace the print before the kernel
+starts, but nx_panic() called nx_print() directly, so a kernel panic
+would have made the file. The print now writes only to the console,
+and a panic goes through lkl_host_ops.print, the host's log.
+---
+ nro/source/nx_host.c | 13 ++++++-------
+ 1 file changed, 6 insertions(+), 7 deletions(-)
+
+diff --git a/nro/source/nx_host.c b/nro/source/nx_host.c
+index cc4c434..fac511a 100644
+--- a/nro/source/nx_host.c
++++ b/nro/source/nx_host.c
+@@ -73,13 +73,11 @@ static FILE *boot_log;
+ 
+ static void nx_print(const char *str, int len)
+ {
++	/* No file of its own at the root of the SD card: a program here keeps
++	 * to its folder. The host replaces this print with its own log before
++	 * the kernel starts (lkl_host_ops.print); this one is only the console. */
++	(void)boot_log;
+ 	mutexLock(&print_mutex);
+-	if (!boot_log)
+-		boot_log = fopen("sdmc:/lkl-boot.log", "w");
+-	if (boot_log) {
+-		fwrite(str, 1, len, boot_log);
+-		fflush(boot_log);
+-	}
+ 	fwrite(str, 1, len, stdout); /* escreve no buffer do console, sem flush GPU */
+ 	mutexUnlock(&print_mutex);
+ }
+@@ -89,7 +87,8 @@ static void nx_panic(void)
+ 	const char msg[] = "\n*** LKL KERNEL PANIC (aperte HOME para sair) ***\n";
+ 
+ 	oplog("PANIC", NULL);
+-	nx_print(msg, sizeof(msg) - 1);
++	/* Through the host's print: its log, synced, is all a panic leaves. */
++	lkl_host_ops.print(msg, sizeof(msg) - 1);
+ 	/* a thread de display continua fazendo o flush; so dormimos aqui */
+ 	while (1)
+ 		svcSleepThread(100000000ULL); /* 100 ms */

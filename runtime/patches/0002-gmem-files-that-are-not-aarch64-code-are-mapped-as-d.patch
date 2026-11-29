@@ -1,0 +1,226 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:55:34 -0500
+Subject: [PATCH] gmem: files that are not aarch64 code are mapped as data
+
+Why: architecture decision 4. An executable mapping of an x86-64 file
+(TTREngine and its libraries, mapped by Box64) was treated like a native
+library: every word that looked like svc #0 became a branch, every word
+that looked like mrs cntvct_el0 was rewritten (on the Switch 2), the
+mapping went to the window of images, and on the console it became one
+of RO's code mappings. Box64 reads those bytes as x86 code: changing them
+corrupts the program, and the code mappings are a scarce budget (C2).
+
+The ELF header of the file decides, for every file mapping whatever its
+protection (one mapped readable may be made executable by mprotect
+later): only ELF64 little-endian files of machine EM_AARCH64 are native
+code and go to the window of images. Any other file is mapped without
+PROT_EXEC, placed with data, never patched, and stays non-executable for
+the host when the guest mprotects it later. The guest is not told: it
+gets the mapping it asked for.
+
+A side effect: a plain data file mapped by the guest no longer takes an
+image and its veneer pool, which on the console is one of RO's code
+mappings.
+
+Each mapping of foreign code (or of any foreign file that lands in the
+window of images, which a MAP_FIXED inside a reservation can do) is
+logged with its file and address, and gmem_report() counts them.
+---
+ gx/gmem.c | 130 +++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ 1 file changed, 129 insertions(+), 1 deletion(-)
+
+diff --git a/gx/gmem.c b/gx/gmem.c
+index af40e60..990a2e5 100644
+--- a/gx/gmem.c
++++ b/gx/gmem.c
+@@ -245,6 +245,10 @@ static void count_committed(int64_t pages, uint64_t last_page)
+ 		top_page = last_page;
+ }
+ 
++/* Files mapped executable that are not aarch64 code, mapped as data
++ * (is_foreign(), below): how many and how much. */
++static uint64_t foreign_maps, foreign_bytes, foreign_in_images;
++
+ /* Where the time of mapping files goes: reading them, and patching their
+  * code. */
+ static uint64_t file_read_ns, file_read_bytes, patch_ns;
+@@ -323,6 +327,10 @@ void gmem_report(void)
+ 	host_log("gx: reads of the virtual counter made reads of the physical one: %lu\n",
+ 		 (unsigned long)counter_reads_patched);
+ #endif
++	if (foreign_maps)
++		host_log("gx: foreign code mapped as data: %lu mappings, %lu MB, %lu of them in the window of images\n",
++			 (unsigned long)foreign_maps, (unsigned long)(foreign_bytes >> 20),
++			 (unsigned long)foreign_in_images);
+ 	host_log("gx: guest memory: %lu MB committed at most, %lu MB at exit, %lu MB of addresses, "
+ 		 "%d pieces of shared memory at most\n",
+ 		 (unsigned long)(committed_peak >> 8), (unsigned long)(committed_pages >> 8),
+@@ -345,6 +353,78 @@ void gmem_report(void)
+ static struct image *image_of(uint64_t addr);
+ static uint64_t swept_pages, sweeps;
+ 
++/*
++ * Files mapped executable that are not aarch64 code: an x86-64 program and
++ * its libraries, which Box64 maps and interprets (architecture decision 4).
++ * They are data: never patched (their bytes may hold what looks like svc #0
++ * or a counter read), never put in the window of images, never made
++ * executable for the host, so never one of the console's code mappings. The
++ * guest is told what it asked for; the host keeps them readable (and
++ * writable where the guest asked).
++ */
++#define MAX_FOREIGN 4096
++static struct {
++	uint64_t start, end;
++} foreign[MAX_FOREIGN];
++static int foreign_count;
++
++static int is_foreign(uint64_t addr, uint64_t len)
++{
++	for (int i = 0; i < foreign_count; i++)
++		if (addr < foreign[i].end && addr + len > foreign[i].start)
++			return 1;
++	return 0;
++}
++
++static void foreign_drop(uint64_t addr, uint64_t len)
++{
++	uint64_t end = addr + len;
++
++	for (int i = 0; i < foreign_count;) {
++		uint64_t s = foreign[i].start, e = foreign[i].end;
++
++		if (end <= s || addr >= e) {
++			i++;
++			continue;
++		}
++		if (addr > s && end < e && foreign_count < MAX_FOREIGN) {
++			/* A hole in the middle: two ranges. */
++			foreign[foreign_count].start = end;
++			foreign[foreign_count++].end = e;
++			foreign[i++].end = addr;
++		} else if (addr > s) {
++			foreign[i++].end = addr;
++		} else if (end < e) {
++			foreign[i++].start = end;
++		} else {
++			foreign[i] = foreign[--foreign_count];
++		}
++	}
++}
++
++static int foreign_add(uint64_t addr, uint64_t len)
++{
++	if (foreign_count >= MAX_FOREIGN)
++		return -1;
++	foreign[foreign_count].start = addr;
++	foreign[foreign_count++].end = addr + len;
++	return 0;
++}
++
++/* Whether the file behind fd is aarch64 code, the only code gx patches and
++ * runs: an ELF file of machine EM_AARCH64. Any other file is data, mapped
++ * executable or not (see above): placed with data, never patched, never made
++ * executable for the host by a later mprotect. */
++static int native_code_file(int fd)
++{
++	unsigned char eh[20];
++
++	if (lkl_sys_pread64(fd, (char *)eh, sizeof(eh), 0) != (long)sizeof(eh) ||
++	    memcmp(eh, "\x7f" "ELF", 4) || eh[4] != 2 /* ELFCLASS64 */ || eh[5] != 1 /* little endian */)
++		return 0;
++	return (eh[18] | eh[19] << 8) == 183;   /* EM_AARCH64 */
++}
++
+ /*
+  * When the host has no memory left: gives back the data units that are all
+  * inaccessible to the guest and all zeroes. Allocators make what they let go
+@@ -420,6 +500,8 @@ static void release(uint64_t addr, uint64_t len)
+ 		host_decommit((void *)addr, len);
+ 	memset(&page_state[first], 0, n);
+ 	freed_from(first);
++	if (foreign_count)
++		foreign_drop(addr, len);
+ }
+ 
+ static int commit(uint64_t addr, uint64_t len, int prot)
+@@ -1345,10 +1427,17 @@ static long do_mmap(uint64_t addr, uint64_t len, int prot, int flags, int fd, ui
+ {
+ 	uint64_t size = GX_PAGE_UP(len);
+ 	int anonymous = (flags & GX_MAP_ANONYMOUS) || fd < 0;
++	int foreign = 0;
+ 	long ret;
+ 
+ 	if (!len)
+ 		return -GX_EINVAL;
++	/* Every file, whatever the protection asked: one mapped readable now
++	 * may be made executable by mprotect later. */
++	if (!anonymous && !native_code_file(fd)) {
++		foreign = (prot & GX_PROT_EXEC) ? 2 : 1;
++		prot &= ~GX_PROT_EXEC;
++	}
+ 
+ 	if (!anonymous && (flags & GX_MAP_SHARED) &&
+ 	    !(flags & (GX_MAP_FIXED | GX_MAP_FIXED_NOREPLACE)) && !(prot & GX_PROT_EXEC) &&
+@@ -1371,7 +1460,8 @@ static long do_mmap(uint64_t addr, uint64_t len, int prot, int flags, int fd, ui
+ 		}
+ 		unmap_range(addr, size);
+ 	} else {
+-		addr = anonymous ? find_free_anonymous(size, prot) : new_image(size);
++		addr = anonymous ? find_free_anonymous(size, prot) : foreign ? find_free(size / GX_PAGE)
++										   : new_image(size);
+ 		if (!addr)
+ 			return -GX_ENOMEM;
+ 	}
+@@ -1432,6 +1522,41 @@ static long do_mmap(uint64_t addr, uint64_t len, int prot, int flags, int fd, ui
+ 		release(addr, size);
+ 		return ret;
+ 	}
++	if (foreign) {
++		uint64_t at = page_of(addr);
++		int in_images = at >= window_lo[GX_ARENA_IMAGES] && at < window_hi[GX_ARENA_IMAGES];
++
++		/* A full table only loses the mprotect rule for this mapping,
++		 * which a mapping placed with data does not need: the console
++		 * has no code there. */
++		if (foreign_add(addr, size)) {
++			static int said;
++
++			if (!said++)
++				host_log("gx: more than %d foreign mappings\n", MAX_FOREIGN);
++		}
++		/* Code that is not aarch64 is worth a line: where it went, for
++		 * the test that it stayed out of the images (tests/bench/
++		 * x86data.c). A mapping at an address the guest fixed inside a
++		 * reservation of its own can be there. A file of data mapped as
++		 * data is not. */
++		if (foreign == 2 || in_images) {
++			char link[32], path[160];
++			long args[6] = { LKL_AT_FDCWD, (long)link, (long)path, sizeof(path) - 1 };
++			long n;
++
++			foreign_maps++;
++			foreign_bytes += size;
++			foreign_in_images += in_images;
++			snprintf(link, sizeof(link), "/proc/self/fd/%d", fd);
++			n = lkl_syscall(__lkl__NR_readlinkat, args);
++			path[n > 0 ? n : 0] = 0;
++			host_log("gx: foreign %s of %s at %#lx-%#lx (file offset %#lx) mapped as data%s\n",
++				 foreign == 2 ? "code" : "file", n > 0 ? path : "?", (unsigned long)addr,
++				 (unsigned long)(addr + size), (unsigned long)off,
++				 in_images ? ", in the window of images" : "");
++		}
++	}
+ 	if (prot & GX_PROT_EXEC) {
+ 		uint64_t t0 = host_now_ns();
+ 		char link[32], path[160];
+@@ -1528,6 +1653,9 @@ long gmem_mprotect(uint64_t addr, uint64_t len, int prot)
+ 	if ((addr & (GX_PAGE - 1)) || !in_arena(addr, size))
+ 		return -GX_ENOMEM;
+ 	host_lock_acquire(lock);
++	/* Foreign code stays data (see is_foreign()). */
++	if (foreign_count && (prot & GX_PROT_EXEC) && is_foreign(addr, size))
++		prot &= ~GX_PROT_EXEC;
+ 	first = page_of(addr);
+ 	n = size / GX_PAGE;
+ 	/* Pages are handled in runs that share a state, so that a run mapped

@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 14:55:34 -0500
+Subject: [PATCH] gmem: rewrite counter reads where the host asks, not only on
+ the Switch 2
+
+Why: the nx2-like bench (ADR 0010) must run the code the console runs.
+The rewrite of mrs xN, cntvct_el0 into mrs xN, cntpct_el0 (C4) was under
+#ifdef __SWITCH2__, so the bench ran different code. It is now the
+variable gx_patch_counter: 1 on the Switch 2 as before, 0 elsewhere unless
+the host sets it (the bench does in nx2-like mode).
+---
+ gx/gmem.c | 21 +++++++++++++--------
+ gx/gx.h   |  4 ++++
+ 2 files changed, 17 insertions(+), 8 deletions(-)
+
+diff --git a/gx/gmem.c b/gx/gmem.c
+index 990a2e5..4fa66a9 100644
+--- a/gx/gmem.c
++++ b/gx/gmem.c
+@@ -255,8 +255,16 @@ static uint64_t file_read_ns, file_read_bytes, patch_ns;
+ /* Of patch_ns: opening and closing veneer pools (their pages' protection,
+  * which on the Switch 2 is a request to another process), and how many. */
+ static uint64_t pool_protect_ns, pools_opened;
+-#ifdef __SWITCH2__
+ static uint64_t counter_reads_patched;   /* cntvct_el0 made cntpct_el0 (patch_syscalls()) */
++
++/* Whether reads of the virtual counter are rewritten in the code gx loads
++ * (patch_syscalls()): on the Switch 2, where they end the process (C4), and
++ * on the bench in nx2-like mode, so that it runs the code the console runs.
++ * A host sets it before the first program. */
++#ifdef __SWITCH2__
++int gx_patch_counter = 1;
++#else
++int gx_patch_counter;
+ #endif
+ 
+ /* Where the committed memory is, when there is a lot of it: the largest runs
+@@ -323,10 +331,9 @@ void gmem_report(void)
+ 			 (unsigned long)(file_read_bytes >> 20), (unsigned long)(file_read_ns / 1000000),
+ 			 (unsigned long)(patch_ns / 1000000), (unsigned long)(pool_protect_ns / 1000000),
+ 			 (unsigned long)pools_opened);
+-#ifdef __SWITCH2__
+-	host_log("gx: reads of the virtual counter made reads of the physical one: %lu\n",
+-		 (unsigned long)counter_reads_patched);
+-#endif
++	if (gx_patch_counter)
++		host_log("gx: reads of the virtual counter made reads of the physical one: %lu\n",
++			 (unsigned long)counter_reads_patched);
+ 	if (foreign_maps)
+ 		host_log("gx: foreign code mapped as data: %lu mappings, %lu MB, %lu of them in the window of images\n",
+ 			 (unsigned long)foreign_maps, (unsigned long)(foreign_bytes >> 20),
+@@ -839,18 +846,16 @@ static int patch_syscalls(uint64_t addr, uint64_t len)
+ 		uint32_t *v;
+ 		int64_t to_veneer, back;
+ 
+-#ifdef __SWITCH2__
+ 		/* mrs xN, cntvct_el0, which Horizon traps, becomes mrs xN,
+ 		 * cntpct_el0, which it lets programs read: the two count the
+ 		 * same. On the Switch 1 the trap is emulated (nx/exception.S);
+ 		 * on the Switch 2 no fault reaches gx, and the first read
+ 		 * ended the process (Chromium reads it for its clocks). */
+-		if ((code[k] & 0xFFFFFFE0u) == 0xD53BE040u) {
++		if (gx_patch_counter && (code[k] & 0xFFFFFFE0u) == 0xD53BE040u) {
+ 			code[k] = 0xD53BE020u | (code[k] & 31);
+ 			counter_reads_patched++;
+ 			continue;
+ 		}
+-#endif
+ 		if (code[k] != SVC0)
+ 			continue;
+ 		if (!img)
+diff --git a/gx/gx.h b/gx/gx.h
+index f006cca..9c988d3 100644
+--- a/gx/gx.h
++++ b/gx/gx.h
+@@ -111,6 +111,10 @@ void gmem_report(void);
+ int gmem_fault(uint64_t addr, int exec);
+ int gmem_page_state(uint64_t addr);
+ 
++/* Rewrite mrs cntvct_el0 as mrs cntpct_el0 in loaded code (gmem.c): set on
++ * the Switch 2 (C4) and by a host that runs as it does. */
++extern int gx_patch_counter;
++
+ /* gelf.c */
+ struct gx_image {
+ 	uint64_t base, entry, phdr, end;

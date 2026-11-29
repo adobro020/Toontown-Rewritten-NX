@@ -16,6 +16,8 @@ image_tag = $(shell git -C $(ROOT) hash-object docker/$(1)/Dockerfile | cut -c1-
 DEVKIT_IMAGE := ttr-nx2/ounce-devkit:$(call image_tag,ounce-devkit)
 BENCH_IMAGE  := ttr-nx2/bench-arm64:$(call image_tag,bench-arm64)
 REF_IMAGE    := ttr-nx2/ref-amd64:$(call image_tag,ref-amd64)
+# On top of the devkit: its tag follows both Dockerfiles.
+LKLNX_IMAGE  := ttr-nx2/lkl-nx:$(call image_tag,lkl-nx)-$(call image_tag,ounce-devkit)
 
 # Run as the invoking user so build output is not owned by root on Linux.
 DOCKER_RUN = $(DOCKER) run --rm --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" -w /work
@@ -134,10 +136,11 @@ guardrails:
 	gitleaks git --redact --no-banner --config .gitleaks.toml .
 
 lint:
-	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit
+	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit \
+	  runtime/*.sh runtime/lkl/build.sh tests/bench/run.sh
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
-	  tools/ref/*.py tools/logserver.py tools/probe_report.py
+	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 
@@ -172,8 +175,66 @@ human-run: image-bench box64-bench
 	  -p 127.0.0.1:5900:5900 $(BENCH_IMAGE) \
 	  tools/ref/human-run.sh $(or $(MODE),dynarec) $(if $(STRACE),--strace)
 
+# --- Phase 3: the gx runtime (runtime/, docs/runtime-notes.md) -----------------
+# LKL at the pinned commit (runtime/lkl/pin.env) with the recorded config. The
+# kernel trees live in a Docker volume (fast, and off the Mac's shared folder);
+# the results land in build/lkl-<target>/. Runs as root in the container for
+# the volume, then gives the results back to this user.
+LKL_VOLUME := ttr-nx2-lkl
+LKL_COMMIT := $(shell sed -n 's/^LKL_COMMIT=//p' $(ROOT)/runtime/lkl/pin.env)
+LKL_RUN = $(DOCKER) run --rm -v $(LKL_VOLUME):/lkl -v "$(ROOT):/work" -w /work
+USER_IDS := $(shell id -u):$(shell id -g)
+
+lkl-bench: image-bench
+	@# build/ made by this user first: the container runs as root, and on a
+	@# Linux host a build/ it made would be root's for the steps after.
+	@mkdir -p build
+	@grep -qs "$(LKL_COMMIT)" build/lkl-bench/STAMP || \
+	  $(LKL_RUN) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
+	    chown -R $(USER_IDS) /work/build/lkl-bench /work/runtime/lkl; exit $$rc'
+
+image-lkl-nx: image-devkit
+	@$(DOCKER) image inspect $(LKLNX_IMAGE) >/dev/null 2>&1 || \
+	  $(DOCKER) build --build-arg BASE=$(DEVKIT_IMAGE) -t $(LKLNX_IMAGE) docker/lkl-nx
+
+# LKL for the console (lkl-nro.o and the host library sources gx compiles in).
+lkl-nx: image-lkl-nx
+	@# build/ made by this user first: the container runs as root, and on a
+	@# Linux host a build/ it made would be root's for the steps after.
+	@mkdir -p build
+	@grep -qs "$(LKL_COMMIT)" build/lkl-nx/STAMP || \
+	  $(LKL_RUN) $(LKLNX_IMAGE) bash -c 'runtime/lkl/build.sh nx /work/build/lkl-nx; rc=$$?; \
+	    chown -R $(USER_IDS) /work/build/lkl-nx /work/runtime/lkl; exit $$rc'
+
+# gx with the bench host, the guest test programs, test-rootfs.ext4.
+bench-build: image-bench lkl-bench
+	$(DOCKER_RUN) $(BENCH_IMAGE) runtime/build-bench.sh
+
+# Upstream's five tests and ours, natively in the arm64 container (no
+# qemu-user); the network tests need the container's network.
+bench: bench-build
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh plain
+
+# The same under the console's constraints (ADR 0010), plus a deliberate
+# violation of each of C1-C4 and C6.
+test-nx2like: bench-build
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh nx2like
+
+# The patch series applies cleanly to the pinned Chromium NX (ADR 0008).
+series-check:
+	runtime/series.sh check
+
+# The Phase 3 console test build: build/nx/ttr-nx2.nro and rootfs.ext4 (the
+# bench's test root). Deploy both with
+#   make deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4"
+NRO_COMMIT = $(shell git -C $(ROOT) describe --always --dirty=-dirty --abbrev=12 --match=NeVeR)
+nro: lkl-nx bench-build
+	$(DOCKER_RUN) -e COMMIT=$(NRO_COMMIT) $(LKLNX_IMAGE) runtime/build-nx.sh
+	@[ "$$(dd if=build/nx/ttr-nx2.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
+	  { echo "nro: build/nx/ttr-nx2.nro has no NRO0 magic at 0x10" >&2; exit 1; }
+
 # --- later phases ---------------------------------------------------------------
-nro bench test-nx2like rootfs:
+rootfs:
 	@echo "make $@: not implemented in this phase" >&2
 	@exit 1
 
