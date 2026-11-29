@@ -46,7 +46,7 @@ refuses and as loud aborts where the console would end the process:
 | C1 | Any fault in guest code | abort: `nx2like: C1 ...` with the address (the console ends silently) |
 | C2 | Memory writable and executable at once, by `mmap` or `mprotect` | abort: `nx2like: C2 ...` |
 | C2 | Code outside the image window (anonymous data made executable) | refused (`-EACCES`/`-ENOMEM`) as on the console, logged once |
-| C2 | Live code mappings (what the console asks RO's `MapJitCode` for: one per executable run of the image window) | abort above **270** (Phase 1's measured small-region limit; STATUS question 15 checks gx's own on the console) |
+| C2 | Live code mappings (what the console asks RO's `MapJitCode` for: one per executable run of the image window) | abort above **512** (measured for gx on the console, 2026-11-29: RO refused the 513th; first set to Phase 1's 270, see below) |
 | C3 | `host_shared_new()` | always refused (as `svcCreateSharedMemory` is absent); a second simultaneous view of one shared file aborts: `nx2like: C3 ...` |
 | C4 | Code made executable that still reads `cntvct_el0` | abort: `nx2like: C4 ...`; gx's loader patches it to `cntpct_el0` in file-backed code in this mode, as on the console |
 | C5 | Image window 1,280 MiB, pool 512 MiB, data 6,976 MiB committed | refused (`-ENOMEM`), as on the console |
@@ -69,7 +69,10 @@ table, and prints the same peaks.
 - The block model on the bench is an approximation of Horizon's block
   manager: it is checked against the console's `svcQueryMemory` count in
   the Phase 3 hardware run, and corrected if the two disagree.
-- 270 code mappings is a guess for gx's case (Phase 1 measured scattered
-  4 KB JIT regions, not gx's contiguous ones in the image window). The
-  console run measures it (`jitcount` test); if gx can make more, the cap
-  goes up, if fewer, down.
+- The code-mapping cap was first 270 (Phase 1's scattered 4 KB JIT regions,
+  refused by the kernel). The Phase 3 console run measured gx's own: 252
+  mapped libraries made 512 code mappings and RO refused the next one
+  (`0x416`), with kernel blocks at only 1,216: RO's per-session table is the
+  limit for gx's contiguous mappings, not the kernel. The cap is 512, and it
+  is shared with the dynarec's JIT regions (Phase 10), which go through the
+  same RO session (`docs/hardware/phase-03-20261129-handheld.md`).

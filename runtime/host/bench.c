@@ -67,7 +67,7 @@
 #define NX2_GUEST_DATA (6976UL << 20)     // 8,512 MiB measured with H = 512 MiB, less 1.5 GiB
 #define NX2_PHYSICAL_LOW (768UL << 20)    // "memory left that is short" (Chromium NX)
 #define NX2_MAX_BLOCKS 8000UL             // kernel memory blocks, gaps counted (Phase 1: refused at ~10,460)
-#define NX2_MAX_CODE 270UL                // live code mappings (Phase 1: ~270 small regions)
+#define NX2_MAX_CODE 512UL                // live code mappings: RO refused the 513th (Phase 3 console run)
 #define KERNEL_MEM "256M"
 
 static int nx2like;

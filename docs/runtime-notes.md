@@ -110,15 +110,14 @@ file is data.
 
 **Code mappings (STATUS question 15).** On the console each executable run
 made in the image window is one `MapJitCode`. A library costs two: its code
-segment, and the veneer pool `add_image()` commits read/execute at once. The
-bench measured this: `jitcount 1000` made 1,000 mappings and 2,007 code
-mappings (`build/bench/logs/plain/jitcount.log`); hello alone needs 6–7
-(ld.so, libc, the program, their pools). With Phase 1's ~270 the console
-would stop at about 135 libraries. CPython with its extension modules and
-`cryptography` will be near that (Phase 4). Whether gx's contiguous mappings
-in the image window meet the same limit as Phase 1's scattered 4 KB regions
-is what the console run measures (`jitcount 600`, last in the list; the RO
-table in `nx.c` is raised to 1,024 so the kernel or RO refuses first).
+segment, and the veneer pool `add_image()` commits read/execute at once
+(bench: `jitcount 1000` made 2,007; hello alone needs 6–7). On the console
+(2026-11-29) 252 libraries made 512 code mappings and RO refused the next
+(`0x416`), before the kernel did (1,216 blocks): **gx's limit is RO's 512 per
+session**, shared with any JIT region on the same session (Phase 10's
+dynarec). That is about 250 libraries for a guest; CPython with its
+extensions and `cryptography` must fit in it (Phase 4 counts). The nx2-like
+cap is 512.
 
 **The bench's block model** (`runtime/ext/budget.c`): one state byte per
 page (mapped or not, protection, window); blocks are the runs of equal

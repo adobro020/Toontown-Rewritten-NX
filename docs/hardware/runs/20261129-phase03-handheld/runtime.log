@@ -1,0 +1,2832 @@
+[    0.010] ttr-nx2 (unofficial) Phase 3 runtime test build 734044c7f4d5: 6 cores (mask 0x3f), host heap 2048 MB, kernel 256M
+[    0.019] STAGE kernel begin
+[    0.023] gx: network device 0, resolver from the console's settings
+[    0.048] [    0.015832] lkl_pci lkl_pci: probe with driver lkl_pci failed with error -1
+[    0.070] [    0.037034] Warning: unable to open an initial console.
+[    0.071] STAGE kernel end rc=0
+[    0.074] STAGE root begin
+[    0.078] STAGE root end rc=0
+[    0.080] gx: /switch/ttr-nx2/data on /mnt/data: mounted
+[    0.084] gx: /switch/ttr-nx2/game on /mnt/game: mounted
+[    0.085] gx: /switch/ttr-nx2/cache on /mnt/cache: mounted
+[    0.087] gx: data at 0x3073600000, 127 GB of addresses, 6959 MB of memory; programs and libraries at 0x5544c00000, 1146 MB of addresses, 512 MB of memory; heap 2049 MB
+[    0.088] gx: budgets before the first program: kernel blocks 149 (at most 149 of 8000), code mappings 0 (at most 0), image pool 512 MB free of 512, process memory 6959 MB free
+[    0.090] TEST hello begin: /bin/hello
+[    0.091] STAGE hello begin
+[    0.093] gx: 11 programs in /etc/console.txt
+[    0.095] gx: code of /bin/hello at 0x5544c00000-0x5544c01000 (file offset 0)
+[    0.097] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    0.113] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[    0.118] [1] hello from /bin/hello (0 arguments)
+[    0.120] [1] malloc: 1973500 bytes in small blocks, pi is about 3.14159
+[    0.121] [1] processors: 6 online, 6 configured
+[    0.121] [1] PASS
+[    0.123] gx: budgets after the program: kernel blocks 184 (at most 184 of 8000), code mappings 6 (at most 7), image pool 509 MB free of 512, process memory 6951 MB free
+[    0.124] STAGE hello end rc=0
+[    0.126] TEST hello PASS (exit 0, 35 ms)
+[    0.126] TEST threads begin: /bin/threads
+[    0.128] STAGE threads begin
+[    0.148] gx: code of /bin/threads at 0x5544c00000-0x5544c02000 (file offset 0)
+[    0.149] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    0.151] gx: fresh memory is not cleared: cleared here
+[    0.157] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[    0.393] [1] threads: counter 160000, timedwait 200 ms
+[    0.394] [1] PASS
+[    0.396] gx: budgets after the program: kernel blocks 290 (at most 290 of 8000), code mappings 6 (at most 7), image pool 493 MB free of 512, process memory 6943 MB free
+[    0.397] STAGE threads end rc=0
+[    0.399] TEST threads PASS (exit 0, 272 ms)
+[    0.399] TEST timers begin: /bin/timers
+[    0.400] STAGE timers begin
+[    0.422] gx: code of /bin/timers at 0x5544c00000-0x5544c02000 (file offset 0)
+[    0.423] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    0.429] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[    5.544] [1] clock resolution: 1 ns
+[    5.545] [1] nanosleep    asked  1 ms:   1.20 on average (1.06 to 6.57)
+[    5.546] [1] poll         asked  1 ms:   1.21 on average (1.06 to 6.87)
+[    5.547] [1] select       asked  1 ms:   1.18 on average (1.06 to 5.87)
+[    5.548] [1] epoll_wait   asked  1 ms:   1.18 on average (1.06 to 5.84)
+[    5.549] [1] cond (futex) asked  1 ms:   1.00 on average (1.00 to 1.01)
+[    5.550] [1] timerfd      every  1 ms:   1.13 on average
+[    5.551] [1] nanosleep    asked  4 ms:   4.12 on average (4.06 to 6.27)
+[    5.552] [1] poll         asked  4 ms:   4.07 on average (4.06 to 4.13)
+[    5.553] [1] select       asked  4 ms:   4.07 on average (4.06 to 4.15)
+[    5.554] [1] epoll_wait   asked  4 ms:   4.17 on average (4.06 to 8.19)
+[    5.555] [1] cond (futex) asked  4 ms:   4.00 on average (4.00 to 4.01)
+[    5.556] [1] timerfd      every  4 ms:   4.00 on average
+[    5.557] [1] nanosleep    asked 16 ms:  16.06 on average (16.06 to 16.08)
+[    5.558] [1] poll         asked 16 ms:  16.17 on average (16.06 to 20.46)
+[    5.559] [1] select       asked 16 ms:  16.06 on average (16.06 to 16.08)
+[    5.560] [1] epoll_wait   asked 16 ms:  16.10 on average (16.03 to 17.61)
+[    5.561] [1] cond (futex) asked 16 ms:  16.00 on average (16.00 to 16.00)
+[    5.562] [1] timerfd      every 16 ms:  16.00 on average
+[    5.563] [1] PASS
+[    5.564] gx: budgets after the program: kernel blocks 218 (at most 290 of 8000), code mappings 6 (at most 7), image pool 509 MB free of 512, process memory 6951 MB free
+[    5.565] STAGE timers end rc=0
+[    5.567] TEST timers PASS (exit 0, 5167 ms)
+[    5.567] TEST dl begin: /bin/dl
+[    5.568] STAGE dl begin
+[    5.589] gx: code of /bin/dl at 0x5544c00000-0x5544c02000 (file offset 0)
+[    5.590] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.596] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[    5.603] gx: code of /lib/libm.so.6 at 0x5544e60000-0x5544f01000 (file offset 0)
+[    5.606] [1] cos(0) = 1.000000, cos(pi) = -1.000000
+[    5.607] [1] PASS
+[    5.608] gx: budgets after the program: kernel blocks 218 (at most 290 of 8000), code mappings 6 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[    5.609] STAGE dl end rc=0
+[    5.611] TEST dl PASS (exit 0, 43 ms)
+[    5.612] TEST x86data begin: /bin/x86data
+[    5.613] STAGE x86data begin
+[    5.636] gx: code of /bin/x86data at 0x5544c00000-0x5544c02000 (file offset 0)
+[    5.637] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.644] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[    5.648] gx: foreign code of /data/x86-blob.elf at 0x3083602000-0x3083606000 (file offset 0) mapped as data
+[    5.650] gx: foreign code of /data/x86-blob.elf at 0x5544e53000-0x5544e57000 (file offset 0) mapped as data, in the window of images
+[    5.651] [1] /data/x86-blob.elf: 16384 bytes, machine 62, 43 svc #0 patterns, 46 cntvct_el0 patterns
+[    5.652] [1] placed: at 0x3083602000
+[    5.653] [1] placed: file 298f410743e60f97, mapped 298f410743e60f97: identical
+[    5.654] [1] fixed: at 0x5544e53000 (reservation at 0x5544e52000)
+[    5.655] [1] fixed: file 298f410743e60f97, mapped 298f410743e60f97: identical
+[    5.656] [1] mprotect: at 0x3083602000
+[    5.657] [1] mprotect: file 298f410743e60f97, mapped 298f410743e60f97: identical
+[    5.658] [1] PASS
+[    5.660] gx: budgets after the program: kernel blocks 218 (at most 290 of 8000), code mappings 6 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[    5.661] STAGE x86data end rc=0
+[    5.663] TEST x86data PASS (exit 0, 51 ms)
+[    5.663] TEST bridge begin: /bin/bridge
+[    5.664] STAGE bridge begin
+[    5.684] gx: code of /bin/bridge at 0x5544c00000-0x5544c01000 (file offset 0)
+[    5.693] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.696] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    5.701] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    5.705] guest info: bridge test line, password=[REDACTED]
+[    5.707] [1] bridge: host ABI 1, ours 1
+[    5.708] [1] ping sys: 0, echo 0x1234, version 1
+[    5.709] [1] ping ui: 0, echo 0x1235, version 0
+[    5.710] [1] ping jit: 0, echo 0x1236, version 0
+[    5.711] [1] ping gl: 0, echo 0x1237, version 0
+[    5.712] [1] ping audio: 0, echo 0x1238, version 0
+[    5.713] [1] ping input: 0, echo 0x1239, version 0
+[    5.714] [1] info: host 2, nx2-like 0, 1 threads, 10592 KB committed, 225 blocks (at most 290), 7 code mappings (at most 8)
+[    5.715] [1] PASS
+[    5.716] gx: budgets after the program: kernel blocks 225 (at most 290 of 8000), code mappings 7 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[    5.717] STAGE bridge end rc=0
+[    5.720] TEST bridge PASS (exit 0, 56 ms)
+[    5.720] TEST ptrace begin: /bin/ptrace
+[    5.721] STAGE ptrace begin
+[    5.742] gx: code of /bin/ptrace at 0x5544c00000-0x5544c01000 (file offset 0)
+[    5.750] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.756] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[    5.760] [1] ptrace(PTRACE_TRACEME) = 0, errno 0 (-)
+[    5.761] [1] PASS
+[    5.762] gx: budgets after the program: kernel blocks 218 (at most 290 of 8000), code mappings 6 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[    5.763] STAGE ptrace end rc=0
+[    5.765] TEST ptrace PASS (exit 0, 45 ms)
+[    5.766] TEST mounts begin: /bin/mounts
+[    5.767] STAGE mounts begin
+[    5.788] gx: code of /bin/mounts at 0x5544c00000-0x5544c02000 (file offset 0)
+[    5.789] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.795] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[    5.819] [1] /mnt/cache: wrote and read back a file, 0 entries listed
+[    5.820] [1] a mount of hostfs by the guest: refused (EPERM)
+[    5.821] [1] PASS
+[    5.822] gx: budgets after the program: kernel blocks 218 (at most 290 of 8000), code mappings 6 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[    5.823] STAGE mounts end rc=0
+[    5.825] TEST mounts PASS (exit 0, 59 ms)
+[    5.826] TEST execve begin: /bin/execve
+[    5.827] STAGE execve begin
+[    5.848] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    5.849] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.851] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    5.856] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    5.917] gx: execve /bin/execve: argc 4, envc 3, 97 bytes of strings
+[    5.918] STAGE execve stop-threads begin
+[    5.921] STAGE execve stop-threads end rc=0
+[    5.922] STAGE execve release begin
+[    5.942] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    5.943] STAGE execve release end rc=5
+[    5.945] STAGE execve load begin
+[    5.947] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    5.947] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.949] STAGE execve load end rc=0
+[    5.952] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    5.956] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    5.962] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    5.963] STAGE execve stop-threads begin
+[    5.965] STAGE execve stop-threads end rc=0
+[    5.967] STAGE execve release begin
+[    5.986] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    5.987] STAGE execve release end rc=5
+[    5.989] STAGE execve load begin
+[    5.991] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    5.991] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    5.993] STAGE execve load end rc=0
+[    5.996] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.000] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.046] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.047] STAGE execve stop-threads begin
+[    6.049] STAGE execve stop-threads end rc=0
+[    6.051] STAGE execve release begin
+[    6.071] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.072] STAGE execve release end rc=5
+[    6.074] STAGE execve load begin
+[    6.075] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.076] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.079] STAGE execve load end rc=0
+[    6.081] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.092] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.096] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    6.097] STAGE execve stop-threads begin
+[    6.099] STAGE execve stop-threads end rc=0
+[    6.101] STAGE execve release begin
+[    6.120] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    6.121] STAGE execve release end rc=5
+[    6.123] STAGE execve load begin
+[    6.124] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.125] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.127] STAGE execve load end rc=0
+[    6.129] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.134] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.180] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.181] STAGE execve stop-threads begin
+[    6.183] STAGE execve stop-threads end rc=0
+[    6.185] STAGE execve release begin
+[    6.205] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.205] STAGE execve release end rc=5
+[    6.208] STAGE execve load begin
+[    6.209] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.210] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.212] STAGE execve load end rc=0
+[    6.215] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.219] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.225] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    6.226] STAGE execve stop-threads begin
+[    6.228] STAGE execve stop-threads end rc=0
+[    6.229] STAGE execve release begin
+[    6.249] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    6.250] STAGE execve release end rc=5
+[    6.252] STAGE execve load begin
+[    6.253] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.254] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.256] STAGE execve load end rc=0
+[    6.258] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.266] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.310] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.311] STAGE execve stop-threads begin
+[    6.319] STAGE execve stop-threads end rc=0
+[    6.321] STAGE execve release begin
+[    6.341] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.342] STAGE execve release end rc=5
+[    6.344] STAGE execve load begin
+[    6.346] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.346] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.348] STAGE execve load end rc=0
+[    6.351] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.355] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.360] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    6.361] STAGE execve stop-threads begin
+[    6.363] STAGE execve stop-threads end rc=0
+[    6.365] STAGE execve release begin
+[    6.384] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    6.385] STAGE execve release end rc=5
+[    6.387] STAGE execve load begin
+[    6.389] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.390] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.392] STAGE execve load end rc=0
+[    6.394] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.399] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.440] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.441] STAGE execve stop-threads begin
+[    6.443] STAGE execve stop-threads end rc=0
+[    6.445] STAGE execve release begin
+[    6.465] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.465] STAGE execve release end rc=5
+[    6.467] STAGE execve load begin
+[    6.469] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.470] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.472] STAGE execve load end rc=0
+[    6.475] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.479] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.491] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    6.492] STAGE execve stop-threads begin
+[    6.494] STAGE execve stop-threads end rc=0
+[    6.495] STAGE execve release begin
+[    6.515] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    6.516] STAGE execve release end rc=5
+[    6.518] STAGE execve load begin
+[    6.519] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.520] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.522] STAGE execve load end rc=0
+[    6.524] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.529] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.572] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.574] STAGE execve stop-threads begin
+[    6.576] STAGE execve stop-threads end rc=0
+[    6.578] STAGE execve release begin
+[    6.598] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.599] STAGE execve release end rc=5
+[    6.601] STAGE execve load begin
+[    6.602] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.603] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.606] STAGE execve load end rc=0
+[    6.608] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.613] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.617] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    6.618] STAGE execve stop-threads begin
+[    6.620] STAGE execve stop-threads end rc=0
+[    6.622] STAGE execve release begin
+[    6.642] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    6.642] STAGE execve release end rc=5
+[    6.644] STAGE execve load begin
+[    6.646] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.647] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.649] STAGE execve load end rc=0
+[    6.651] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.662] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.704] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.706] STAGE execve stop-threads begin
+[    6.708] STAGE execve stop-threads end rc=0
+[    6.709] STAGE execve release begin
+[    6.730] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.730] STAGE execve release end rc=5
+[    6.732] STAGE execve load begin
+[    6.734] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.735] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.737] STAGE execve load end rc=0
+[    6.739] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.744] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.748] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    6.749] STAGE execve stop-threads begin
+[    6.751] STAGE execve stop-threads end rc=0
+[    6.753] STAGE execve release begin
+[    6.773] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    6.773] STAGE execve release end rc=5
+[    6.775] STAGE execve load begin
+[    6.778] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.778] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.780] STAGE execve load end rc=0
+[    6.782] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.788] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.831] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.832] STAGE execve stop-threads begin
+[    6.835] STAGE execve stop-threads end rc=0
+[    6.837] STAGE execve release begin
+[    6.857] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.857] STAGE execve release end rc=5
+[    6.859] STAGE execve load begin
+[    6.861] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.862] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.864] STAGE execve load end rc=0
+[    6.866] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.871] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.878] gx: execve /bin/execve: argc 4, envc 2, 66 bytes of strings
+[    6.879] STAGE execve stop-threads begin
+[    6.881] STAGE execve stop-threads end rc=0
+[    6.882] STAGE execve release begin
+[    6.902] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    6.903] STAGE execve release end rc=5
+[    6.905] STAGE execve load begin
+[    6.907] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.907] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.910] STAGE execve load end rc=0
+[    6.912] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    6.916] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    6.960] gx: execve /bin/execve: argc 4, envc 3, 104 bytes of strings
+[    6.961] STAGE execve stop-threads begin
+[    6.963] STAGE execve stop-threads end rc=0
+[    6.965] STAGE execve release begin
+[    6.985] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    6.986] STAGE execve release end rc=5
+[    6.988] STAGE execve load begin
+[    6.990] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    6.991] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    6.992] STAGE execve load end rc=0
+[    6.995] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.005] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.010] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.011] STAGE execve stop-threads begin
+[    7.013] STAGE execve stop-threads end rc=0
+[    7.015] STAGE execve release begin
+[    7.034] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.035] STAGE execve release end rc=5
+[    7.037] STAGE execve load begin
+[    7.039] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.040] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.042] STAGE execve load end rc=0
+[    7.044] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.049] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.093] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.094] STAGE execve stop-threads begin
+[    7.096] STAGE execve stop-threads end rc=0
+[    7.098] STAGE execve release begin
+[    7.118] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    7.119] STAGE execve release end rc=5
+[    7.127] STAGE execve load begin
+[    7.128] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.129] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.131] STAGE execve load end rc=0
+[    7.133] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.138] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.143] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.144] STAGE execve stop-threads begin
+[    7.146] STAGE execve stop-threads end rc=0
+[    7.148] STAGE execve release begin
+[    7.167] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.168] STAGE execve release end rc=5
+[    7.170] STAGE execve load begin
+[    7.172] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.172] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.175] STAGE execve load end rc=0
+[    7.177] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.182] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.224] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.225] STAGE execve stop-threads begin
+[    7.233] STAGE execve stop-threads end rc=0
+[    7.235] STAGE execve release begin
+[    7.255] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    7.255] STAGE execve release end rc=5
+[    7.257] STAGE execve load begin
+[    7.259] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.260] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.262] STAGE execve load end rc=0
+[    7.264] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.269] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.274] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.275] STAGE execve stop-threads begin
+[    7.277] STAGE execve stop-threads end rc=0
+[    7.279] STAGE execve release begin
+[    7.298] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.299] STAGE execve release end rc=5
+[    7.301] STAGE execve load begin
+[    7.303] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.304] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.306] STAGE execve load end rc=0
+[    7.308] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.314] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.357] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.358] STAGE execve stop-threads begin
+[    7.360] STAGE execve stop-threads end rc=0
+[    7.362] STAGE execve release begin
+[    7.382] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    7.382] STAGE execve release end rc=5
+[    7.384] STAGE execve load begin
+[    7.386] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.387] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.389] STAGE execve load end rc=0
+[    7.391] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.396] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.405] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.407] STAGE execve stop-threads begin
+[    7.409] STAGE execve stop-threads end rc=0
+[    7.410] STAGE execve release begin
+[    7.430] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.430] STAGE execve release end rc=5
+[    7.432] STAGE execve load begin
+[    7.434] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.435] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.437] STAGE execve load end rc=0
+[    7.439] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.444] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.486] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.487] STAGE execve stop-threads begin
+[    7.489] STAGE execve stop-threads end rc=0
+[    7.491] STAGE execve release begin
+[    7.511] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    7.512] STAGE execve release end rc=5
+[    7.514] STAGE execve load begin
+[    7.515] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.516] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.518] STAGE execve load end rc=0
+[    7.521] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.526] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.531] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.532] STAGE execve stop-threads begin
+[    7.534] STAGE execve stop-threads end rc=0
+[    7.535] STAGE execve release begin
+[    7.555] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.556] STAGE execve release end rc=5
+[    7.558] STAGE execve load begin
+[    7.559] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.560] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.562] STAGE execve load end rc=0
+[    7.565] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.576] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.618] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.619] STAGE execve stop-threads begin
+[    7.622] STAGE execve stop-threads end rc=0
+[    7.623] STAGE execve release begin
+[    7.643] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    7.644] STAGE execve release end rc=5
+[    7.646] STAGE execve load begin
+[    7.648] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.648] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.650] STAGE execve load end rc=0
+[    7.652] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.657] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.662] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.663] STAGE execve stop-threads begin
+[    7.665] STAGE execve stop-threads end rc=0
+[    7.667] STAGE execve release begin
+[    7.686] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.687] STAGE execve release end rc=5
+[    7.689] STAGE execve load begin
+[    7.691] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.692] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.693] STAGE execve load end rc=0
+[    7.696] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.701] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.742] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.744] STAGE execve stop-threads begin
+[    7.746] STAGE execve stop-threads end rc=0
+[    7.748] STAGE execve release begin
+[    7.768] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    7.769] STAGE execve release end rc=5
+[    7.771] STAGE execve load begin
+[    7.773] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.774] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.776] STAGE execve load end rc=0
+[    7.778] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.783] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.788] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.789] STAGE execve stop-threads begin
+[    7.791] STAGE execve stop-threads end rc=0
+[    7.792] STAGE execve release begin
+[    7.812] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.813] STAGE execve release end rc=5
+[    7.815] STAGE execve load begin
+[    7.816] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.817] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.820] STAGE execve load end rc=0
+[    7.822] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.827] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.868] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.869] STAGE execve stop-threads begin
+[    7.872] STAGE execve stop-threads end rc=0
+[    7.873] STAGE execve release begin
+[    7.894] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    7.894] STAGE execve release end rc=5
+[    7.896] STAGE execve load begin
+[    7.898] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.899] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.901] STAGE execve load end rc=0
+[    7.903] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.908] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.919] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    7.920] STAGE execve stop-threads begin
+[    7.922] STAGE execve stop-threads end rc=0
+[    7.923] STAGE execve release begin
+[    7.943] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    7.943] STAGE execve release end rc=5
+[    7.945] STAGE execve load begin
+[    7.947] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    7.948] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    7.950] STAGE execve load end rc=0
+[    7.952] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    7.956] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    7.998] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    7.999] STAGE execve stop-threads begin
+[    8.001] STAGE execve stop-threads end rc=0
+[    8.003] STAGE execve release begin
+[    8.023] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.023] STAGE execve release end rc=5
+[    8.025] STAGE execve load begin
+[    8.027] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.028] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.030] STAGE execve load end rc=0
+[    8.032] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.037] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.042] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.043] STAGE execve stop-threads begin
+[    8.045] STAGE execve stop-threads end rc=0
+[    8.046] STAGE execve release begin
+[    8.066] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.066] STAGE execve release end rc=5
+[    8.068] STAGE execve load begin
+[    8.070] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.071] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.073] STAGE execve load end rc=0
+[    8.075] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.080] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.129] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    8.130] STAGE execve stop-threads begin
+[    8.132] STAGE execve stop-threads end rc=0
+[    8.134] STAGE execve release begin
+[    8.154] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.154] STAGE execve release end rc=5
+[    8.156] STAGE execve load begin
+[    8.158] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.159] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.160] STAGE execve load end rc=0
+[    8.162] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.167] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.172] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.173] STAGE execve stop-threads begin
+[    8.175] STAGE execve stop-threads end rc=0
+[    8.177] STAGE execve release begin
+[    8.196] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.197] STAGE execve release end rc=5
+[    8.199] STAGE execve load begin
+[    8.201] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.202] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.204] STAGE execve load end rc=0
+[    8.206] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.211] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.252] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    8.253] STAGE execve stop-threads begin
+[    8.260] STAGE execve stop-threads end rc=0
+[    8.262] STAGE execve release begin
+[    8.282] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.283] STAGE execve release end rc=5
+[    8.285] STAGE execve load begin
+[    8.287] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.288] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.290] STAGE execve load end rc=0
+[    8.292] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.297] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.301] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.302] STAGE execve stop-threads begin
+[    8.305] STAGE execve stop-threads end rc=0
+[    8.306] STAGE execve release begin
+[    8.326] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.326] STAGE execve release end rc=5
+[    8.328] STAGE execve load begin
+[    8.330] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.331] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.333] STAGE execve load end rc=0
+[    8.335] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.341] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.385] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    8.386] STAGE execve stop-threads begin
+[    8.388] STAGE execve stop-threads end rc=0
+[    8.390] STAGE execve release begin
+[    8.410] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.410] STAGE execve release end rc=5
+[    8.412] STAGE execve load begin
+[    8.414] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.415] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.417] STAGE execve load end rc=0
+[    8.419] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.424] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.433] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.434] STAGE execve stop-threads begin
+[    8.436] STAGE execve stop-threads end rc=0
+[    8.439] STAGE execve release begin
+[    8.458] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.459] STAGE execve release end rc=5
+[    8.461] STAGE execve load begin
+[    8.462] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.463] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.465] STAGE execve load end rc=0
+[    8.468] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.472] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.514] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    8.516] STAGE execve stop-threads begin
+[    8.518] STAGE execve stop-threads end rc=0
+[    8.520] STAGE execve release begin
+[    8.540] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.541] STAGE execve release end rc=5
+[    8.542] STAGE execve load begin
+[    8.547] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.547] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.549] STAGE execve load end rc=0
+[    8.552] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.557] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.561] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.562] STAGE execve stop-threads begin
+[    8.564] STAGE execve stop-threads end rc=0
+[    8.566] STAGE execve release begin
+[    8.586] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.586] STAGE execve release end rc=5
+[    8.588] STAGE execve load begin
+[    8.590] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.591] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.593] STAGE execve load end rc=0
+[    8.595] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.607] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.648] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    8.649] STAGE execve stop-threads begin
+[    8.652] STAGE execve stop-threads end rc=0
+[    8.653] STAGE execve release begin
+[    8.674] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.674] STAGE execve release end rc=5
+[    8.676] STAGE execve load begin
+[    8.678] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.679] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.681] STAGE execve load end rc=0
+[    8.683] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.688] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.693] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.694] STAGE execve stop-threads begin
+[    8.696] STAGE execve stop-threads end rc=0
+[    8.698] STAGE execve release begin
+[    8.718] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.719] STAGE execve release end rc=5
+[    8.720] STAGE execve load begin
+[    8.722] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.723] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.725] STAGE execve load end rc=0
+[    8.727] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.732] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.776] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    8.778] STAGE execve stop-threads begin
+[    8.780] STAGE execve stop-threads end rc=0
+[    8.781] STAGE execve release begin
+[    8.801] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.802] STAGE execve release end rc=5
+[    8.804] STAGE execve load begin
+[    8.806] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.806] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.808] STAGE execve load end rc=0
+[    8.810] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.815] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.820] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.821] STAGE execve stop-threads begin
+[    8.823] STAGE execve stop-threads end rc=0
+[    8.824] STAGE execve release begin
+[    8.844] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.845] STAGE execve release end rc=5
+[    8.847] STAGE execve load begin
+[    8.849] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.849] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.851] STAGE execve load end rc=0
+[    8.853] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.858] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.900] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    8.901] STAGE execve stop-threads begin
+[    8.903] STAGE execve stop-threads end rc=0
+[    8.906] STAGE execve release begin
+[    8.926] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    8.927] STAGE execve release end rc=5
+[    8.929] STAGE execve load begin
+[    8.930] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.931] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.933] STAGE execve load end rc=0
+[    8.935] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.946] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    8.951] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    8.952] STAGE execve stop-threads begin
+[    8.954] STAGE execve stop-threads end rc=0
+[    8.956] STAGE execve release begin
+[    8.975] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    8.976] STAGE execve release end rc=5
+[    8.978] STAGE execve load begin
+[    8.980] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    8.981] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    8.983] STAGE execve load end rc=0
+[    8.985] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    8.990] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.033] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.035] STAGE execve stop-threads begin
+[    9.037] STAGE execve stop-threads end rc=0
+[    9.039] STAGE execve release begin
+[    9.059] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.060] STAGE execve release end rc=5
+[    9.062] STAGE execve load begin
+[    9.064] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.065] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.067] STAGE execve load end rc=0
+[    9.069] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.074] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.078] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.080] STAGE execve stop-threads begin
+[    9.082] STAGE execve stop-threads end rc=0
+[    9.083] STAGE execve release begin
+[    9.103] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    9.104] STAGE execve release end rc=5
+[    9.106] STAGE execve load begin
+[    9.107] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.108] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.110] STAGE execve load end rc=0
+[    9.112] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.120] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.162] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.163] STAGE execve stop-threads begin
+[    9.165] STAGE execve stop-threads end rc=0
+[    9.166] STAGE execve release begin
+[    9.186] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.187] STAGE execve release end rc=5
+[    9.189] STAGE execve load begin
+[    9.191] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.192] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.193] STAGE execve load end rc=0
+[    9.196] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.200] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.205] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.206] STAGE execve stop-threads begin
+[    9.208] STAGE execve stop-threads end rc=0
+[    9.210] STAGE execve release begin
+[    9.230] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    9.230] STAGE execve release end rc=5
+[    9.233] STAGE execve load begin
+[    9.235] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.235] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.237] STAGE execve load end rc=0
+[    9.240] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.244] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.288] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.290] STAGE execve stop-threads begin
+[    9.292] STAGE execve stop-threads end rc=0
+[    9.293] STAGE execve release begin
+[    9.313] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.314] STAGE execve release end rc=5
+[    9.316] STAGE execve load begin
+[    9.318] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.319] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.321] STAGE execve load end rc=0
+[    9.323] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.328] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.333] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.334] STAGE execve stop-threads begin
+[    9.337] STAGE execve stop-threads end rc=0
+[    9.340] STAGE execve release begin
+[    9.360] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    9.361] STAGE execve release end rc=5
+[    9.363] STAGE execve load begin
+[    9.364] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.365] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.367] STAGE execve load end rc=0
+[    9.369] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.374] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.416] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.417] STAGE execve stop-threads begin
+[    9.419] STAGE execve stop-threads end rc=0
+[    9.421] STAGE execve release begin
+[    9.441] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.441] STAGE execve release end rc=5
+[    9.443] STAGE execve load begin
+[    9.445] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.446] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.448] STAGE execve load end rc=0
+[    9.450] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.460] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.465] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.466] STAGE execve stop-threads begin
+[    9.468] STAGE execve stop-threads end rc=0
+[    9.469] STAGE execve release begin
+[    9.489] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    9.490] STAGE execve release end rc=5
+[    9.491] STAGE execve load begin
+[    9.493] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.494] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.496] STAGE execve load end rc=0
+[    9.498] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.503] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.544] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.546] STAGE execve stop-threads begin
+[    9.548] STAGE execve stop-threads end rc=0
+[    9.550] STAGE execve release begin
+[    9.570] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.570] STAGE execve release end rc=5
+[    9.573] STAGE execve load begin
+[    9.575] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.576] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.578] STAGE execve load end rc=0
+[    9.580] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.585] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.590] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.591] STAGE execve stop-threads begin
+[    9.593] STAGE execve stop-threads end rc=0
+[    9.595] STAGE execve release begin
+[    9.614] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    9.615] STAGE execve release end rc=5
+[    9.617] STAGE execve load begin
+[    9.619] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.619] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.621] STAGE execve load end rc=0
+[    9.624] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.634] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.675] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.677] STAGE execve stop-threads begin
+[    9.679] STAGE execve stop-threads end rc=0
+[    9.681] STAGE execve release begin
+[    9.701] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.702] STAGE execve release end rc=5
+[    9.704] STAGE execve load begin
+[    9.705] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.706] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.708] STAGE execve load end rc=0
+[    9.710] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.715] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.720] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.721] STAGE execve stop-threads begin
+[    9.723] STAGE execve stop-threads end rc=0
+[    9.725] STAGE execve release begin
+[    9.744] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    9.745] STAGE execve release end rc=5
+[    9.747] STAGE execve load begin
+[    9.749] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.750] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.751] STAGE execve load end rc=0
+[    9.754] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.759] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.800] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.801] STAGE execve stop-threads begin
+[    9.804] STAGE execve stop-threads end rc=0
+[    9.806] STAGE execve release begin
+[    9.826] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.827] STAGE execve release end rc=5
+[    9.828] STAGE execve load begin
+[    9.830] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.831] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.833] STAGE execve load end rc=0
+[    9.835] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.840] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.844] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.845] STAGE execve stop-threads begin
+[    9.848] STAGE execve stop-threads end rc=0
+[    9.849] STAGE execve release begin
+[    9.869] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[    9.870] STAGE execve release end rc=5
+[    9.872] STAGE execve load begin
+[    9.874] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.874] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.877] STAGE execve load end rc=0
+[    9.879] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.884] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.927] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[    9.928] STAGE execve stop-threads begin
+[    9.931] STAGE execve stop-threads end rc=0
+[    9.933] STAGE execve release begin
+[    9.953] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[    9.954] STAGE execve release end rc=5
+[    9.956] STAGE execve load begin
+[    9.958] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[    9.958] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[    9.960] STAGE execve load end rc=0
+[    9.963] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[    9.973] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[    9.978] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[    9.979] STAGE execve stop-threads begin
+[    9.981] STAGE execve stop-threads end rc=0
+[    9.983] STAGE execve release begin
+[   10.003] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.004] STAGE execve release end rc=5
+[   10.006] STAGE execve load begin
+[   10.008] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.009] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.010] STAGE execve load end rc=0
+[   10.013] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.018] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.019] gx: after 10 s
+[   10.020] gx: budgets now: kernel blocks 181 (at most 290 of 8000), code mappings 6 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[   10.067] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.068] STAGE execve stop-threads begin
+[   10.070] STAGE execve stop-threads end rc=0
+[   10.072] STAGE execve release begin
+[   10.092] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.093] STAGE execve release end rc=5
+[   10.095] STAGE execve load begin
+[   10.096] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.097] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.099] STAGE execve load end rc=0
+[   10.101] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.107] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.112] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   10.113] STAGE execve stop-threads begin
+[   10.115] STAGE execve stop-threads end rc=0
+[   10.117] STAGE execve release begin
+[   10.136] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.137] STAGE execve release end rc=5
+[   10.139] STAGE execve load begin
+[   10.140] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.141] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.143] STAGE execve load end rc=0
+[   10.145] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.150] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.191] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.192] STAGE execve stop-threads begin
+[   10.200] STAGE execve stop-threads end rc=0
+[   10.203] STAGE execve release begin
+[   10.223] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.223] STAGE execve release end rc=5
+[   10.225] STAGE execve load begin
+[   10.227] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.228] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.230] STAGE execve load end rc=0
+[   10.232] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.237] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.241] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   10.242] STAGE execve stop-threads begin
+[   10.244] STAGE execve stop-threads end rc=0
+[   10.246] STAGE execve release begin
+[   10.266] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.266] STAGE execve release end rc=5
+[   10.268] STAGE execve load begin
+[   10.270] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.271] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.273] STAGE execve load end rc=0
+[   10.275] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.280] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.321] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.323] STAGE execve stop-threads begin
+[   10.325] STAGE execve stop-threads end rc=0
+[   10.327] STAGE execve release begin
+[   10.347] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.347] STAGE execve release end rc=5
+[   10.349] STAGE execve load begin
+[   10.351] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.352] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.354] STAGE execve load end rc=0
+[   10.356] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.361] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.372] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   10.374] STAGE execve stop-threads begin
+[   10.377] STAGE execve stop-threads end rc=0
+[   10.378] STAGE execve release begin
+[   10.398] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.399] STAGE execve release end rc=5
+[   10.401] STAGE execve load begin
+[   10.402] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.403] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.405] STAGE execve load end rc=0
+[   10.408] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.413] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.454] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.455] STAGE execve stop-threads begin
+[   10.457] STAGE execve stop-threads end rc=0
+[   10.459] STAGE execve release begin
+[   10.479] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.480] STAGE execve release end rc=5
+[   10.482] STAGE execve load begin
+[   10.484] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.484] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.491] STAGE execve load end rc=0
+[   10.493] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.498] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.503] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   10.504] STAGE execve stop-threads begin
+[   10.506] STAGE execve stop-threads end rc=0
+[   10.508] STAGE execve release begin
+[   10.528] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.529] STAGE execve release end rc=5
+[   10.531] STAGE execve load begin
+[   10.532] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.533] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.535] STAGE execve load end rc=0
+[   10.537] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.547] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.588] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.589] STAGE execve stop-threads begin
+[   10.592] STAGE execve stop-threads end rc=0
+[   10.593] STAGE execve release begin
+[   10.613] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.614] STAGE execve release end rc=5
+[   10.616] STAGE execve load begin
+[   10.617] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.618] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.620] STAGE execve load end rc=0
+[   10.622] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.628] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.632] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   10.633] STAGE execve stop-threads begin
+[   10.635] STAGE execve stop-threads end rc=0
+[   10.637] STAGE execve release begin
+[   10.656] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.657] STAGE execve release end rc=5
+[   10.659] STAGE execve load begin
+[   10.661] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.662] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.664] STAGE execve load end rc=0
+[   10.666] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.671] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.713] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.714] STAGE execve stop-threads begin
+[   10.716] STAGE execve stop-threads end rc=0
+[   10.718] STAGE execve release begin
+[   10.738] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.739] STAGE execve release end rc=5
+[   10.741] STAGE execve load begin
+[   10.742] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.743] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.745] STAGE execve load end rc=0
+[   10.747] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.752] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.756] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   10.757] STAGE execve stop-threads begin
+[   10.760] STAGE execve stop-threads end rc=0
+[   10.762] STAGE execve release begin
+[   10.781] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.782] STAGE execve release end rc=5
+[   10.783] STAGE execve load begin
+[   10.785] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.786] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.788] STAGE execve load end rc=0
+[   10.790] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.795] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.836] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.838] STAGE execve stop-threads begin
+[   10.839] STAGE execve stop-threads end rc=0
+[   10.841] STAGE execve release begin
+[   10.861] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.862] STAGE execve release end rc=5
+[   10.864] STAGE execve load begin
+[   10.865] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.866] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.868] STAGE execve load end rc=0
+[   10.870] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.875] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.886] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   10.887] STAGE execve stop-threads begin
+[   10.889] STAGE execve stop-threads end rc=0
+[   10.891] STAGE execve release begin
+[   10.910] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   10.911] STAGE execve release end rc=5
+[   10.913] STAGE execve load begin
+[   10.915] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.915] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.917] STAGE execve load end rc=0
+[   10.919] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   10.924] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   10.965] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   10.967] STAGE execve stop-threads begin
+[   10.969] STAGE execve stop-threads end rc=0
+[   10.971] STAGE execve release begin
+[   10.991] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   10.992] STAGE execve release end rc=5
+[   10.993] STAGE execve load begin
+[   10.995] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   10.996] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   10.998] STAGE execve load end rc=0
+[   11.001] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.006] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.010] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.011] STAGE execve stop-threads begin
+[   11.013] STAGE execve stop-threads end rc=0
+[   11.015] STAGE execve release begin
+[   11.034] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.035] STAGE execve release end rc=5
+[   11.037] STAGE execve load begin
+[   11.039] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.040] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.042] STAGE execve load end rc=0
+[   11.044] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.049] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.097] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.098] STAGE execve stop-threads begin
+[   11.100] STAGE execve stop-threads end rc=0
+[   11.102] STAGE execve release begin
+[   11.122] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   11.123] STAGE execve release end rc=5
+[   11.125] STAGE execve load begin
+[   11.126] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.127] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.129] STAGE execve load end rc=0
+[   11.131] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.136] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.141] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.143] STAGE execve stop-threads begin
+[   11.144] STAGE execve stop-threads end rc=0
+[   11.146] STAGE execve release begin
+[   11.165] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.166] STAGE execve release end rc=5
+[   11.168] STAGE execve load begin
+[   11.169] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.170] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.173] STAGE execve load end rc=0
+[   11.175] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.181] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.222] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.223] STAGE execve stop-threads begin
+[   11.228] STAGE execve stop-threads end rc=0
+[   11.230] STAGE execve release begin
+[   11.250] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   11.251] STAGE execve release end rc=5
+[   11.253] STAGE execve load begin
+[   11.254] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.255] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.257] STAGE execve load end rc=0
+[   11.259] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.264] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.269] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.270] STAGE execve stop-threads begin
+[   11.272] STAGE execve stop-threads end rc=0
+[   11.274] STAGE execve release begin
+[   11.294] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.294] STAGE execve release end rc=5
+[   11.296] STAGE execve load begin
+[   11.298] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.299] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.301] STAGE execve load end rc=0
+[   11.303] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.308] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.349] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.350] STAGE execve stop-threads begin
+[   11.352] STAGE execve stop-threads end rc=0
+[   11.354] STAGE execve release begin
+[   11.374] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   11.375] STAGE execve release end rc=5
+[   11.377] STAGE execve load begin
+[   11.379] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.380] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.382] STAGE execve load end rc=0
+[   11.384] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.389] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.400] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.401] STAGE execve stop-threads begin
+[   11.403] STAGE execve stop-threads end rc=0
+[   11.405] STAGE execve release begin
+[   11.425] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.425] STAGE execve release end rc=5
+[   11.427] STAGE execve load begin
+[   11.429] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.430] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.432] STAGE execve load end rc=0
+[   11.434] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.439] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.480] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.482] STAGE execve stop-threads begin
+[   11.484] STAGE execve stop-threads end rc=0
+[   11.487] STAGE execve release begin
+[   11.507] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   11.508] STAGE execve release end rc=5
+[   11.509] STAGE execve load begin
+[   11.511] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.512] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.514] STAGE execve load end rc=0
+[   11.516] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.521] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.526] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.527] STAGE execve stop-threads begin
+[   11.529] STAGE execve stop-threads end rc=0
+[   11.531] STAGE execve release begin
+[   11.551] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.551] STAGE execve release end rc=5
+[   11.553] STAGE execve load begin
+[   11.555] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.556] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.558] STAGE execve load end rc=0
+[   11.560] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.571] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.613] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.615] STAGE execve stop-threads begin
+[   11.617] STAGE execve stop-threads end rc=0
+[   11.619] STAGE execve release begin
+[   11.639] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   11.639] STAGE execve release end rc=5
+[   11.641] STAGE execve load begin
+[   11.643] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.644] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.646] STAGE execve load end rc=0
+[   11.648] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.653] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.658] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.659] STAGE execve stop-threads begin
+[   11.661] STAGE execve stop-threads end rc=0
+[   11.663] STAGE execve release begin
+[   11.682] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.683] STAGE execve release end rc=5
+[   11.685] STAGE execve load begin
+[   11.687] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.688] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.690] STAGE execve load end rc=0
+[   11.692] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.697] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.739] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.740] STAGE execve stop-threads begin
+[   11.743] STAGE execve stop-threads end rc=0
+[   11.744] STAGE execve release begin
+[   11.764] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   11.765] STAGE execve release end rc=5
+[   11.767] STAGE execve load begin
+[   11.769] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.769] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.771] STAGE execve load end rc=0
+[   11.774] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.778] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.783] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.784] STAGE execve stop-threads begin
+[   11.786] STAGE execve stop-threads end rc=0
+[   11.788] STAGE execve release begin
+[   11.808] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.809] STAGE execve release end rc=5
+[   11.811] STAGE execve load begin
+[   11.812] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.813] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.815] STAGE execve load end rc=0
+[   11.817] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.822] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.863] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.864] STAGE execve stop-threads begin
+[   11.866] STAGE execve stop-threads end rc=0
+[   11.868] STAGE execve release begin
+[   11.888] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   11.889] STAGE execve release end rc=5
+[   11.891] STAGE execve load begin
+[   11.892] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.893] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.895] STAGE execve load end rc=0
+[   11.898] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.903] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.914] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   11.915] STAGE execve stop-threads begin
+[   11.917] STAGE execve stop-threads end rc=0
+[   11.920] STAGE execve release begin
+[   11.940] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   11.940] STAGE execve release end rc=5
+[   11.942] STAGE execve load begin
+[   11.944] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   11.945] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   11.947] STAGE execve load end rc=0
+[   11.950] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   11.955] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   11.997] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   11.998] STAGE execve stop-threads begin
+[   12.000] STAGE execve stop-threads end rc=0
+[   12.003] STAGE execve release begin
+[   12.024] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.024] STAGE execve release end rc=5
+[   12.026] STAGE execve load begin
+[   12.028] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.029] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.031] STAGE execve load end rc=0
+[   12.034] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.039] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.043] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.045] STAGE execve stop-threads begin
+[   12.047] STAGE execve stop-threads end rc=0
+[   12.050] STAGE execve release begin
+[   12.069] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.070] STAGE execve release end rc=5
+[   12.072] STAGE execve load begin
+[   12.074] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.075] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.077] STAGE execve load end rc=0
+[   12.079] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.088] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.130] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   12.131] STAGE execve stop-threads begin
+[   12.133] STAGE execve stop-threads end rc=0
+[   12.135] STAGE execve release begin
+[   12.155] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.156] STAGE execve release end rc=5
+[   12.158] STAGE execve load begin
+[   12.159] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.160] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.162] STAGE execve load end rc=0
+[   12.164] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.169] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.174] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.175] STAGE execve stop-threads begin
+[   12.177] STAGE execve stop-threads end rc=0
+[   12.179] STAGE execve release begin
+[   12.199] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.200] STAGE execve release end rc=5
+[   12.202] STAGE execve load begin
+[   12.204] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.205] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.207] STAGE execve load end rc=0
+[   12.209] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.214] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.255] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   12.257] STAGE execve stop-threads begin
+[   12.259] STAGE execve stop-threads end rc=0
+[   12.261] STAGE execve release begin
+[   12.281] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.282] STAGE execve release end rc=5
+[   12.284] STAGE execve load begin
+[   12.285] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.286] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.288] STAGE execve load end rc=0
+[   12.291] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.296] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.300] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.301] STAGE execve stop-threads begin
+[   12.303] STAGE execve stop-threads end rc=0
+[   12.305] STAGE execve release begin
+[   12.325] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.325] STAGE execve release end rc=5
+[   12.327] STAGE execve load begin
+[   12.329] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.330] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.332] STAGE execve load end rc=0
+[   12.334] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.340] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.382] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   12.383] STAGE execve stop-threads begin
+[   12.385] STAGE execve stop-threads end rc=0
+[   12.387] STAGE execve release begin
+[   12.407] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.408] STAGE execve release end rc=5
+[   12.410] STAGE execve load begin
+[   12.412] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.413] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.415] STAGE execve load end rc=0
+[   12.418] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.428] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.433] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.434] STAGE execve stop-threads begin
+[   12.436] STAGE execve stop-threads end rc=0
+[   12.438] STAGE execve release begin
+[   12.458] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.459] STAGE execve release end rc=5
+[   12.461] STAGE execve load begin
+[   12.462] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.463] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.465] STAGE execve load end rc=0
+[   12.467] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.472] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.521] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   12.522] STAGE execve stop-threads begin
+[   12.524] STAGE execve stop-threads end rc=0
+[   12.526] STAGE execve release begin
+[   12.546] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.547] STAGE execve release end rc=5
+[   12.549] STAGE execve load begin
+[   12.551] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.551] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.553] STAGE execve load end rc=0
+[   12.556] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.561] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.565] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.566] STAGE execve stop-threads begin
+[   12.568] STAGE execve stop-threads end rc=0
+[   12.570] STAGE execve release begin
+[   12.590] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.591] STAGE execve release end rc=5
+[   12.593] STAGE execve load begin
+[   12.594] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.595] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.597] STAGE execve load end rc=0
+[   12.600] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.605] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.646] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   12.647] STAGE execve stop-threads begin
+[   12.654] STAGE execve stop-threads end rc=0
+[   12.656] STAGE execve release begin
+[   12.677] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.677] STAGE execve release end rc=5
+[   12.679] STAGE execve load begin
+[   12.681] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.682] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.684] STAGE execve load end rc=0
+[   12.686] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.691] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.696] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.697] STAGE execve stop-threads begin
+[   12.699] STAGE execve stop-threads end rc=0
+[   12.701] STAGE execve release begin
+[   12.721] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.721] STAGE execve release end rc=5
+[   12.723] STAGE execve load begin
+[   12.725] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.726] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.728] STAGE execve load end rc=0
+[   12.730] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.735] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.777] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   12.778] STAGE execve stop-threads begin
+[   12.780] STAGE execve stop-threads end rc=0
+[   12.782] STAGE execve release begin
+[   12.802] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.803] STAGE execve release end rc=5
+[   12.805] STAGE execve load begin
+[   12.807] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.808] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.810] STAGE execve load end rc=0
+[   12.817] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.827] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.832] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.833] STAGE execve stop-threads begin
+[   12.835] STAGE execve stop-threads end rc=0
+[   12.837] STAGE execve release begin
+[   12.857] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.857] STAGE execve release end rc=5
+[   12.859] STAGE execve load begin
+[   12.861] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.862] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.863] STAGE execve load end rc=0
+[   12.865] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.870] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.912] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   12.913] STAGE execve stop-threads begin
+[   12.915] STAGE execve stop-threads end rc=0
+[   12.917] STAGE execve release begin
+[   12.937] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   12.938] STAGE execve release end rc=5
+[   12.940] STAGE execve load begin
+[   12.942] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.943] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.945] STAGE execve load end rc=0
+[   12.947] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   12.952] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   12.956] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   12.957] STAGE execve stop-threads begin
+[   12.960] STAGE execve stop-threads end rc=0
+[   12.962] STAGE execve release begin
+[   12.981] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   12.982] STAGE execve release end rc=5
+[   12.984] STAGE execve load begin
+[   12.985] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   12.986] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   12.988] STAGE execve load end rc=0
+[   12.990] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.001] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.043] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.044] STAGE execve stop-threads begin
+[   13.046] STAGE execve stop-threads end rc=0
+[   13.048] STAGE execve release begin
+[   13.068] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.069] STAGE execve release end rc=5
+[   13.071] STAGE execve load begin
+[   13.073] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.074] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.076] STAGE execve load end rc=0
+[   13.078] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.083] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.088] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.089] STAGE execve stop-threads begin
+[   13.091] STAGE execve stop-threads end rc=0
+[   13.093] STAGE execve release begin
+[   13.113] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   13.113] STAGE execve release end rc=5
+[   13.115] STAGE execve load begin
+[   13.117] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.118] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.120] STAGE execve load end rc=0
+[   13.122] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.127] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.168] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.169] STAGE execve stop-threads begin
+[   13.172] STAGE execve stop-threads end rc=0
+[   13.174] STAGE execve release begin
+[   13.194] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.195] STAGE execve release end rc=5
+[   13.197] STAGE execve load begin
+[   13.198] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.199] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.201] STAGE execve load end rc=0
+[   13.203] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.208] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.212] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.214] STAGE execve stop-threads begin
+[   13.216] STAGE execve stop-threads end rc=0
+[   13.218] STAGE execve release begin
+[   13.238] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   13.239] STAGE execve release end rc=5
+[   13.241] STAGE execve load begin
+[   13.242] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.243] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.245] STAGE execve load end rc=0
+[   13.247] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.252] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.293] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.294] STAGE execve stop-threads begin
+[   13.296] STAGE execve stop-threads end rc=0
+[   13.298] STAGE execve release begin
+[   13.318] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.319] STAGE execve release end rc=5
+[   13.320] STAGE execve load begin
+[   13.322] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.323] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.325] STAGE execve load end rc=0
+[   13.327] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.332] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.341] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.342] STAGE execve stop-threads begin
+[   13.344] STAGE execve stop-threads end rc=0
+[   13.346] STAGE execve release begin
+[   13.366] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   13.366] STAGE execve release end rc=5
+[   13.368] STAGE execve load begin
+[   13.370] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.371] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.373] STAGE execve load end rc=0
+[   13.375] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.380] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.422] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.423] STAGE execve stop-threads begin
+[   13.425] STAGE execve stop-threads end rc=0
+[   13.427] STAGE execve release begin
+[   13.447] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.448] STAGE execve release end rc=5
+[   13.450] STAGE execve load begin
+[   13.452] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.452] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.454] STAGE execve load end rc=0
+[   13.456] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.461] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.466] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.467] STAGE execve stop-threads begin
+[   13.469] STAGE execve stop-threads end rc=0
+[   13.471] STAGE execve release begin
+[   13.491] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   13.491] STAGE execve release end rc=5
+[   13.493] STAGE execve load begin
+[   13.495] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.496] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.498] STAGE execve load end rc=0
+[   13.500] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.512] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.553] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.554] STAGE execve stop-threads begin
+[   13.556] STAGE execve stop-threads end rc=0
+[   13.557] STAGE execve release begin
+[   13.578] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.578] STAGE execve release end rc=5
+[   13.580] STAGE execve load begin
+[   13.582] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.583] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.585] STAGE execve load end rc=0
+[   13.587] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.592] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.596] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.597] STAGE execve stop-threads begin
+[   13.599] STAGE execve stop-threads end rc=0
+[   13.601] STAGE execve release begin
+[   13.621] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   13.621] STAGE execve release end rc=5
+[   13.623] STAGE execve load begin
+[   13.625] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.626] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.628] STAGE execve load end rc=0
+[   13.630] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.635] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.677] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.678] STAGE execve stop-threads begin
+[   13.682] STAGE execve stop-threads end rc=0
+[   13.684] STAGE execve release begin
+[   13.704] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.705] STAGE execve release end rc=5
+[   13.707] STAGE execve load begin
+[   13.709] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.710] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.711] STAGE execve load end rc=0
+[   13.714] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.719] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.723] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.724] STAGE execve stop-threads begin
+[   13.726] STAGE execve stop-threads end rc=0
+[   13.728] STAGE execve release begin
+[   13.748] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   13.748] STAGE execve release end rc=5
+[   13.751] STAGE execve load begin
+[   13.753] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.754] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.756] STAGE execve load end rc=0
+[   13.758] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.762] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.804] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.805] STAGE execve stop-threads begin
+[   13.807] STAGE execve stop-threads end rc=0
+[   13.809] STAGE execve release begin
+[   13.829] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.830] STAGE execve release end rc=5
+[   13.832] STAGE execve load begin
+[   13.833] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.834] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.836] STAGE execve load end rc=0
+[   13.838] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.843] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.855] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.860] STAGE execve stop-threads begin
+[   13.863] STAGE execve stop-threads end rc=0
+[   13.866] STAGE execve release begin
+[   13.885] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   13.886] STAGE execve release end rc=5
+[   13.888] STAGE execve load begin
+[   13.889] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.890] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.892] STAGE execve load end rc=0
+[   13.895] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.900] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.948] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   13.949] STAGE execve stop-threads begin
+[   13.952] STAGE execve stop-threads end rc=0
+[   13.954] STAGE execve release begin
+[   13.974] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   13.974] STAGE execve release end rc=5
+[   13.977] STAGE execve load begin
+[   13.978] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   13.979] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   13.981] STAGE execve load end rc=0
+[   13.983] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   13.988] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   13.993] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   13.994] STAGE execve stop-threads begin
+[   13.996] STAGE execve stop-threads end rc=0
+[   13.998] STAGE execve release begin
+[   14.018] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.018] STAGE execve release end rc=5
+[   14.020] STAGE execve load begin
+[   14.022] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.023] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.025] STAGE execve load end rc=0
+[   14.027] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.032] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.074] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.075] STAGE execve stop-threads begin
+[   14.081] STAGE execve stop-threads end rc=0
+[   14.083] STAGE execve release begin
+[   14.103] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   14.104] STAGE execve release end rc=5
+[   14.106] STAGE execve load begin
+[   14.107] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.108] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.110] STAGE execve load end rc=0
+[   14.112] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.117] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.122] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   14.123] STAGE execve stop-threads begin
+[   14.125] STAGE execve stop-threads end rc=0
+[   14.127] STAGE execve release begin
+[   14.146] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.147] STAGE execve release end rc=5
+[   14.149] STAGE execve load begin
+[   14.151] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.151] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.153] STAGE execve load end rc=0
+[   14.155] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.161] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.202] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.203] STAGE execve stop-threads begin
+[   14.206] STAGE execve stop-threads end rc=0
+[   14.208] STAGE execve release begin
+[   14.228] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   14.228] STAGE execve release end rc=5
+[   14.230] STAGE execve load begin
+[   14.232] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.232] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.234] STAGE execve load end rc=0
+[   14.237] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.242] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.253] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   14.255] STAGE execve stop-threads begin
+[   14.257] STAGE execve stop-threads end rc=0
+[   14.258] STAGE execve release begin
+[   14.278] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.279] STAGE execve release end rc=5
+[   14.281] STAGE execve load begin
+[   14.283] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.283] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.285] STAGE execve load end rc=0
+[   14.287] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.292] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.334] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.336] STAGE execve stop-threads begin
+[   14.340] STAGE execve stop-threads end rc=0
+[   14.342] STAGE execve release begin
+[   14.362] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   14.363] STAGE execve release end rc=5
+[   14.365] STAGE execve load begin
+[   14.367] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.367] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.370] STAGE execve load end rc=0
+[   14.372] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.377] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.382] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   14.383] STAGE execve stop-threads begin
+[   14.385] STAGE execve stop-threads end rc=0
+[   14.387] STAGE execve release begin
+[   14.406] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.407] STAGE execve release end rc=5
+[   14.409] STAGE execve load begin
+[   14.411] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.411] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.413] STAGE execve load end rc=0
+[   14.416] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.427] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.469] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.471] STAGE execve stop-threads begin
+[   14.473] STAGE execve stop-threads end rc=0
+[   14.475] STAGE execve release begin
+[   14.495] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   14.496] STAGE execve release end rc=5
+[   14.498] STAGE execve load begin
+[   14.500] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.501] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.503] STAGE execve load end rc=0
+[   14.505] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.510] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.515] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   14.516] STAGE execve stop-threads begin
+[   14.518] STAGE execve stop-threads end rc=0
+[   14.520] STAGE execve release begin
+[   14.539] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.540] STAGE execve release end rc=5
+[   14.542] STAGE execve load begin
+[   14.543] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.544] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.546] STAGE execve load end rc=0
+[   14.548] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.553] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.595] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.596] STAGE execve stop-threads begin
+[   14.599] STAGE execve stop-threads end rc=0
+[   14.601] STAGE execve release begin
+[   14.621] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   14.621] STAGE execve release end rc=5
+[   14.623] STAGE execve load begin
+[   14.625] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.626] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.628] STAGE execve load end rc=0
+[   14.630] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.635] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.640] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   14.641] STAGE execve stop-threads begin
+[   14.643] STAGE execve stop-threads end rc=0
+[   14.645] STAGE execve release begin
+[   14.665] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.665] STAGE execve release end rc=5
+[   14.667] STAGE execve load begin
+[   14.669] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.670] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.672] STAGE execve load end rc=0
+[   14.674] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.679] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.720] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.721] STAGE execve stop-threads begin
+[   14.723] STAGE execve stop-threads end rc=0
+[   14.727] STAGE execve release begin
+[   14.747] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   14.748] STAGE execve release end rc=5
+[   14.750] STAGE execve load begin
+[   14.752] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.752] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.754] STAGE execve load end rc=0
+[   14.756] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.766] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.771] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   14.773] STAGE execve stop-threads begin
+[   14.775] STAGE execve stop-threads end rc=0
+[   14.777] STAGE execve release begin
+[   14.796] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.797] STAGE execve release end rc=5
+[   14.799] STAGE execve load begin
+[   14.800] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.801] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.803] STAGE execve load end rc=0
+[   14.806] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.811] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.852] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.853] STAGE execve stop-threads begin
+[   14.856] STAGE execve stop-threads end rc=0
+[   14.858] STAGE execve release begin
+[   14.878] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   14.879] STAGE execve release end rc=5
+[   14.881] STAGE execve load begin
+[   14.883] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.883] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.885] STAGE execve load end rc=0
+[   14.887] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.892] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.897] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   14.897] STAGE execve stop-threads begin
+[   14.899] STAGE execve stop-threads end rc=0
+[   14.901] STAGE execve release begin
+[   14.920] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   14.921] STAGE execve release end rc=5
+[   14.923] STAGE execve load begin
+[   14.925] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   14.926] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   14.928] STAGE execve load end rc=0
+[   14.930] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   14.940] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   14.982] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   14.983] STAGE execve stop-threads begin
+[   14.986] STAGE execve stop-threads end rc=0
+[   14.988] STAGE execve release begin
+[   15.008] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.008] STAGE execve release end rc=5
+[   15.010] STAGE execve load begin
+[   15.012] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.013] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.015] STAGE execve load end rc=0
+[   15.017] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.022] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.026] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.027] STAGE execve stop-threads begin
+[   15.029] STAGE execve stop-threads end rc=0
+[   15.031] STAGE execve release begin
+[   15.051] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.052] STAGE execve release end rc=5
+[   15.054] STAGE execve load begin
+[   15.056] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.056] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.058] STAGE execve load end rc=0
+[   15.061] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.066] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.108] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   15.109] STAGE execve stop-threads begin
+[   15.111] STAGE execve stop-threads end rc=0
+[   15.113] STAGE execve release begin
+[   15.133] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.134] STAGE execve release end rc=5
+[   15.136] STAGE execve load begin
+[   15.138] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.139] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.141] STAGE execve load end rc=0
+[   15.143] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.148] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.153] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.154] STAGE execve stop-threads begin
+[   15.156] STAGE execve stop-threads end rc=0
+[   15.158] STAGE execve release begin
+[   15.177] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.178] STAGE execve release end rc=5
+[   15.180] STAGE execve load begin
+[   15.182] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.183] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.185] STAGE execve load end rc=0
+[   15.187] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.192] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.233] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   15.234] STAGE execve stop-threads begin
+[   15.237] STAGE execve stop-threads end rc=0
+[   15.238] STAGE execve release begin
+[   15.258] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.259] STAGE execve release end rc=5
+[   15.261] STAGE execve load begin
+[   15.262] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.263] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.265] STAGE execve load end rc=0
+[   15.268] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.280] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.284] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.286] STAGE execve stop-threads begin
+[   15.288] STAGE execve stop-threads end rc=0
+[   15.290] STAGE execve release begin
+[   15.309] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.310] STAGE execve release end rc=5
+[   15.312] STAGE execve load begin
+[   15.313] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.314] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.316] STAGE execve load end rc=0
+[   15.318] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.323] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.365] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   15.366] STAGE execve stop-threads begin
+[   15.368] STAGE execve stop-threads end rc=0
+[   15.370] STAGE execve release begin
+[   15.390] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.391] STAGE execve release end rc=5
+[   15.393] STAGE execve load begin
+[   15.395] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.396] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.398] STAGE execve load end rc=0
+[   15.400] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.405] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.410] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.411] STAGE execve stop-threads begin
+[   15.413] STAGE execve stop-threads end rc=0
+[   15.415] STAGE execve release begin
+[   15.435] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.435] STAGE execve release end rc=5
+[   15.437] STAGE execve load begin
+[   15.439] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.440] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.442] STAGE execve load end rc=0
+[   15.444] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.456] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.497] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   15.498] STAGE execve stop-threads begin
+[   15.500] STAGE execve stop-threads end rc=0
+[   15.502] STAGE execve release begin
+[   15.523] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.524] STAGE execve release end rc=5
+[   15.526] STAGE execve load begin
+[   15.527] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.528] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.530] STAGE execve load end rc=0
+[   15.533] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.538] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.543] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.544] STAGE execve stop-threads begin
+[   15.546] STAGE execve stop-threads end rc=0
+[   15.548] STAGE execve release begin
+[   15.568] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.568] STAGE execve release end rc=5
+[   15.570] STAGE execve load begin
+[   15.572] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.573] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.574] STAGE execve load end rc=0
+[   15.577] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.582] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.623] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   15.624] STAGE execve stop-threads begin
+[   15.627] STAGE execve stop-threads end rc=0
+[   15.628] STAGE execve release begin
+[   15.649] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.649] STAGE execve release end rc=5
+[   15.651] STAGE execve load begin
+[   15.653] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.654] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.656] STAGE execve load end rc=0
+[   15.658] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.663] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.668] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.669] STAGE execve stop-threads begin
+[   15.671] STAGE execve stop-threads end rc=0
+[   15.673] STAGE execve release begin
+[   15.693] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.694] STAGE execve release end rc=5
+[   15.695] STAGE execve load begin
+[   15.697] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.698] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.700] STAGE execve load end rc=0
+[   15.702] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.707] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.749] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   15.750] STAGE execve stop-threads begin
+[   15.752] STAGE execve stop-threads end rc=0
+[   15.754] STAGE execve release begin
+[   15.774] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.775] STAGE execve release end rc=5
+[   15.777] STAGE execve load begin
+[   15.779] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.780] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.782] STAGE execve load end rc=0
+[   15.784] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.795] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.800] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.801] STAGE execve stop-threads begin
+[   15.803] STAGE execve stop-threads end rc=0
+[   15.805] STAGE execve release begin
+[   15.825] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.825] STAGE execve release end rc=5
+[   15.827] STAGE execve load begin
+[   15.829] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.830] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.832] STAGE execve load end rc=0
+[   15.834] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.839] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.880] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   15.881] STAGE execve stop-threads begin
+[   15.883] STAGE execve stop-threads end rc=0
+[   15.887] STAGE execve release begin
+[   15.908] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   15.908] STAGE execve release end rc=5
+[   15.910] STAGE execve load begin
+[   15.912] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.913] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.915] STAGE execve load end rc=0
+[   15.917] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.922] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   15.926] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   15.928] STAGE execve stop-threads begin
+[   15.930] STAGE execve stop-threads end rc=0
+[   15.932] STAGE execve release begin
+[   15.951] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   15.952] STAGE execve release end rc=5
+[   15.954] STAGE execve load begin
+[   15.956] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   15.956] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   15.958] STAGE execve load end rc=0
+[   15.960] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   15.969] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.011] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.012] STAGE execve stop-threads begin
+[   16.014] STAGE execve stop-threads end rc=0
+[   16.025] STAGE execve release begin
+[   16.045] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.046] STAGE execve release end rc=5
+[   16.048] STAGE execve load begin
+[   16.049] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.050] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.052] STAGE execve load end rc=0
+[   16.054] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.059] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.064] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.065] STAGE execve stop-threads begin
+[   16.067] STAGE execve stop-threads end rc=0
+[   16.069] STAGE execve release begin
+[   16.088] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.089] STAGE execve release end rc=5
+[   16.092] STAGE execve load begin
+[   16.093] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.094] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.096] STAGE execve load end rc=0
+[   16.098] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.103] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.145] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.146] STAGE execve stop-threads begin
+[   16.148] STAGE execve stop-threads end rc=0
+[   16.151] STAGE execve release begin
+[   16.171] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.171] STAGE execve release end rc=5
+[   16.173] STAGE execve load begin
+[   16.175] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.176] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.178] STAGE execve load end rc=0
+[   16.181] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.185] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.195] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.196] STAGE execve stop-threads begin
+[   16.198] STAGE execve stop-threads end rc=0
+[   16.200] STAGE execve release begin
+[   16.220] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.220] STAGE execve release end rc=5
+[   16.222] STAGE execve load begin
+[   16.224] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.225] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.227] STAGE execve load end rc=0
+[   16.229] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.234] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.275] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.277] STAGE execve stop-threads begin
+[   16.279] STAGE execve stop-threads end rc=0
+[   16.281] STAGE execve release begin
+[   16.301] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.301] STAGE execve release end rc=5
+[   16.303] STAGE execve load begin
+[   16.305] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.307] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.309] STAGE execve load end rc=0
+[   16.311] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.316] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.321] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.322] STAGE execve stop-threads begin
+[   16.324] STAGE execve stop-threads end rc=0
+[   16.326] STAGE execve release begin
+[   16.345] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.346] STAGE execve release end rc=5
+[   16.348] STAGE execve load begin
+[   16.350] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.350] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.352] STAGE execve load end rc=0
+[   16.354] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.359] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.404] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.405] STAGE execve stop-threads begin
+[   16.407] STAGE execve stop-threads end rc=0
+[   16.409] STAGE execve release begin
+[   16.429] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.430] STAGE execve release end rc=5
+[   16.432] STAGE execve load begin
+[   16.433] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.434] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.436] STAGE execve load end rc=0
+[   16.439] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.444] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.448] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.449] STAGE execve stop-threads begin
+[   16.451] STAGE execve stop-threads end rc=0
+[   16.453] STAGE execve release begin
+[   16.473] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.474] STAGE execve release end rc=5
+[   16.476] STAGE execve load begin
+[   16.478] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.479] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.481] STAGE execve load end rc=0
+[   16.483] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.488] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.529] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.530] STAGE execve stop-threads begin
+[   16.537] STAGE execve stop-threads end rc=0
+[   16.539] STAGE execve release begin
+[   16.559] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.560] STAGE execve release end rc=5
+[   16.562] STAGE execve load begin
+[   16.564] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.565] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.567] STAGE execve load end rc=0
+[   16.569] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.573] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.578] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.579] STAGE execve stop-threads begin
+[   16.581] STAGE execve stop-threads end rc=0
+[   16.583] STAGE execve release begin
+[   16.602] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.603] STAGE execve release end rc=5
+[   16.605] STAGE execve load begin
+[   16.606] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.607] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.609] STAGE execve load end rc=0
+[   16.611] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.616] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.658] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.659] STAGE execve stop-threads begin
+[   16.662] STAGE execve stop-threads end rc=0
+[   16.663] STAGE execve release begin
+[   16.684] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.684] STAGE execve release end rc=5
+[   16.686] STAGE execve load begin
+[   16.688] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.689] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.691] STAGE execve load end rc=0
+[   16.693] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.698] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.709] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.710] STAGE execve stop-threads begin
+[   16.712] STAGE execve stop-threads end rc=0
+[   16.714] STAGE execve release begin
+[   16.734] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.735] STAGE execve release end rc=5
+[   16.737] STAGE execve load begin
+[   16.738] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.739] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.741] STAGE execve load end rc=0
+[   16.743] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.749] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.790] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.791] STAGE execve stop-threads begin
+[   16.794] STAGE execve stop-threads end rc=0
+[   16.798] STAGE execve release begin
+[   16.818] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.819] STAGE execve release end rc=5
+[   16.821] STAGE execve load begin
+[   16.823] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.823] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.825] STAGE execve load end rc=0
+[   16.828] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.833] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.838] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.839] STAGE execve stop-threads begin
+[   16.841] STAGE execve stop-threads end rc=0
+[   16.843] STAGE execve release begin
+[   16.863] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.864] STAGE execve release end rc=5
+[   16.865] STAGE execve load begin
+[   16.867] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.868] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.870] STAGE execve load end rc=0
+[   16.872] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.883] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.925] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   16.926] STAGE execve stop-threads begin
+[   16.928] STAGE execve stop-threads end rc=0
+[   16.930] STAGE execve release begin
+[   16.950] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   16.951] STAGE execve release end rc=5
+[   16.953] STAGE execve load begin
+[   16.954] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.955] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   16.957] STAGE execve load end rc=0
+[   16.959] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   16.964] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   16.968] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   16.970] STAGE execve stop-threads begin
+[   16.972] STAGE execve stop-threads end rc=0
+[   16.974] STAGE execve release begin
+[   16.994] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   16.994] STAGE execve release end rc=5
+[   16.997] STAGE execve load begin
+[   16.998] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   16.999] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.001] STAGE execve load end rc=0
+[   17.003] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.008] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.050] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.051] STAGE execve stop-threads begin
+[   17.053] STAGE execve stop-threads end rc=0
+[   17.058] STAGE execve release begin
+[   17.078] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.079] STAGE execve release end rc=5
+[   17.081] STAGE execve load begin
+[   17.082] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.083] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.085] STAGE execve load end rc=0
+[   17.087] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.091] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.096] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   17.097] STAGE execve stop-threads begin
+[   17.099] STAGE execve stop-threads end rc=0
+[   17.101] STAGE execve release begin
+[   17.121] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   17.121] STAGE execve release end rc=5
+[   17.124] STAGE execve load begin
+[   17.125] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.126] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.128] STAGE execve load end rc=0
+[   17.131] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.136] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.178] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.180] STAGE execve stop-threads begin
+[   17.182] STAGE execve stop-threads end rc=0
+[   17.184] STAGE execve release begin
+[   17.204] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.205] STAGE execve release end rc=5
+[   17.207] STAGE execve load begin
+[   17.208] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.209] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.211] STAGE execve load end rc=0
+[   17.213] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.225] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.230] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   17.231] STAGE execve stop-threads begin
+[   17.233] STAGE execve stop-threads end rc=0
+[   17.235] STAGE execve release begin
+[   17.255] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   17.255] STAGE execve release end rc=5
+[   17.262] STAGE execve load begin
+[   17.264] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.265] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.267] STAGE execve load end rc=0
+[   17.268] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.279] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.320] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.322] STAGE execve stop-threads begin
+[   17.324] STAGE execve stop-threads end rc=0
+[   17.328] STAGE execve release begin
+[   17.348] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.349] STAGE execve release end rc=5
+[   17.351] STAGE execve load begin
+[   17.353] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.354] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.355] STAGE execve load end rc=0
+[   17.358] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.363] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.368] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   17.369] STAGE execve stop-threads begin
+[   17.371] STAGE execve stop-threads end rc=0
+[   17.373] STAGE execve release begin
+[   17.393] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   17.394] STAGE execve release end rc=5
+[   17.396] STAGE execve load begin
+[   17.397] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.398] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.400] STAGE execve load end rc=0
+[   17.402] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.407] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.448] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.450] STAGE execve stop-threads begin
+[   17.452] STAGE execve stop-threads end rc=0
+[   17.454] STAGE execve release begin
+[   17.474] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.474] STAGE execve release end rc=5
+[   17.477] STAGE execve load begin
+[   17.478] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.479] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.481] STAGE execve load end rc=0
+[   17.483] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.488] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.493] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   17.494] STAGE execve stop-threads begin
+[   17.497] STAGE execve stop-threads end rc=0
+[   17.498] STAGE execve release begin
+[   17.518] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   17.518] STAGE execve release end rc=5
+[   17.520] STAGE execve load begin
+[   17.522] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.523] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.525] STAGE execve load end rc=0
+[   17.527] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.532] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.573] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.574] STAGE execve stop-threads begin
+[   17.576] STAGE execve stop-threads end rc=0
+[   17.578] STAGE execve release begin
+[   17.598] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.599] STAGE execve release end rc=5
+[   17.601] STAGE execve load begin
+[   17.603] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.604] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.605] STAGE execve load end rc=0
+[   17.607] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.612] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.622] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   17.623] STAGE execve stop-threads begin
+[   17.625] STAGE execve stop-threads end rc=0
+[   17.627] STAGE execve release begin
+[   17.646] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   17.647] STAGE execve release end rc=5
+[   17.649] STAGE execve load begin
+[   17.650] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.651] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.653] STAGE execve load end rc=0
+[   17.656] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.660] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.702] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.703] STAGE execve stop-threads begin
+[   17.705] STAGE execve stop-threads end rc=0
+[   17.707] STAGE execve release begin
+[   17.727] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.728] STAGE execve release end rc=5
+[   17.730] STAGE execve load begin
+[   17.732] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.732] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.735] STAGE execve load end rc=0
+[   17.737] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.742] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.747] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   17.748] STAGE execve stop-threads begin
+[   17.750] STAGE execve stop-threads end rc=0
+[   17.752] STAGE execve release begin
+[   17.771] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   17.772] STAGE execve release end rc=5
+[   17.774] STAGE execve load begin
+[   17.776] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.777] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.779] STAGE execve load end rc=0
+[   17.781] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.792] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.834] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.835] STAGE execve stop-threads begin
+[   17.838] STAGE execve stop-threads end rc=0
+[   17.840] STAGE execve release begin
+[   17.860] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.861] STAGE execve release end rc=5
+[   17.863] STAGE execve load begin
+[   17.865] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.866] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.868] STAGE execve load end rc=0
+[   17.870] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.875] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.880] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   17.881] STAGE execve stop-threads begin
+[   17.883] STAGE execve stop-threads end rc=0
+[   17.885] STAGE execve release begin
+[   17.905] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   17.906] STAGE execve release end rc=5
+[   17.908] STAGE execve load begin
+[   17.909] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.910] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.912] STAGE execve load end rc=0
+[   17.915] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   17.921] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   17.962] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   17.964] STAGE execve stop-threads begin
+[   17.966] STAGE execve stop-threads end rc=0
+[   17.968] STAGE execve release begin
+[   17.988] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   17.988] STAGE execve release end rc=5
+[   17.990] STAGE execve load begin
+[   17.992] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   17.993] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   17.995] STAGE execve load end rc=0
+[   17.997] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.002] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.007] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   18.008] STAGE execve stop-threads begin
+[   18.010] STAGE execve stop-threads end rc=0
+[   18.012] STAGE execve release begin
+[   18.031] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   18.032] STAGE execve release end rc=5
+[   18.034] STAGE execve load begin
+[   18.036] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.036] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.039] STAGE execve load end rc=0
+[   18.041] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.046] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.087] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   18.088] STAGE execve stop-threads begin
+[   18.091] STAGE execve stop-threads end rc=0
+[   18.093] STAGE execve release begin
+[   18.113] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   18.113] STAGE execve release end rc=5
+[   18.115] STAGE execve load begin
+[   18.117] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.118] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.120] STAGE execve load end rc=0
+[   18.122] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.127] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.135] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   18.137] STAGE execve stop-threads begin
+[   18.139] STAGE execve stop-threads end rc=0
+[   18.141] STAGE execve release begin
+[   18.160] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   18.161] STAGE execve release end rc=5
+[   18.163] STAGE execve load begin
+[   18.165] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.166] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.168] STAGE execve load end rc=0
+[   18.170] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.175] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.217] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   18.218] STAGE execve stop-threads begin
+[   18.220] STAGE execve stop-threads end rc=0
+[   18.222] STAGE execve release begin
+[   18.243] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   18.243] STAGE execve release end rc=5
+[   18.245] STAGE execve load begin
+[   18.247] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.248] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.251] STAGE execve load end rc=0
+[   18.253] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.258] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.262] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   18.263] STAGE execve stop-threads begin
+[   18.265] STAGE execve stop-threads end rc=0
+[   18.267] STAGE execve release begin
+[   18.287] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   18.287] STAGE execve release end rc=5
+[   18.289] STAGE execve load begin
+[   18.291] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.292] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.293] STAGE execve load end rc=0
+[   18.296] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.307] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.348] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   18.350] STAGE execve stop-threads begin
+[   18.352] STAGE execve stop-threads end rc=0
+[   18.354] STAGE execve release begin
+[   18.374] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   18.374] STAGE execve release end rc=5
+[   18.377] STAGE execve load begin
+[   18.378] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.379] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.381] STAGE execve load end rc=0
+[   18.383] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.388] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.393] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   18.394] STAGE execve stop-threads begin
+[   18.397] STAGE execve stop-threads end rc=0
+[   18.398] STAGE execve release begin
+[   18.418] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   18.419] STAGE execve release end rc=5
+[   18.421] STAGE execve load begin
+[   18.423] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.424] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.426] STAGE execve load end rc=0
+[   18.428] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.433] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.475] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   18.476] STAGE execve stop-threads begin
+[   18.479] STAGE execve stop-threads end rc=0
+[   18.481] STAGE execve release begin
+[   18.501] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   18.501] STAGE execve release end rc=5
+[   18.503] STAGE execve load begin
+[   18.505] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.506] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.508] STAGE execve load end rc=0
+[   18.510] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.515] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.520] gx: execve /bin/execve: argc 4, envc 2, 67 bytes of strings
+[   18.521] STAGE execve stop-threads begin
+[   18.523] STAGE execve stop-threads end rc=0
+[   18.525] STAGE execve release begin
+[   18.545] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   18.545] STAGE execve release end rc=5
+[   18.547] STAGE execve load begin
+[   18.549] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.550] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.552] STAGE execve load end rc=0
+[   18.554] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.559] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.600] gx: execve /bin/execve: argc 4, envc 3, 105 bytes of strings
+[   18.601] STAGE execve stop-threads begin
+[   18.603] STAGE execve stop-threads end rc=0
+[   18.608] STAGE execve release begin
+[   18.628] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   18.629] STAGE execve release end rc=5
+[   18.631] STAGE execve load begin
+[   18.632] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.633] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.635] STAGE execve load end rc=0
+[   18.637] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.649] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.654] gx: execve /bin/execve: argc 4, envc 2, 68 bytes of strings
+[   18.655] STAGE execve stop-threads begin
+[   18.658] STAGE execve stop-threads end rc=0
+[   18.660] STAGE execve release begin
+[   18.680] gx: execve: 0 descriptors closed on exec, 10576 KB of guest memory given back, 20 KB still committed
+[   18.680] STAGE execve release end rc=5
+[   18.682] STAGE execve load begin
+[   18.684] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.684] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.686] STAGE execve load end rc=0
+[   18.688] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.693] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.735] gx: execve /bin/execve: argc 4, envc 3, 106 bytes of strings
+[   18.736] STAGE execve stop-threads begin
+[   18.738] STAGE execve stop-threads end rc=0
+[   18.740] STAGE execve release begin
+[   18.760] gx: execve: 0 descriptors closed on exec, 279060 KB of guest memory given back, 20 KB still committed
+[   18.761] STAGE execve release end rc=5
+[   18.763] STAGE execve load begin
+[   18.765] gx: code of /bin/execve at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.766] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.768] STAGE execve load end rc=0
+[   18.770] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.775] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.780] [1] B round 100: NX2_TEST_COOKIE present, 1 thread, 10464 KB committed
+[   18.781] [1] after 100 rounds: 10464 KB committed, 10464 KB in round 1, difference 0 KB
+[   18.782] [1] PASS
+[   18.783] gx: budgets after the program: kernel blocks 205 (at most 290 of 8000), code mappings 7 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[   18.784] STAGE execve end rc=0
+[   18.785] TEST execve PASS (exit 0, 12959 ms)
+[   18.786] TEST netconnect begin: /bin/netconnect
+[   18.787] STAGE netconnect begin
+[   18.808] gx: code of /bin/netconnect at 0x5544c00000-0x5544c01000 (file offset 0)
+[   18.809] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.820] gx: code of /lib/libc.so.6 at 0x5544c90000-0x5544e3f000 (file offset 0)
+[   18.923] [1] dns: example.com is 172.66.147.243 (2 addresses) in 75.9 ms
+[   18.924] [1] tcp: connected to 172.66.147.243:443 in 21.7 ms
+[   18.925] [1] PASS
+[   18.926] gx: budgets after the program: kernel blocks 198 (at most 290 of 8000), code mappings 6 (at most 8), image pool 509 MB free of 512, process memory 6951 MB free
+[   18.927] STAGE netconnect end rc=0
+[   18.929] TEST netconnect PASS (exit 0, 143 ms)
+[   18.930] TEST jitcount begin: /bin/jitcount
+[   18.931] STAGE jitcount begin
+[   18.952] gx: code of /bin/jitcount at 0x5544c00000-0x5544c02000 (file offset 0)
+[   18.953] gx: code of /lib/ld-linux-aarch64.so.1 at 0x5544c31000-0x5544c58000 (file offset 0)
+[   18.955] gx: code of /lib/libnx2host.so at 0x5544c90000-0x5544cb1000 (file offset 0)
+[   18.961] gx: code of /lib/libc.so.6 at 0x5544cc0000-0x5544e6f000 (file offset 0)
+[   18.966] [1] jitcount: code segment 1616 bytes at file offset 0; before: 7 code mappings, 205 blocks
+[   18.967] gx: code of /lib/libjitprobe.so at 0x5544e80000-0x5544e81000 (file offset 0)
+[   18.968] gx: code of /lib/libjitprobe.so at 0x5544e91000-0x5544e92000 (file offset 0)
+[   18.969] gx: code of /lib/libjitprobe.so at 0x5544ea2000-0x5544ea3000 (file offset 0)
+[   18.970] gx: code of /lib/libjitprobe.so at 0x5544eb3000-0x5544eb4000 (file offset 0)
+[   18.971] gx: code of /lib/libjitprobe.so at 0x5544ec4000-0x5544ec5000 (file offset 0)
+[   18.972] gx: code of /lib/libjitprobe.so at 0x5544ed5000-0x5544ed6000 (file offset 0)
+[   18.974] gx: code of /lib/libjitprobe.so at 0x5544ee6000-0x5544ee7000 (file offset 0)
+[   18.975] gx: code of /lib/libjitprobe.so at 0x5544ef7000-0x5544ef8000 (file offset 0)
+[   18.976] gx: code of /lib/libjitprobe.so at 0x5544f08000-0x5544f09000 (file offset 0)
+[   18.977] gx: code of /lib/libjitprobe.so at 0x5544f19000-0x5544f1a000 (file offset 0)
+[   18.978] gx: code of /lib/libjitprobe.so at 0x5544f2a000-0x5544f2b000 (file offset 0)
+[   18.979] gx: code of /lib/libjitprobe.so at 0x5544f3b000-0x5544f3c000 (file offset 0)
+[   18.981] gx: code of /lib/libjitprobe.so at 0x5544f4c000-0x5544f4d000 (file offset 0)
+[   18.982] gx: code of /lib/libjitprobe.so at 0x5544f5d000-0x5544f5e000 (file offset 0)
+[   18.983] gx: code of /lib/libjitprobe.so at 0x5544f6e000-0x5544f6f000 (file offset 0)
+[   18.984] gx: code of /lib/libjitprobe.so at 0x5544f7f000-0x5544f80000 (file offset 0)
+[   18.986] gx: code of /lib/libjitprobe.so at 0x5544f90000-0x5544f91000 (file offset 0)
+[   18.987] gx: code of /lib/libjitprobe.so at 0x5544fa1000-0x5544fa2000 (file offset 0)
+[   18.988] gx: code of /lib/libjitprobe.so at 0x5544fb2000-0x5544fb3000 (file offset 0)
+[   18.989] gx: code of /lib/libjitprobe.so at 0x5544fc3000-0x5544fc4000 (file offset 0)
+[   18.990] gx: code of /lib/libjitprobe.so at 0x5544fd4000-0x5544fd5000 (file offset 0)
+[   18.991] gx: code of /lib/libjitprobe.so at 0x5544fe5000-0x5544fe6000 (file offset 0)
+[   18.993] gx: code of /lib/libjitprobe.so at 0x5544ff6000-0x5544ff7000 (file offset 0)
+[   18.994] gx: code of /lib/libjitprobe.so at 0x5545007000-0x5545008000 (file offset 0)
+[   18.995] gx: code of /lib/libjitprobe.so at 0x5545018000-0x5545019000 (file offset 0)
+[   18.996] gx: code of /lib/libjitprobe.so at 0x5545029000-0x554502a000 (file offset 0)
+[   18.997] gx: code of /lib/libjitprobe.so at 0x554503a000-0x554503b000 (file offset 0)
+[   18.998] gx: code of /lib/libjitprobe.so at 0x554504b000-0x554504c000 (file offset 0)
+[   18.999] gx: code of /lib/libjitprobe.so at 0x554505c000-0x554505d000 (file offset 0)
+[   19.001] gx: code of /lib/libjitprobe.so at 0x554506d000-0x554506e000 (file offset 0)
+[   19.002] gx: code of /lib/libjitprobe.so at 0x554507e000-0x554507f000 (file offset 0)
+[   19.003] gx: code of /lib/libjitprobe.so at 0x554508f000-0x5545090000 (file offset 0)
+[   19.004] gx: code of /lib/libjitprobe.so at 0x55450a0000-0x55450a1000 (file offset 0)
+[   19.005] gx: code of /lib/libjitprobe.so at 0x55450b1000-0x55450b2000 (file offset 0)
+[   19.006] gx: code of /lib/libjitprobe.so at 0x55450c2000-0x55450c3000 (file offset 0)
+[   19.008] gx: code of /lib/libjitprobe.so at 0x55450d3000-0x55450d4000 (file offset 0)
+[   19.009] gx: code of /lib/libjitprobe.so at 0x55450e4000-0x55450e5000 (file offset 0)
+[   19.010] gx: code of /lib/libjitprobe.so at 0x55450f5000-0x55450f6000 (file offset 0)
+[   19.011] gx: code of /lib/libjitprobe.so at 0x5545106000-0x5545107000 (file offset 0)
+[   19.012] gx: code of /lib/libjitprobe.so at 0x5545117000-0x5545118000 (file offset 0)
+[   19.013] gx: code of /lib/libjitprobe.so at 0x5545128000-0x5545129000 (file offset 0)
+[   19.015] gx: code of /lib/libjitprobe.so at 0x5545139000-0x554513a000 (file offset 0)
+[   19.016] gx: code of /lib/libjitprobe.so at 0x554514a000-0x554514b000 (file offset 0)
+[   19.017] gx: code of /lib/libjitprobe.so at 0x554515b000-0x554515c000 (file offset 0)
+[   19.018] gx: code of /lib/libjitprobe.so at 0x554516c000-0x554516d000 (file offset 0)
+[   19.019] gx: code of /lib/libjitprobe.so at 0x554517d000-0x554517e000 (file offset 0)
+[   19.020] gx: code of /lib/libjitprobe.so at 0x554518e000-0x554518f000 (file offset 0)
+[   19.021] gx: code of /lib/libjitprobe.so at 0x554519f000-0x55451a0000 (file offset 0)
+[   19.022] gx: code of /lib/libjitprobe.so at 0x55451b0000-0x55451b1000 (file offset 0)
+[   19.023] gx: code of /lib/libjitprobe.so at 0x55451c1000-0x55451c2000 (file offset 0)
+[   19.025] [1] jitcount: 50 made, gx counts 107 code mappings, 405 blocks
+[   19.026] gx: code of /lib/libjitprobe.so at 0x55451d2000-0x55451d3000 (file offset 0)
+[   19.027] gx: code of /lib/libjitprobe.so at 0x55451e3000-0x55451e4000 (file offset 0)
+[   19.028] gx: code of /lib/libjitprobe.so at 0x55451f4000-0x55451f5000 (file offset 0)
+[   19.029] gx: code of /lib/libjitprobe.so at 0x5545205000-0x5545206000 (file offset 0)
+[   19.030] gx: code of /lib/libjitprobe.so at 0x5545216000-0x5545217000 (file offset 0)
+[   19.031] gx: code of /lib/libjitprobe.so at 0x5545227000-0x5545228000 (file offset 0)
+[   19.032] gx: code of /lib/libjitprobe.so at 0x5545238000-0x5545239000 (file offset 0)
+[   19.033] gx: code of /lib/libjitprobe.so at 0x5545249000-0x554524a000 (file offset 0)
+[   19.034] gx: code of /lib/libjitprobe.so at 0x554525a000-0x554525b000 (file offset 0)
+[   19.036] gx: code of /lib/libjitprobe.so at 0x554526b000-0x554526c000 (file offset 0)
+[   19.037] gx: code of /lib/libjitprobe.so at 0x554527c000-0x554527d000 (file offset 0)
+[   19.038] gx: code of /lib/libjitprobe.so at 0x554528d000-0x554528e000 (file offset 0)
+[   19.039] gx: code of /lib/libjitprobe.so at 0x554529e000-0x554529f000 (file offset 0)
+[   19.040] gx: code of /lib/libjitprobe.so at 0x55452af000-0x55452b0000 (file offset 0)
+[   19.042] gx: code of /lib/libjitprobe.so at 0x55452c0000-0x55452c1000 (file offset 0)
+[   19.043] gx: code of /lib/libjitprobe.so at 0x55452d1000-0x55452d2000 (file offset 0)
+[   19.044] gx: code of /lib/libjitprobe.so at 0x55452e2000-0x55452e3000 (file offset 0)
+[   19.045] gx: code of /lib/libjitprobe.so at 0x55452f3000-0x55452f4000 (file offset 0)
+[   19.046] gx: code of /lib/libjitprobe.so at 0x5545304000-0x5545305000 (file offset 0)
+[   19.047] gx: code of /lib/libjitprobe.so at 0x5545315000-0x5545316000 (file offset 0)
+[   19.049] gx: code of /lib/libjitprobe.so at 0x5545326000-0x5545327000 (file offset 0)
+[   19.050] gx: code of /lib/libjitprobe.so at 0x5545337000-0x5545338000 (file offset 0)
+[   19.051] gx: code of /lib/libjitprobe.so at 0x5545348000-0x5545349000 (file offset 0)
+[   19.052] gx: code of /lib/libjitprobe.so at 0x5545359000-0x554535a000 (file offset 0)
+[   19.053] gx: code of /lib/libjitprobe.so at 0x554536a000-0x554536b000 (file offset 0)
+[   19.054] gx: code of /lib/libjitprobe.so at 0x554537b000-0x554537c000 (file offset 0)
+[   19.056] gx: code of /lib/libjitprobe.so at 0x554538c000-0x554538d000 (file offset 0)
+[   19.057] gx: code of /lib/libjitprobe.so at 0x554539d000-0x554539e000 (file offset 0)
+[   19.058] gx: code of /lib/libjitprobe.so at 0x55453ae000-0x55453af000 (file offset 0)
+[   19.059] gx: code of /lib/libjitprobe.so at 0x55453bf000-0x55453c0000 (file offset 0)
+[   19.060] gx: code of /lib/libjitprobe.so at 0x55453d0000-0x55453d1000 (file offset 0)
+[   19.061] gx: code of /lib/libjitprobe.so at 0x55453e1000-0x55453e2000 (file offset 0)
+[   19.063] gx: code of /lib/libjitprobe.so at 0x55453f2000-0x55453f3000 (file offset 0)
+[   19.064] gx: code of /lib/libjitprobe.so at 0x5545403000-0x5545404000 (file offset 0)
+[   19.065] gx: code of /lib/libjitprobe.so at 0x5545414000-0x5545415000 (file offset 0)
+[   19.066] gx: code of /lib/libjitprobe.so at 0x5545425000-0x5545426000 (file offset 0)
+[   19.068] gx: code of /lib/libjitprobe.so at 0x5545436000-0x5545437000 (file offset 0)
+[   19.069] gx: code of /lib/libjitprobe.so at 0x5545447000-0x5545448000 (file offset 0)
+[   19.070] gx: code of /lib/libjitprobe.so at 0x5545458000-0x5545459000 (file offset 0)
+[   19.071] gx: code of /lib/libjitprobe.so at 0x5545469000-0x554546a000 (file offset 0)
+[   19.072] gx: code of /lib/libjitprobe.so at 0x554547a000-0x554547b000 (file offset 0)
+[   19.074] gx: code of /lib/libjitprobe.so at 0x554548b000-0x554548c000 (file offset 0)
+[   19.075] gx: code of /lib/libjitprobe.so at 0x554549c000-0x554549d000 (file offset 0)
+[   19.076] gx: code of /lib/libjitprobe.so at 0x55454ad000-0x55454ae000 (file offset 0)
+[   19.077] gx: code of /lib/libjitprobe.so at 0x55454be000-0x55454bf000 (file offset 0)
+[   19.078] gx: code of /lib/libjitprobe.so at 0x55454cf000-0x55454d0000 (file offset 0)
+[   19.079] gx: code of /lib/libjitprobe.so at 0x55454e0000-0x55454e1000 (file offset 0)
+[   19.080] gx: code of /lib/libjitprobe.so at 0x55454f1000-0x55454f2000 (file offset 0)
+[   19.081] gx: code of /lib/libjitprobe.so at 0x5545502000-0x5545503000 (file offset 0)
+[   19.082] gx: code of /lib/libjitprobe.so at 0x5545513000-0x5545514000 (file offset 0)
+[   19.084] [1] jitcount: 100 made, gx counts 207 code mappings, 605 blocks
+[   19.085] gx: code of /lib/libjitprobe.so at 0x5545524000-0x5545525000 (file offset 0)
+[   19.086] gx: code of /lib/libjitprobe.so at 0x5545535000-0x5545536000 (file offset 0)
+[   19.087] gx: code of /lib/libjitprobe.so at 0x5545546000-0x5545547000 (file offset 0)
+[   19.088] gx: code of /lib/libjitprobe.so at 0x5545557000-0x5545558000 (file offset 0)
+[   19.090] gx: code of /lib/libjitprobe.so at 0x5545568000-0x5545569000 (file offset 0)
+[   19.091] gx: code of /lib/libjitprobe.so at 0x5545579000-0x554557a000 (file offset 0)
+[   19.092] gx: code of /lib/libjitprobe.so at 0x554558a000-0x554558b000 (file offset 0)
+[   19.093] gx: code of /lib/libjitprobe.so at 0x554559b000-0x554559c000 (file offset 0)
+[   19.094] gx: code of /lib/libjitprobe.so at 0x55455ac000-0x55455ad000 (file offset 0)
+[   19.095] gx: code of /lib/libjitprobe.so at 0x55455bd000-0x55455be000 (file offset 0)
+[   19.096] gx: code of /lib/libjitprobe.so at 0x55455ce000-0x55455cf000 (file offset 0)
+[   19.098] gx: code of /lib/libjitprobe.so at 0x55455df000-0x55455e0000 (file offset 0)
+[   19.099] gx: code of /lib/libjitprobe.so at 0x55455f0000-0x55455f1000 (file offset 0)
+[   19.100] gx: code of /lib/libjitprobe.so at 0x5545601000-0x5545602000 (file offset 0)
+[   19.101] gx: code of /lib/libjitprobe.so at 0x5545612000-0x5545613000 (file offset 0)
+[   19.103] gx: code of /lib/libjitprobe.so at 0x5545623000-0x5545624000 (file offset 0)
+[   19.104] gx: code of /lib/libjitprobe.so at 0x5545634000-0x5545635000 (file offset 0)
+[   19.105] gx: code of /lib/libjitprobe.so at 0x5545645000-0x5545646000 (file offset 0)
+[   19.106] gx: code of /lib/libjitprobe.so at 0x5545656000-0x5545657000 (file offset 0)
+[   19.108] gx: code of /lib/libjitprobe.so at 0x5545667000-0x5545668000 (file offset 0)
+[   19.109] gx: code of /lib/libjitprobe.so at 0x5545678000-0x5545679000 (file offset 0)
+[   19.110] gx: code of /lib/libjitprobe.so at 0x5545689000-0x554568a000 (file offset 0)
+[   19.111] gx: code of /lib/libjitprobe.so at 0x554569a000-0x554569b000 (file offset 0)
+[   19.112] gx: code of /lib/libjitprobe.so at 0x55456ab000-0x55456ac000 (file offset 0)
+[   19.113] gx: code of /lib/libjitprobe.so at 0x55456bc000-0x55456bd000 (file offset 0)
+[   19.115] gx: code of /lib/libjitprobe.so at 0x55456cd000-0x55456ce000 (file offset 0)
+[   19.116] gx: code of /lib/libjitprobe.so at 0x55456de000-0x55456df000 (file offset 0)
+[   19.117] gx: code of /lib/libjitprobe.so at 0x55456ef000-0x55456f0000 (file offset 0)
+[   19.118] gx: code of /lib/libjitprobe.so at 0x5545700000-0x5545701000 (file offset 0)
+[   19.119] gx: code of /lib/libjitprobe.so at 0x5545711000-0x5545712000 (file offset 0)
+[   19.121] gx: code of /lib/libjitprobe.so at 0x5545722000-0x5545723000 (file offset 0)
+[   19.122] gx: code of /lib/libjitprobe.so at 0x5545733000-0x5545734000 (file offset 0)
+[   19.123] gx: code of /lib/libjitprobe.so at 0x5545744000-0x5545745000 (file offset 0)
+[   19.124] gx: code of /lib/libjitprobe.so at 0x5545755000-0x5545756000 (file offset 0)
+[   19.125] gx: code of /lib/libjitprobe.so at 0x5545766000-0x5545767000 (file offset 0)
+[   19.127] gx: code of /lib/libjitprobe.so at 0x5545777000-0x5545778000 (file offset 0)
+[   19.128] gx: code of /lib/libjitprobe.so at 0x5545788000-0x5545789000 (file offset 0)
+[   19.129] gx: code of /lib/libjitprobe.so at 0x5545799000-0x554579a000 (file offset 0)
+[   19.130] gx: code of /lib/libjitprobe.so at 0x55457aa000-0x55457ab000 (file offset 0)
+[   19.131] gx: code of /lib/libjitprobe.so at 0x55457bb000-0x55457bc000 (file offset 0)
+[   19.132] gx: code of /lib/libjitprobe.so at 0x55457cc000-0x55457cd000 (file offset 0)
+[   19.133] gx: code of /lib/libjitprobe.so at 0x55457dd000-0x55457de000 (file offset 0)
+[   19.134] gx: code of /lib/libjitprobe.so at 0x55457ee000-0x55457ef000 (file offset 0)
+[   19.135] gx: code of /lib/libjitprobe.so at 0x55457ff000-0x5545800000 (file offset 0)
+[   19.136] gx: code of /lib/libjitprobe.so at 0x5545810000-0x5545811000 (file offset 0)
+[   19.138] gx: code of /lib/libjitprobe.so at 0x5545821000-0x5545822000 (file offset 0)
+[   19.139] gx: code of /lib/libjitprobe.so at 0x5545832000-0x5545833000 (file offset 0)
+[   19.140] gx: code of /lib/libjitprobe.so at 0x5545843000-0x5545844000 (file offset 0)
+[   19.142] gx: code of /lib/libjitprobe.so at 0x5545854000-0x5545855000 (file offset 0)
+[   19.143] gx: code of /lib/libjitprobe.so at 0x5545865000-0x5545866000 (file offset 0)
+[   19.144] [1] jitcount: 150 made, gx counts 307 code mappings, 805 blocks
+[   19.145] gx: code of /lib/libjitprobe.so at 0x5545876000-0x5545877000 (file offset 0)
+[   19.146] gx: code of /lib/libjitprobe.so at 0x5545887000-0x5545888000 (file offset 0)
+[   19.148] gx: code of /lib/libjitprobe.so at 0x5545898000-0x5545899000 (file offset 0)
+[   19.149] gx: code of /lib/libjitprobe.so at 0x55458a9000-0x55458aa000 (file offset 0)
+[   19.150] gx: code of /lib/libjitprobe.so at 0x55458ba000-0x55458bb000 (file offset 0)
+[   19.151] gx: code of /lib/libjitprobe.so at 0x55458cb000-0x55458cc000 (file offset 0)
+[   19.152] gx: code of /lib/libjitprobe.so at 0x55458dc000-0x55458dd000 (file offset 0)
+[   19.153] gx: code of /lib/libjitprobe.so at 0x55458ed000-0x55458ee000 (file offset 0)
+[   19.155] gx: code of /lib/libjitprobe.so at 0x55458fe000-0x55458ff000 (file offset 0)
+[   19.156] gx: code of /lib/libjitprobe.so at 0x554590f000-0x5545910000 (file offset 0)
+[   19.157] gx: code of /lib/libjitprobe.so at 0x5545920000-0x5545921000 (file offset 0)
+[   19.158] gx: code of /lib/libjitprobe.so at 0x5545931000-0x5545932000 (file offset 0)
+[   19.159] gx: code of /lib/libjitprobe.so at 0x5545942000-0x5545943000 (file offset 0)
+[   19.161] gx: code of /lib/libjitprobe.so at 0x5545953000-0x5545954000 (file offset 0)
+[   19.162] gx: code of /lib/libjitprobe.so at 0x5545964000-0x5545965000 (file offset 0)
+[   19.163] gx: code of /lib/libjitprobe.so at 0x5545975000-0x5545976000 (file offset 0)
+[   19.165] gx: code of /lib/libjitprobe.so at 0x5545986000-0x5545987000 (file offset 0)
+[   19.166] gx: code of /lib/libjitprobe.so at 0x5545997000-0x5545998000 (file offset 0)
+[   19.167] gx: code of /lib/libjitprobe.so at 0x55459a8000-0x55459a9000 (file offset 0)
+[   19.168] gx: code of /lib/libjitprobe.so at 0x55459b9000-0x55459ba000 (file offset 0)
+[   19.169] gx: code of /lib/libjitprobe.so at 0x55459ca000-0x55459cb000 (file offset 0)
+[   19.171] gx: code of /lib/libjitprobe.so at 0x55459db000-0x55459dc000 (file offset 0)
+[   19.172] gx: code of /lib/libjitprobe.so at 0x55459ec000-0x55459ed000 (file offset 0)
+[   19.173] gx: code of /lib/libjitprobe.so at 0x55459fd000-0x55459fe000 (file offset 0)
+[   19.174] gx: code of /lib/libjitprobe.so at 0x5545a0e000-0x5545a0f000 (file offset 0)
+[   19.175] gx: code of /lib/libjitprobe.so at 0x5545a1f000-0x5545a20000 (file offset 0)
+[   19.176] gx: code of /lib/libjitprobe.so at 0x5545a30000-0x5545a31000 (file offset 0)
+[   19.178] gx: code of /lib/libjitprobe.so at 0x5545a41000-0x5545a42000 (file offset 0)
+[   19.180] gx: code of /lib/libjitprobe.so at 0x5545a52000-0x5545a53000 (file offset 0)
+[   19.181] gx: code of /lib/libjitprobe.so at 0x5545a63000-0x5545a64000 (file offset 0)
+[   19.182] gx: code of /lib/libjitprobe.so at 0x5545a74000-0x5545a75000 (file offset 0)
+[   19.183] gx: code of /lib/libjitprobe.so at 0x5545a85000-0x5545a86000 (file offset 0)
+[   19.184] gx: code of /lib/libjitprobe.so at 0x5545a96000-0x5545a97000 (file offset 0)
+[   19.185] gx: code of /lib/libjitprobe.so at 0x5545aa7000-0x5545aa8000 (file offset 0)
+[   19.187] gx: code of /lib/libjitprobe.so at 0x5545ab8000-0x5545ab9000 (file offset 0)
+[   19.188] gx: code of /lib/libjitprobe.so at 0x5545ac9000-0x5545aca000 (file offset 0)
+[   19.189] gx: code of /lib/libjitprobe.so at 0x5545ada000-0x5545adb000 (file offset 0)
+[   19.190] gx: code of /lib/libjitprobe.so at 0x5545aeb000-0x5545aec000 (file offset 0)
+[   19.191] gx: code of /lib/libjitprobe.so at 0x5545afc000-0x5545afd000 (file offset 0)
+[   19.192] gx: code of /lib/libjitprobe.so at 0x5545b0d000-0x5545b0e000 (file offset 0)
+[   19.193] gx: code of /lib/libjitprobe.so at 0x5545b1e000-0x5545b1f000 (file offset 0)
+[   19.194] gx: code of /lib/libjitprobe.so at 0x5545b2f000-0x5545b30000 (file offset 0)
+[   19.195] gx: code of /lib/libjitprobe.so at 0x5545b40000-0x5545b41000 (file offset 0)
+[   19.196] gx: code of /lib/libjitprobe.so at 0x5545b51000-0x5545b52000 (file offset 0)
+[   19.197] gx: code of /lib/libjitprobe.so at 0x5545b62000-0x5545b63000 (file offset 0)
+[   19.199] gx: code of /lib/libjitprobe.so at 0x5545b73000-0x5545b74000 (file offset 0)
+[   19.200] gx: code of /lib/libjitprobe.so at 0x5545b84000-0x5545b85000 (file offset 0)
+[   19.201] gx: code of /lib/libjitprobe.so at 0x5545b95000-0x5545b96000 (file offset 0)
+[   19.202] gx: code of /lib/libjitprobe.so at 0x5545ba6000-0x5545ba7000 (file offset 0)
+[   19.203] gx: code of /lib/libjitprobe.so at 0x5545bb7000-0x5545bb8000 (file offset 0)
+[   19.205] [1] jitcount: 200 made, gx counts 407 code mappings, 1005 blocks
+[   19.206] gx: code of /lib/libjitprobe.so at 0x5545bc8000-0x5545bc9000 (file offset 0)
+[   19.207] gx: code of /lib/libjitprobe.so at 0x5545bd9000-0x5545bda000 (file offset 0)
+[   19.209] gx: code of /lib/libjitprobe.so at 0x5545bea000-0x5545beb000 (file offset 0)
+[   19.210] gx: code of /lib/libjitprobe.so at 0x5545bfb000-0x5545bfc000 (file offset 0)
+[   19.211] gx: code of /lib/libjitprobe.so at 0x5545c0c000-0x5545c0d000 (file offset 0)
+[   19.212] gx: code of /lib/libjitprobe.so at 0x5545c1d000-0x5545c1e000 (file offset 0)
+[   19.213] gx: code of /lib/libjitprobe.so at 0x5545c2e000-0x5545c2f000 (file offset 0)
+[   19.214] gx: code of /lib/libjitprobe.so at 0x5545c3f000-0x5545c40000 (file offset 0)
+[   19.215] gx: code of /lib/libjitprobe.so at 0x5545c50000-0x5545c51000 (file offset 0)
+[   19.217] gx: code of /lib/libjitprobe.so at 0x5545c61000-0x5545c62000 (file offset 0)
+[   19.218] gx: code of /lib/libjitprobe.so at 0x5545c72000-0x5545c73000 (file offset 0)
+[   19.220] gx: code of /lib/libjitprobe.so at 0x5545c83000-0x5545c84000 (file offset 0)
+[   19.221] gx: code of /lib/libjitprobe.so at 0x5545c94000-0x5545c95000 (file offset 0)
+[   19.222] gx: code of /lib/libjitprobe.so at 0x5545ca5000-0x5545ca6000 (file offset 0)
+[   19.223] gx: code of /lib/libjitprobe.so at 0x5545cb6000-0x5545cb7000 (file offset 0)
+[   19.224] gx: code of /lib/libjitprobe.so at 0x5545cc7000-0x5545cc8000 (file offset 0)
+[   19.225] gx: code of /lib/libjitprobe.so at 0x5545cd8000-0x5545cd9000 (file offset 0)
+[   19.227] gx: code of /lib/libjitprobe.so at 0x5545ce9000-0x5545cea000 (file offset 0)
+[   19.228] gx: code of /lib/libjitprobe.so at 0x5545cfa000-0x5545cfb000 (file offset 0)
+[   19.229] gx: code of /lib/libjitprobe.so at 0x5545d0b000-0x5545d0c000 (file offset 0)
+[   19.230] gx: code of /lib/libjitprobe.so at 0x5545d1c000-0x5545d1d000 (file offset 0)
+[   19.231] gx: code of /lib/libjitprobe.so at 0x5545d2d000-0x5545d2e000 (file offset 0)
+[   19.232] gx: code of /lib/libjitprobe.so at 0x5545d3e000-0x5545d3f000 (file offset 0)
+[   19.234] gx: code of /lib/libjitprobe.so at 0x5545d4f000-0x5545d50000 (file offset 0)
+[   19.235] gx: code of /lib/libjitprobe.so at 0x5545d60000-0x5545d61000 (file offset 0)
+[   19.236] gx: code of /lib/libjitprobe.so at 0x5545d71000-0x5545d72000 (file offset 0)
+[   19.237] gx: code of /lib/libjitprobe.so at 0x5545d82000-0x5545d83000 (file offset 0)
+[   19.239] gx: code of /lib/libjitprobe.so at 0x5545d93000-0x5545d94000 (file offset 0)
+[   19.240] gx: code of /lib/libjitprobe.so at 0x5545da4000-0x5545da5000 (file offset 0)
+[   19.241] gx: code of /lib/libjitprobe.so at 0x5545db5000-0x5545db6000 (file offset 0)
+[   19.242] gx: code of /lib/libjitprobe.so at 0x5545dc6000-0x5545dc7000 (file offset 0)
+[   19.243] gx: code of /lib/libjitprobe.so at 0x5545dd7000-0x5545dd8000 (file offset 0)
+[   19.245] gx: code of /lib/libjitprobe.so at 0x5545de8000-0x5545de9000 (file offset 0)
+[   19.246] gx: code of /lib/libjitprobe.so at 0x5545df9000-0x5545dfa000 (file offset 0)
+[   19.247] gx: code of /lib/libjitprobe.so at 0x5545e0a000-0x5545e0b000 (file offset 0)
+[   19.248] gx: code of /lib/libjitprobe.so at 0x5545e1b000-0x5545e1c000 (file offset 0)
+[   19.249] gx: code of /lib/libjitprobe.so at 0x5545e2c000-0x5545e2d000 (file offset 0)
+[   19.250] gx: code of /lib/libjitprobe.so at 0x5545e3d000-0x5545e3e000 (file offset 0)
+[   19.251] gx: code of /lib/libjitprobe.so at 0x5545e4e000-0x5545e4f000 (file offset 0)
+[   19.252] gx: code of /lib/libjitprobe.so at 0x5545e5f000-0x5545e60000 (file offset 0)
+[   19.254] gx: code of /lib/libjitprobe.so at 0x5545e70000-0x5545e71000 (file offset 0)
+[   19.255] gx: code of /lib/libjitprobe.so at 0x5545e81000-0x5545e82000 (file offset 0)
+[   19.256] gx: code of /lib/libjitprobe.so at 0x5545e92000-0x5545e93000 (file offset 0)
+[   19.258] gx: code of /lib/libjitprobe.so at 0x5545ea3000-0x5545ea4000 (file offset 0)
+[   19.259] gx: code of /lib/libjitprobe.so at 0x5545eb4000-0x5545eb5000 (file offset 0)
+[   19.260] gx: code of /lib/libjitprobe.so at 0x5545ec5000-0x5545ec6000 (file offset 0)
+[   19.261] gx: code of /lib/libjitprobe.so at 0x5545ed6000-0x5545ed7000 (file offset 0)
+[   19.262] gx: code of /lib/libjitprobe.so at 0x5545ee7000-0x5545ee8000 (file offset 0)
+[   19.263] gx: code of /lib/libjitprobe.so at 0x5545ef8000-0x5545ef9000 (file offset 0)
+[   19.265] gx: code of /lib/libjitprobe.so at 0x5545f09000-0x5545f0a000 (file offset 0)
+[   19.266] [1] jitcount: 250 made, gx counts 507 code mappings, 1205 blocks
+[   19.267] gx: code of /lib/libjitprobe.so at 0x5545f1a000-0x5545f1b000 (file offset 0)
+[   19.268] gx: code of /lib/libjitprobe.so at 0x5545f2b000-0x5545f2c000 (file offset 0)
+[   19.270] gx: code of /lib/libjitprobe.so at 0x5545f3c000-0x5545f3d000 (file offset 0)
+[   19.271] gx: protection 5 of 0x5545f3c000+0x1000 failed (0x416)
+[   19.272] gx: unmap of 0x5545f3c000 failed (0xd401)
+[   19.273] gx: mmap of 1 KB (protection 5, flags 0x2, file 6) refused: -12
+[   19.285] [1] jitcount: 252 of 600 mappings made (refused after that); gx counted 512 code mappings at most, 1216 blocks at most
+[   19.286] [1] jitcount: all given back: 8 code mappings now, 209 blocks
+[   19.287] [1] PASS
+[   19.288] gx: budgets after the program: kernel blocks 209 (at most 1173 of 8000), code mappings 8 (at most 512), image pool 509 MB free of 512, process memory 6951 MB free
+[   19.289] STAGE jitcount end rc=0
+[   19.291] TEST jitcount PASS (exit 0, 361 ms)
+[   19.292] tests done: 11 passed, 0 failed, of 11
+[   19.293] gx: mapped files: 421 MB read in 1136 ms, 1320 ms patching code (49 ms of it opening and closing 420 veneer pools)
+[   19.294] gx: reads of the virtual counter made reads of the physical one: 0
+[   19.295] gx: foreign code mapped as data: 2 mappings, 0 MB, 1 of them in the window of images
+[   19.296] gx: guest memory: 272 MB committed at most, 10 MB at exit, 150840 MB of addresses, 0 pieces of shared memory at most
+[   19.297] gx: memory let go: 0 MB of code given back, 0 MB of data given back, 15 MB kept (14 MB of it accessible)
+[   19.298] gx: exit 0
+[   19.299] STAGE finished begin
+[   20.023] gx: after 20 s
+[   20.035] gx: budgets now: kernel blocks 195 (at most 1173 of 8000), code mappings 8 (at most 512), image pool 509 MB free of 512, process memory 6951 MB free
+[   29.755] gx: quit
