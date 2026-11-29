@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-24 (Phase 2).
+Last updated: 2026-11-29 (Phase 1, software side).
 
 ## Feasibility gates
 
@@ -8,7 +8,7 @@ Last updated: 2026-11-24 (Phase 2).
 |---|---|---|---|---|
 | G1 | TTREngine loadable at an arbitrary high address (PIE, no low-4 GB dependence)? | Phase 2 | **passed** (2026-11-24) | `readelf -h`: `Type: DYN (Position-Independent Executable file)`; `readelf -l`: first `LOAD` at `0x0000000000000000`, `FLAGS_1: PIE`, relocations only `RELATIVE`/`GLOB_DAT`/`64`/`JUMP_SLOT`, no `TEXTREL`; no `MAP_32BIT` in the start-up syscall trace; stock Box64 maps it at `0x100000000` and it runs. `docs/recon/engine-91bff107.md` §2 |
 | G2 | Unmodified TTREngine runs under stock Box64 on ARM64 Linux? | Phase 2 | **passed** (2026-11-24): offline to the title screen; logged in by the human to the toon selection screen with dynarec and interpreter | offline (network off, placeholder cookie): window, GLX context, OpenAL, fonts, title screen at ~68 fps (llvmpipe) with the dynarec. Toon selection needs the human's login: `docs/recon/human-run.md`. `docs/recon/engine-91bff107.md` §3–4 |
-| G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | open | — |
+| G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | open: **pending human** (probe runs) | `probe.nro` and `probe-memory.nro` build (Phase 1 below); no console numbers yet. The verdict needs the handheld and docked reports in `docs/hardware/` |
 | G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | open | — |
 | G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | open | — |
 | G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | open | — |
@@ -20,7 +20,7 @@ Last updated: 2026-11-24 (Phase 2).
 | Phase | Title | State | Notes |
 |---|---|---|---|
 | 0 | Workspace, toolchain and repository | **done** (2026-11-24) | merged in adobro020/ttr-nx2#1; see below |
-| 1 | Hardware probes (G3) | not started | |
+| 1 | Hardware probes (G3) | **software done; hardware pending human** (2026-11-29) | see below; checklist `docs/hardware/phase-01-checklist.md` |
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
 | 3 | gx runtime | not started | |
 | 4 | Python guest (G4) | not started | |
@@ -55,6 +55,37 @@ protect` and re-run it in the same PR.
 
 No hardware is needed for Phase 0. Optional smoke test: copy
 `build/hello.nro` to `sdmc:/switch/` and start it from hbmenu (not done).
+
+### Phase 1 acceptance
+
+| Criterion | State | Evidence |
+|---|---|---|
+| Redaction filter unit tests pass on macOS (`make test`), including values split across two writes | **done** | `make test`: `63 passed` (tests/unit + tests/launcher). `tests/unit/test_log_c.py` builds `tests/unit/c/test_log.c` + `host/platform/log.c` with `-Wall -Wextra -Werror` and ASan/UBSan: `test_log: 124540 checks, 0 failures` on macOS clang and on Debian 12 gcc 12.2 (bench container). Every case is fed whole, in two writes split at every byte, byte by byte and in random pieces; lines longer than the 1 KB line buffer with the secret across the piece edge; `log_flush` mid-line passes nothing on |
+| `make deploy IP=…` then `make logs IP=…` under 60 s for a 5 MB NRO (human-timed) | **pending human** | tools done and tested against a fake `lftp` (`tests/unit/test_deploy_tools.py`: only `/switch/ttr-nx2/` paths, `..` refused, password never in argv, `console.local` read but never executed, port defaults to 21, no remote deletes). Note: `probe.nro` is 16.8 MB (OunceVK linked in), so the timed upload is larger than the criterion's 5 MB |
+| `probe-report.json` for handheld and docked; every probe has a verdict; no "not run" without reason | **pending human** | 42 probe ids (`tools/probe_report.py check` enforces both modes, destructive ones once) |
+| Each destructive probe's outcome recorded; for each that killed the process the last log line names the stage | **pending human** | marker + `STAGE … begin` synced before the step; `marker_conclude()` records `last_log_line` and `last_line_names_stage` at the next start |
+| Generated code through the JIT API returned 42 on the main thread and a second thread | **pending human** | `jit.region_*mb`, `jit.second_thread` (second thread waits, invalidates its own range, then calls; then a range republish to 43) |
+| `probe-summary.md` marks C1–C6 confirmed / refuted / changed with the measured value | **pending human** | written when the logs come back |
+| G3 written verdict; if "pass with limits", limits copied below as budgets | **pending human** | |
+
+Built and checked here (2026-11-29):
+
+- `make probe`: `build/probe.nro` (16,783,557 bytes) and
+  `build/probe-memory.nro` (1,149,125 bytes), `NRO0` at 0x10; two builds in
+  a row give the same SHA-256 (the commit is compiled in, no build date).
+  The JIT provider is linked (`nm`: `__nx_jit_map_code`,
+  `__nx_jit_publish_alias`, `kaihenJitPublishRanges`), and so are EGL and
+  Vulkan.
+- CI: new job "build probe.nro (devkit container)". `tools/github/setup-project.sh
+  protect` now lists it as a required check; **not re-run** (it changes the
+  repository's settings: the human's call, open question 11).
+- `make lint` passes (shellcheck `-x`, Python compile).
+- Design: ADR 0007 (two builds; JSON lines; 64 KB record pieces instead of
+  1 MB, because 12,000 × 1 MB is more memory than the console has).
+
+Not run on the Mac and cannot be: anything of the probe itself. The probe
+has no bench tier (it is Horizon-only code); every number comes from the
+console.
 
 ### Phase 2 acceptance
 
@@ -163,3 +194,20 @@ Deviations from the phase prompt, with reasons:
     the server's heartbeat once and reconnected; when (loading or idle) is
     unknown. Phase 7's console interpreter will be slower still; plan for
     it.
+11. **Required CI check for `probe.nro` (new, Phase 1).** CI has a new job,
+    "build probe.nro (devkit container)". `tools/github/setup-project.sh
+    protect` lists it, but changing branch protection is yours: run
+    `tools/github/setup-project.sh protect` after the PR's first green run
+    if you want it required.
+12. **The memory-record probe may stop the console answering (new,
+    Phase 1).** `probe-memory.nro` maps up to 12,000 pieces to find where
+    the kernel stops serving the process (C6: about ten thousand). It checks
+    an SD-card write every 250 pieces and stops before the process's kernel
+    resource is spent, then gives everything back; but if the limit is not
+    where expected the console may freeze and need POWER held for 12 s (the
+    checklist says so). A forced power-off while a file is being written can
+    leave the SD card's file system marked dirty. Your call whether to run
+    that set.
+13. **Console address (Phase 1).** It is in the git-ignored
+    `tools/console.local` on this Mac only; the guard rails reject that file
+    in any commit.

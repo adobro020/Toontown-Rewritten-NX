@@ -148,3 +148,72 @@ What was relied on:
 - **Mesa (Debian bookworm snapshot `20261120T000000Z`)**: `GALLIUM_HUD=fps`
   with `GALLIUM_HUD_DUMP_DIR` writes one frames-per-second value per period
   to a file, used for frame rates under llvmpipe.
+
+### Phase 1 (2026-11-29)
+
+No new upstreams; all read at the pins above (devkit packages
+`20261117.1`; reference clones from `make reference`). What the probe and
+the log library rely on:
+
+- **kaiHEN `3695f36` `libkaihen/JIT.md`**: `-lkaihen` names the provider
+  object `kaihen-jit.o` (in the devkit, `libkaihen.a` is the linker script
+  `INPUT(kaihen-jit.o)`); `jitCreate` allocates locked backing, a stable RX
+  address and a separate RW staging buffer that is not an alias of RX;
+  `jitTransitionToWritable` only changes publication state;
+  `jitTransitionToExecutable` sends the whole staging buffer to RO (65014)
+  and invalidates the calling thread's RX range; `kaihenJitPublishRanges`
+  coalesces ranges and publishes them in one request (65015); staging costs
+  about the region's size again in memory; RO records at most 512 live
+  mappings per `ldr:ro` session; a thread entering new code must
+  synchronise with the publisher and invalidate its own range; do not
+  modify a block another thread executes; stop readers before `jitClose`.
+- **kaiHEN `libkaihen/include/kaihen.h`, `kaihen/protocol.h`**:
+  `kaihenGetRoSession` (the `ldr:ro` override from hbloader, not owned),
+  `kaihenOpenHomebrewSession`, `henGetStatus` (`HenStatus`: process id,
+  `protocol_version`, `initialization_result`), `henGetPluginCount`,
+  `henGetPluginName`; `HEN_PROTOCOL_VERSION` 7; `KaihenJitRange`.
+  `libkaihen/source/jit.c`: the four `__nx_jit_*` hooks and
+  `kaihenJitPublishRanges` (fails with `LibnxError_JitUnavailable` when the
+  region has no separate staging). `hen/README.md`: the homebrew
+  interface's commands and that `set:sys` is reachable through HEN.
+- **libounce `7270a6a`**: `nx/source/kernel/jit.c` (the Switch 2 path picks
+  the environment's mapping when the `__nx_jit_map_code`/`unmap_code` hooks
+  are linked, and the alias path when the alias hooks are too; staging is
+  `rw_addr != src_addr`); `include/switch/kernel/jit.h` notes;
+  `include/switch/arm/counter.h` (`armGetSystemTick` reads `cntpct_el0`;
+  the Switch 2 tick is 31.25 MHz, `armTicksToNs` = ×32);
+  `include/switch2/memory/heap.h` (`heapGetTotalSize`, `heapGetFreeSize`:
+  mimalloc's view of the loader's heap); `nx/source/runtime/init.c`
+  (`__libnx_initheap` is weak and runs before the allocator takes the heap);
+  `nx/source/runtime/hosversion.c` (hbloader passes 20.0.0 until startup
+  learns the version); `include/switch/kernel/svc.h` (`InfoType` values up
+  to 38, `svcMapPhysicalMemory`, `svcSetMemoryPermission`);
+  `include/switch2/services/nmouse.h` (`hidInitializeNmouse(NULL, 0, w, h,
+  HidNmousePointerType_Default)`, `hidGetAllNmouseHandles`,
+  `hidGetNmouseStates`; the `SetNmouseButtonConfig*` calls are not used);
+  `include/switch/services/applet.h` (operation mode, focus handling modes,
+  hook types, `appletGetDefaultDisplayResolution`);
+  `switch2_rules`/`switch2_cpu.mk` (`-D__SWITCH2__`, `-mcpu=cortex-a78c+crypto`).
+- **OunceVK 20261117.1 package** (as installed in the devkit image):
+  `libEGL.a` is `INPUT(-louncevk-gl -lstdc++ -lm)`, `libvulkan.a` is
+  `INPUT(-louncevk -lstdc++ -lm)`; `libouncevk-gl.a` defines the EGL, GL
+  (including `glBegin`, `glVertex2f`), GLES and Vulkan entry points, so the
+  probe links `-lEGL` alone. `pkgconfig/glapi.pc`, `libdrm_nouveau.pc`:
+  empty compatibility libraries.
+- **ounce-examples `3856a47`**: `jit/source/main.c` (Jit API sequence);
+  `graphics/opengl/README.md` (the console and the GPU cannot be used at
+  once) and `simple_triangle/source/main.cpp` (EGL set-up on
+  `nwindowGetDefault()`, `EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR`);
+  `audio/playtone/source/main.c` (audout sequence, 48 kHz stereo s16,
+  0x1000-aligned buffers); `templates/application/Makefile` (the probe's
+  Makefile).
+- **Chromium NX `8652bc7` (v0.2.0) `gx/host_nx.c`**: under `__SWITCH2__`,
+  the guest data lives in the alias region via `svcMapPhysicalMemory`, the
+  loader's heap is cut to `HOST_HEAP` in `__libnx_initheap` so the rest is
+  unclaimed (C5); a program that did that cannot return to hbmenu and ends
+  with `leave()` (ISelfController command 0, then `svcExitProcess`) (C9);
+  `report_kernel_use()` counts the kernel's memory blocks with
+  `svcQueryMemory` over the ASLR region and gx refuses memory past 8,500
+  blocks (C6); `cores_init()` takes every core of `InfoType_CoreMask` on
+  Switch 2; Zink's shader compiler needs large thread stacks (2–4 MB) and
+  an overflow is a silent fault; the log is flushed per line and `fsync`ed.
