@@ -107,6 +107,16 @@ class Faults:
     corrupt_downloads: set[str] = field(default_factory=set)  # remote names
 
 
+class Server(ThreadingHTTPServer):
+    """socketserver listens with a backlog of 5. Linux drops connections past
+    it and the client tries again; macOS, where the fake API runs for the
+    console, resets them: the guest's eight downloads at once got "connection
+    reset by peer" (Phase 4 console run). The TLS handshake runs in accept(),
+    one at a time, so a burst waits in this queue."""
+    request_queue_size = 128
+    daemon_threads = True
+
+
 class FakeTTR:
     """Run with ``with FakeTTR(tmpdir) as fake: ...``; ``fake.port`` is the
     local port, ``fake.requests`` every request seen, ``fake.errors`` any
@@ -142,7 +152,7 @@ class FakeTTR:
 
     def start(self) -> "FakeTTR":
         handler = type("Handler", (_Handler,), {"fake": self})
-        httpd = ThreadingHTTPServer(self.bind, handler)
+        httpd = Server(self.bind, handler)
         ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         ctx.load_cert_chain(self.certs.cert_pem, self.certs.key_pem)
         httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)

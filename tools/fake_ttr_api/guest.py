@@ -38,11 +38,10 @@ import ssl
 import tempfile
 import threading
 import time
-from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from .certs import issue_cert
-from .server import CDN_HOST, HOSTS, LOGIN_HOST, MANIFEST_PATH, MIRROR_HOSTS, FakeTTR, _Handler
+from .server import CDN_HOST, HOSTS, LOGIN_HOST, MANIFEST_PATH, MIRROR_HOSTS, FakeTTR, Server, _Handler
 
 GUEST_DATA = "/mnt/data"
 GUEST_CACHE = "/mnt/cache"
@@ -76,7 +75,7 @@ def main() -> int:
         cert, key = issue_cert(fake.certs, list(HOSTS), now + datetime.timedelta(hours=2),
                                now + datetime.timedelta(hours=20), "future")
         handler = type("FutureHandler", (_Handler,), {"fake": fake})
-        future = ThreadingHTTPServer((args.bind, args.port + 1 if args.port else 0), handler)
+        future = Server((args.bind, args.port + 1 if args.port else 0), handler)
         ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         ctx.load_cert_chain(cert, key)
         future.socket = ctx.wrap_socket(future.socket, server_side=True)
