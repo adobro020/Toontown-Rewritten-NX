@@ -229,13 +229,23 @@ static void check_counter_reads(const void *addr, size_t len)
 
 static char *reserved;
 static size_t reserved_len;
+static uint64_t data_start(void);
+
+// nx2-like: the console's widest layout (Phase 4: a launch put the stack and
+// alias regions 392 GB apart). The images at the bottom of the arena, the
+// data in its top NX2_ALIAS_REGION, and between them a hole of nearly 380 GB
+// that gx must never touch, as the console host reports its hole.
+#define NX2_ALIAS_REGION (128UL << 30)
 
 int host_reserved_hole(int index, void **addr, size_t *len)
 {
-	(void)index;
-	(void)addr;
-	(void)len;
-	return 0;
+	uint64_t from = (uint64_t)reserved + NX2_IMAGE_WINDOW;
+
+	if (!nx2like || index > 0 || !reserved)
+		return 0;
+	*addr = (void *)from;
+	*len = data_start() - from;
+	return 1;
 }
 
 void *host_reserve(size_t *len)
@@ -247,12 +257,16 @@ void *host_reserve(size_t *len)
 	if (reserved && budget_init((uint64_t)reserved, reserved_len, (uint64_t)reserved,
 				    (uint64_t)reserved + (nx2like ? NX2_IMAGE_WINDOW : reserved_len)))
 		return NULL;
+	if (reserved && nx2like)
+		log_printf("gx: layout: programs and libraries at 0 GB, data at %lu-%lu GB, window %lu GB "
+			   "(the console's widest)\n", (unsigned long)((data_start() - (uint64_t)reserved) >> 30),
+			   (unsigned long)(reserved_len >> 30), (unsigned long)(reserved_len >> 30));
 	return reserved;
 }
 
 // Plain: data and images anywhere (upstream). nx2-like: the images in a
-// window of the console's size at the start, data after a gap, as the stack
-// and alias regions are apart on the console.
+// window of the console's size at the start, data in the top 128 GB, with
+// the widest gap the console can give between them (host_reserved_hole()).
 void host_arena_window(int kind, uint64_t *start, uint64_t *end)
 {
 	*start = (uint64_t)reserved;
@@ -262,7 +276,12 @@ void host_arena_window(int kind, uint64_t *start, uint64_t *end)
 	if (kind == GX_ARENA_IMAGES)
 		*end = (uint64_t)reserved + NX2_IMAGE_WINDOW;
 	else
-		*start = (uint64_t)reserved + NX2_IMAGE_WINDOW + (1UL << 30);
+		*start = data_start();
+}
+
+static uint64_t data_start(void)
+{
+	return (uint64_t)reserved + reserved_len - NX2_ALIAS_REGION;
 }
 
 static int writable_and_executable(int prot)

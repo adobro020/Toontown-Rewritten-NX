@@ -47,10 +47,11 @@ printf '#define LKL_HOST_CONFIG_AARCH64 y\n#define LKL_HOST_CONFIG_VIRTIO_NET y\
 
 CPU=$(sed -n 's/^SWITCH2_CPU[[:space:]]*:=[[:space:]]*//p' "$LIBNX/switch2_cpu.mk")
 ARCH="$CPU -mtp=soft -fPIE"
-# The arena spans the stack region and the alias region (Phase 1: the alias
-# region ends at 256 GB), so 256 GB of addresses; gmem's page table is one
-# byte per page of it (64 MB of the host heap).
-CFLAGS="-g -O2 -ffunction-sections $ARCH -D__SWITCH__ -D__SWITCH2__ -DGX_ARENA_SIZE=(256UL<<30) \
+# The arena spans the stack region and the alias region, wherever this
+# launch put them: 512 GB, the whole 39-bit address space (Phase 4: with
+# 256 GB a launch put them 392 GB apart and nothing could run). gmem's page
+# table is one byte per page of it: 128 MB of the NRO's bss.
+CFLAGS="-g -O2 -ffunction-sections $ARCH -D__SWITCH__ -D__SWITCH2__ -DGX_ARENA_SIZE=(512UL<<30) \
 	-I$LIBNX/include -I$PORTLIBS/include -I$OUT/include -I$SRC/gx/nx -I$SRC/gx \
 	-I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform -iquote $OUT/lkl"
 WARN_UP="-Wall"

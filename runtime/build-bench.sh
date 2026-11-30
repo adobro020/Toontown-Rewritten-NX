@@ -29,7 +29,8 @@ mkdir -p "$OUT"/root/{proc,sys,dev,tmp,run,root,mnt}
 WARN_UP="-Wall -Wextra -Wno-unused-parameter"
 WARN_OURS="-Wall -Wextra -Werror -Wno-unused-parameter"
 INC="-I$LKL/include -I$SRC/gx -I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform"
-CFLAGS="-O2 -g -std=gnu11 -DGX_ARENA_SIZE=(256UL<<30) $INC"
+# The console's arena size (build-nx.sh): 512 GB of addresses.
+CFLAGS="-O2 -g -std=gnu11 -DGX_ARENA_SIZE=(512UL<<30) $INC"
 
 echo "== gx-bench"
 objs=()

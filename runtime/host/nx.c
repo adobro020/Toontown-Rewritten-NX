@@ -689,6 +689,12 @@ void *host_reserve(size_t *len)
 	spans[image_lo < alias_lo ? 1 : 0] = (struct span){ alias_lo, alias_hi };
 	window_start = spans[0].start;
 	window_end = spans[1].end;
+	// Where this launch put them (they move with every launch): the first
+	// thing to read when the arena does not fit.
+	host_log("gx: layout: programs and libraries at %lu GB, data at %lu-%lu GB, window %lu GB "
+		 "(arena %lu GB)\n", (unsigned long)(image_lo >> 30), (unsigned long)(alias_lo >> 30),
+		 (unsigned long)(alias_hi >> 30), (unsigned long)((window_end - window_start) >> 30),
+		 (unsigned long)(*len >> 30));
 	if (window_end - window_start > *len) {
 		host_log("gx: the stack and alias regions are %lu GB apart, more than the arena's %lu GB\n",
 			 (unsigned long)((window_end - window_start) >> 30), (unsigned long)(*len >> 30));
