@@ -54,6 +54,8 @@ jobs:
       - name: Secret scan (gitleaks, full history)
         run: gitleaks git --redact --no-banner --config .gitleaks.toml .
 
+      - name: Launcher contract (drift check; the launcher's files equal the pin)
+        run: python3 tools/check_sttrl_contract.py --pin
       - name: Lint
         run: make lint
       - name: Unit tests
@@ -123,7 +125,7 @@ jobs:
           key: rootfs-${{ hashFiles('rootfs/pins.env', 'rootfs/*.lock') }}
       - name: Root file system (reproducible; compare its SHA-256 with a local build)
         run: make rootfs && cat build/rootfs/size.txt
-      - name: Bench (plain)
+      - name: Bench (plain; the launcher adapter's scenarios)
         run: make bench
       - name: Bench (nx2-like, with C1-C4 and C6 violations)
         run: make test-nx2like
@@ -137,7 +139,7 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ttr-nx2-phase4
+          name: ttr-nx2-phase5
           path: |
             build/nx/ttr-nx2.nro
             build/nx/rootfs.ext4

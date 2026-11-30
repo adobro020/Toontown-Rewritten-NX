@@ -9,9 +9,11 @@
 #                      python-build-standalone build (rootfs/pins.env), with the
 #                      launcher's packages as wheels (rootfs/requirements.lock)
 #   /opt/ttr-nx2       our guest code (guest/adapter), the guest tests
-#                      (tests/guest/python) and the launcher's source, unmodified
-#   /etc/console.txt   the test list the console build runs; /etc/bench.txt the
-#                      bench's
+#                      (tests/guest/python), the stub engine (tests/stub-engine)
+#                      and the launcher's source, unmodified
+#   /etc/console.txt   the test list the console build runs (Phase 5's,
+#                      tests/adapter/lists); /etc/bench.txt and
+#                      /etc/bench-drive.txt the bench's
 #
 # Run by `make rootfs`, as root in docker/bench-arm64 (mmdebstrap and chroot);
 # the results are given back to the user by the Makefile. Reproducible: the
@@ -137,8 +139,15 @@ rm -f "$STAGE"/opt/python/bin/pip*
 # ---------- our code ----------
 step "/opt/ttr-nx2: adapter, guest tests, the launcher (unmodified)"
 mkdir -p "$STAGE/opt/ttr-nx2/adapter" "$STAGE/opt/ttr-nx2/tests" "$STAGE/opt/ttr-nx2/launcher"
-cp "$ROOT"/guest/adapter/*.py "$STAGE/opt/ttr-nx2/adapter/"
+# The adapter as the build carries it: NX2_BUILD=release leaves the test
+# redirection out (tools/stage_adapter.py; Phase 5). Test images are debug.
+python3 "$ROOT/tools/stage_adapter.py" --build "${NX2_BUILD:-debug}" "$STAGE/opt/ttr-nx2/adapter"
 cp "$ROOT"/tests/guest/python/*.py "$STAGE/opt/ttr-nx2/tests/"
+# The stub engine the adapter's handoff starts in tests (Phase 5): links the
+# bridge for the runtime's counters. No -g, no build id: the same bytes.
+gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I"$ROOT/guest/shims" -Wl,--build-id=none \
+	"$ROOT/tests/stub-engine/stub_engine.c" -L"$STAGE/usr/lib" -lnx2host \
+	-o "$STAGE/opt/ttr-nx2/tests/stub-engine"
 # Every file of the pinned launcher except its text menu's start, as it is
 # (rule 3: the tree is the submodule's, byte for byte).
 for f in launcher.py patcher.py encrypt.py helper.py main.py LICENSE requirements.txt; do
@@ -152,7 +161,6 @@ cp "$ROOT/third_party/launcher.pin" "$STAGE/opt/ttr-nx2/launcher/COMMIT"
 # (nx2_runtime: no processes, C7) is set up at start by sitecustomize.
 echo /opt/ttr-nx2/adapter >"$STAGE$SITE/ttr-nx2.pth"
 cp "$ROOT/guest/adapter/sitecustomize.py" "$STAGE$SITE/sitecustomize.py"
-rm -f "$STAGE/opt/ttr-nx2/adapter/sitecustomize.py"
 
 # ---------- /etc and mount points ----------
 step "/etc, mount points, test lists"
@@ -173,7 +181,11 @@ printf 'nameserver 10.0.2.3\noptions single-request\n' >"$STAGE/etc/resolv.conf"
 printf 'root:x:0:0:root:/mnt/data/home:/bin/false\n' >"$STAGE/etc/passwd"
 printf 'root:x:0:\n' >"$STAGE/etc/group"
 echo ttr-nx2 >"$STAGE/etc/hostname"
-cp "$ROOT/tests/guest/python/lists/console.txt" "$ROOT/tests/guest/python/lists/bench.txt" "$STAGE/etc/"
+# The console runs Phase 5's list (the adapter's scripted flow); the bench
+# runs Phase 4's Python tests (bench.txt) and the rehearsal of the console's
+# list with the same driver (bench-drive.txt).
+cp "$ROOT/tests/adapter/lists/console.txt" "$ROOT/tests/adapter/lists/bench-drive.txt" \
+	"$ROOT/tests/guest/python/lists/bench.txt" "$STAGE/etc/"
 # No machine id: nothing in the guest reads one.
 rm -f "$STAGE/etc/machine-id"
 

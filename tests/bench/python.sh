@@ -119,6 +119,13 @@ run list 0 "tests done: $n passed, 0 failed, of $n" -L /etc/bench.txt "$IMG"
 } >"$LOGS/summary.txt"
 cat "$LOGS/summary.txt"
 
+# Issue #23: the guest's tests print nothing secret; a [REDACTED] in their
+# logs is a line the host's filter mistook for one.
+if grep -q '\[REDACTED\]' "$LOGS"/*.log; then
+	failed=$((failed + 1))
+	note "FAIL  [REDACTED] in a guest test's log: $(grep -l '\[REDACTED\]' "$LOGS"/*.log | xargs -n1 basename | paste -sd' ')"
+fi
+
 echo "== python $MODE: summary"
 printf '%s\n' "${results[@]}"
 echo "python $MODE: $passed passed, $failed failed"

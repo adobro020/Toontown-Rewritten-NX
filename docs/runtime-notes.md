@@ -251,3 +251,32 @@ left as gaps for the phases that need them (filed 2026-11-29):
   page table costs 128 MB of bss. nx2-like gives the widest layout (data in
   the arena's top 128 GB, a hole of about 380 GB). `gmem_reset()` walks the
   page table of the whole window, holes included: about 60 ms on the bench.
+
+## 9. Added in Phase 5 (the launcher adapter)
+
+- **`gx-bench -P`**: the bench's stdin is relayed to the guest's fd 3 and
+  every line the guest writes to fd 4 goes to the bench's stdout, so
+  `tools/drive.py` drives the adapter in the guest root from the container.
+- **A test list's program may have a protocol script and its own
+  variables** (`runlist.c`: `<name> [@<script>] [NAME=VALUE...] <path>
+  ...`). The host's scripted driver (`protodrive.c`, both hosts) answers the
+  adapter by the script and logs each step; the console's test build has no
+  other driver. A list entry's variable replaces the default one of the same
+  name: glibc's `getenv` takes the first of two, Python's `os.environ` the
+  last, so a duplicate would mean two different values in one program.
+- **The end of a program is judged after its last line on fd 4**
+  (`hostpipes_drain`): the stub engine writes its report and exits at once,
+  and the program's result was judged before the pipe's reader had passed
+  the line on (the bench's first run of the console's list failed on it).
+- **fd 4 lines are up to 16 KB** (the reader's line buffer was 1 KB).
+- **`cache/tmp` is emptied before the first program** (`cachetmp.c`, issue
+  #21), through the kernel's calls, so the bench (hostfs over a host folder)
+  and the console (hostfs_nx) run the same code. The bench's rehearsal
+  leaves a file and a folder there and checks they are gone.
+- **`sys.secret`** (bridge `sys` version 2): the guest registers a value
+  with the host log's filter; the table holds 64 values (was 32).
+- **The filter and protocol lines**: a prompt label ending in
+  `password:` followed by the JSON's closing quote read as a key and its
+  value, and the rest of the line was hidden (issue #23's kind). Labels drop
+  the terminal's colon; the bench fails on any `[REDACTED]` in a host log
+  of the adapter or of the guest's Python tests.

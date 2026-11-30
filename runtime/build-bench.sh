@@ -45,6 +45,7 @@ for f in tramp.S gmem.c gelf.c gsys.c nat.c; do
 	cc_one "$WARN_UP" "$SRC/gx/$f"
 done
 for f in runtime/ext/gexec.c runtime/ext/budget.c runtime/ext/hostpipes.c runtime/ext/runlist.c runtime/ext/guestenv.c \
+	runtime/ext/protodrive.c runtime/ext/cachetmp.c \
 	host/bridge/registry.c host/platform/log.c runtime/host/bench.c; do
 	cc_one "$WARN_OURS" "$ROOT/$f"
 done

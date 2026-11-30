@@ -15,5 +15,11 @@ void runlist_line(const char *line);
 // The program exited with code: records it, and starts the next one in place
 // (does not return then). Returns when the list is done.
 void runlist_exited(int code);
+// The environment of the program running now (the first one's, for gx_exec).
+char **runlist_envp(void);
+// The host's protocol driver for programs with a script (protodrive.c):
+// start(name, script path) as each such program begins, finish() as it ends
+// (nonzero: the script did not reach its end, the program fails).
+void runlist_set_driver(void (*start)(const char *name, const char *script), int (*finish)(void));
 // Programs that did not pass (after the list is done).
 int runlist_failures(void);

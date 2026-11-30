@@ -18,6 +18,7 @@ char *guestenv_default[GUESTENV_COUNT + 1] = {
 	"PYTHONDONTWRITEBYTECODE=1",
 	"NX2_DATA=/mnt/data",
 	"NX2_CACHE=/mnt/cache",
+	"NX2_GAME=/mnt/game",
 	NULL,
 };
 

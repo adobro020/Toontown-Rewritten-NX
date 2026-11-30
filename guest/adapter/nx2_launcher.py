@@ -273,7 +273,9 @@ class Adapter:
                 ok = getattr(self, name)(cmd)
                 outcome = "ok" if ok else "cancelled" if self.shims.cancelled else "failed"
         except Cancelled as e:
-            log(f"{name}: cancelled at {e.args[0] if e.args else '?'}")
+            # No "<command>: <word>": "change_password: x" reads as a key and
+            # its value to the host log's filter (issue #23's kind).
+            log(f"cancelled at {e.args[0] if e.args else '?'} in {name}")
             outcome = "cancelled"
         except HostGone:
             raise

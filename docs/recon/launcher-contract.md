@@ -3,7 +3,10 @@
 What the pinned launcher does at its edges: every terminal I/O call site, the
 settings it keeps, the files it writes, the network calls it makes and the
 exact game launch. This is the specification the Phase 5 adapter implements
-from outside the (unmodified) source. Line numbers are at
+from outside the (unmodified) source (Phase 5: `guest/adapter/`, the names it
+relies on as data in `nx2_contract.py`, checked by
+`tools/check_sttrl_contract.py`; the protocol in `docs/protocol.md`). Line
+numbers are at
 `third_party/Simple-TTR-Launcher` commit
 `af80b26bbf06cbd9d25c53b225003bd310c00252` (tag 4.0). Behaviour marked
 **tested** is exercised by `tests/launcher/` (`make test`) against

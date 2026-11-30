@@ -105,6 +105,14 @@ def import_upstream(launcher_dir: str) -> Upstream:
     return Upstream(helper, launcher, encrypt, patcher, pwinput)
 
 
+def label(text: str) -> str:
+    """A prompt's text as a label: upstream's words without the trailing
+    colon a terminal needs. (With it, "password:" followed by a quote reads
+    as a key and its value to the host log's filter, which hid the rest of
+    the line: issue #23's kind.)"""
+    return text.strip().rstrip(":").rstrip()
+
+
 def log(text: str) -> None:
     print(f"nx2-adapter: {text}", file=sys.stderr, flush=True)
 
@@ -153,10 +161,10 @@ class Shims:
         kind = spec.kind if spec else ("secret" if via == "pwinput" else "text")
         purpose = spec.purpose if spec else "unknown"
         msg: dict[str, Any] = {"type": "prompt", "kind": kind, "purpose": purpose,
-                               "label": text.strip(), "max_length": 256,
+                               "label": label(text), "max_length": 256,
                                "context": self._take_context()}
         if spec is None:
-            log(f"prompt not in the contract ({module} {via}): {text!r}")
+            log(f"prompt not in the contract, from {module} by {via}, text {label(text)!r}")
         while True:
             answer = self.ch.ask(msg, secret=(kind == "secret"))
             if answer.cancel:
@@ -187,7 +195,7 @@ class Shims:
             else "choice"
         msg: dict[str, Any] = {"type": "prompt", "kind": kind,
                                "purpose": spec.purpose if spec else "choice",
-                               "label": text.strip(), "min": lower_bound, "max": upper_bound,
+                               "label": label(text), "min": lower_bound, "max": upper_bound,
                                "context": self._take_context()}
         if spec and spec.purpose == "account" and self.launcher_obj is not None:
             accounts = self.launcher_obj.settings_data.get("accounts", {})

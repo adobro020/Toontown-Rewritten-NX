@@ -123,6 +123,19 @@ What was relied on:
   numbers. `master` (5 commits ahead, 2026-09-10..13) rewrites formatting in
   every module, changes the patch progress display and drops the `mirrors`
   parameter of the download helpers; not adopted (see STATUS open question 4).
+  *Phase 5:* what the launcher adapter substitutes or calls, and every prompt
+  text it maps, is now data in `guest/adapter/nx2_contract.py` (16 functions
+  with their signatures, 10 module-level imports, 9 calls, 14 prompts, 7
+  texts). `python3 tools/check_sttrl_contract.py --pin` checks them against
+  the source with `ast` and the files against the pin, blob by blob; CI runs
+  it, and it is the first thing to run when bumping the submodule. The pinned
+  tree hash is `third_party/launcher.tree` (`7bd127e…`), checked by the guard
+  rails. Found reading it for Phase 5: `Launcher.toggle_account_storage()`
+  saves storage *on* before it asks for the master password (a cancel there
+  would leave storage on unencrypted: the adapter turns it back off); the
+  patcher stages downloads in a `TemporaryDirectory` inside the install
+  directory, not `TMPDIR`; an `OSError` other than `FileNotFoundError` from a
+  download (a full card) escapes `check_update` and `prepare_login`.
 - **api-doc `login.md` at `e18126c`**: the four responses, the
   partial-request fields `appToken`/`authToken`, the queued-request field
   `queueToken`, all values strings, the manifest path appended to

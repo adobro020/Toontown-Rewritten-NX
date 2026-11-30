@@ -24,7 +24,9 @@
 
 static int host_end[3] = { -1, -1, -1 };   // write ends for fds 0 and 3; read end of fd 4
 static void (*on_line)(const char *line);
-static volatile int reader_done;
+static volatile int reader_done, reader_busy;
+// FIONREAD of asm-generic (LKL's): bytes waiting in a pipe.
+#define NX2_FIONREAD 0x541B
 
 static int pipe_onto(int guest_fd, int guest_reads, int *host_fd)
 {
@@ -55,14 +57,20 @@ static int pipe_onto(int guest_fd, int guest_reads, int *host_fd)
 	return 0;
 }
 
+// The launcher protocol's lines are up to 16 KB (docs/protocol.md); a longer
+// one is passed on in pieces.
+#define LINE_MAX_BYTES 16384
+
 static void reader(void *arg)
 {
-	char buf[1024], line[1024];
+	static char line[LINE_MAX_BYTES];
+	char buf[1024];
 	size_t len = 0;
 	long n;
 
 	(void)arg;
 	while ((n = lkl_sys_read(host_end[2], buf, sizeof(buf))) > 0) {
+		__atomic_store_n(&reader_busy, 1, __ATOMIC_RELEASE);
 		for (long i = 0; i < n; i++) {
 			if (buf[i] == '\n' || len == sizeof(line) - 1) {
 				line[len] = 0;
@@ -74,6 +82,7 @@ static void reader(void *arg)
 			}
 			line[len++] = buf[i];
 		}
+		__atomic_store_n(&reader_busy, 0, __ATOMIC_RELEASE);
 	}
 	if (len) {
 		line[len] = 0;
@@ -108,6 +117,33 @@ void hostpipes_finish(void)
 	until = host_now_ns() + 1000000000ULL;
 	while (!__atomic_load_n(&reader_done, __ATOMIC_ACQUIRE) && host_now_ns() < until)
 		host_yield();
+}
+
+// A program ended: what it wrote to fd 4 before it ended is passed on before
+// its result is judged (the stub engine's last line, Phase 5). Idle three
+// times in a row, 2 ms apart, covers the moment between the reader's read()
+// returning and it marking itself busy.
+void hostpipes_drain(uint64_t ns)
+{
+	uint64_t until = host_now_ns() + ns, next = 0;
+	int idle = 0;
+
+	if (host_end[2] < 0)
+		return;
+	while (idle < 3 && host_now_ns() < until) {
+		int waiting = 0;
+		long params[6] = { host_end[2], NX2_FIONREAD, (long)&waiting };
+
+		if (lkl_syscall(__lkl__NR_ioctl, params) < 0)
+			return;
+		if (waiting || __atomic_load_n(&reader_busy, __ATOMIC_ACQUIRE)) {
+			idle = 0;
+		} else if (host_now_ns() >= next) {
+			idle++;
+			next = host_now_ns() + 2000000ULL;
+		}
+		host_yield();
+	}
 }
 
 int hostpipes_owns(int fd)
