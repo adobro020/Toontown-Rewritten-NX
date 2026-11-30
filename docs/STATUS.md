@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-29 (Phase 3: done, console run passed handheld).
+Last updated: 2026-11-30 (Phase 4: bench done, console run pending).
 
 ## Feasibility gates
 
@@ -9,7 +9,7 @@ Last updated: 2026-11-29 (Phase 3: done, console run passed handheld).
 | G1 | TTREngine loadable at an arbitrary high address (PIE, no low-4 GB dependence)? | Phase 2 | **passed** (2026-11-24) | `readelf -h`: `Type: DYN (Position-Independent Executable file)`; `readelf -l`: first `LOAD` at `0x0000000000000000`, `FLAGS_1: PIE`, relocations only `RELATIVE`/`GLOB_DAT`/`64`/`JUMP_SLOT`, no `TEXTREL`; no `MAP_32BIT` in the start-up syscall trace; stock Box64 maps it at `0x100000000` and it runs. `docs/recon/engine-91bff107.md` §2 |
 | G2 | Unmodified TTREngine runs under stock Box64 on ARM64 Linux? | Phase 2 | **passed** (2026-11-24): offline to the title screen; logged in by the human to the toon selection screen with dynarec and interpreter | offline (network off, placeholder cookie): window, GLX context, OpenAL, fonts, title screen at ~68 fps (llvmpipe) with the dynarec. Toon selection needs the human's login: `docs/recon/human-run.md`. `docs/recon/engine-91bff107.md` §3–4 |
 | G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | **passed with limits** (2026-11-29, handheld) | guest memory 8,512 MiB once the heap is given back; JIT regions up to 256 MB, range publish 0.024–0.55 ms, but only ~270 small scattered regions live; GL 4.6 Compatibility Profile with fixed-function when asked for explicitly; DNS + TCP 443 work; software keyboard in text and password modes. Kernel blocks refused at ~10,460 (2 MB system resource). Budgets below. `docs/hardware/probe-summary.md`, `docs/hardware/probe-20261129-handheld.json`. Docked and the destructive probes not run (owner's decision) |
-| G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | open | — |
+| G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | **open: passes on the bench (plain and nx2-like); console run pending** | `make bench`: `python plain: 10 passed, 0 failed`; `make test-nx2like`: `python nx2like: 10 passed, 0 failed` (commit `82365f6`): the launcher's imports, TLS with certificate checks, Fernet and Argon2id, keyring, eight downloads, the 100 MB patch work; 19 code mappings of 512. Console: `docs/hardware/phase-04-checklist.md` |
 | G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | open | — |
 | G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | open | — |
 | G7 | Game playable at Phase 11 frame-rate targets? | Phase 11 | open | — |
@@ -23,7 +23,7 @@ Last updated: 2026-11-29 (Phase 3: done, console run passed handheld).
 | 1 | Hardware probes (G3) | **done** (2026-11-29, handheld; docked and destructive skipped by the owner) | see below; `docs/hardware/probe-summary.md` |
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
 | 3 | gx runtime | **done** (2026-11-29; handheld run passed, docked skipped by the owner) | see below; `docs/runtime-notes.md`; `docs/hardware/phase-03-20261129-handheld.md` |
-| 4 | Python guest (G4) | not started | |
+| 4 | Python guest (G4) | **bench done (2026-11-30); console run pending** | see below; `docs/perf/python.md`; ADR 0011 |
 | 5 | Launcher adapter | not started | |
 | 6 | Native login UI | not started | |
 | 7 | Box64 interpreter (G5) | not started | |
@@ -168,6 +168,50 @@ Deviations from the phase prompt, with reasons:
 - No docked run: the owner's decision of 2026-11-29 (question 18).
 - `rootfs.ext4` for Phase 3 is the test root (busybox-free), built by
   `runtime/build-bench.sh`, not `make rootfs` (Phase 4).
+
+### Phase 4 acceptance
+
+Branch `phase-04/python-guest` (local commits from `82365f6` back to
+`origin/main` `ceb5922`; not pushed). The guest's root: ADR 0011,
+`rootfs/README.md`. Numbers: `docs/perf/python.md`.
+
+| Criterion | State | Evidence |
+|---|---|---|
+| Two consecutive `make rootfs` runs give the same SHA-256; size reported, under 300 MB | **done** | at `82365f6`: `make rootfs`, then the rebuilds inside `make bench` and `make test-nx2like`: `sha256: 6ec4f24faea614ad78078333c90232b110f79be9877f5c1a1c498d92fbb33ee0` all three times; `image: 157286400 bytes (150 MiB), files 100 MiB`. Across machines: compare with the hash CI prints (step "Root file system") |
+| Every wheel in the image is in the lock with a hash; nothing installed from source without a note | **done** | `rootfs/requirements.lock` (18 wheels, SHA-256 each), installed with `--require-hashes --only-binary=:all: --no-deps`; `rootfs/check_installed.py` in the image: `18 installed, 18 locked, 0 differences`. The one source build: pwinput (no wheel on PyPI), built from its hash-pinned sdist with a hash-pinned setuptools to the same bytes every time (`rootfs/wheels.sh`, ADR 0011 §3, `THIRD_PARTY.md`). Debian: `rootfs/debian-packages.lock` (9 packages, `.deb` SHA-256) |
+| `make bench` and `make test-nx2like` run all guest Python tests: all PASS | **done** | at `82365f6`: `plain: 15 passed, 0 failed`, `python plain: 10 passed, 0 failed`; `nx2like: 20 passed, 0 failed`, `python nx2like: 10 passed, 0 failed` (nine tests each in their own process, then the console's list of nine in one process: `tests done: 9 passed, 0 failed, of 9`). `py-live` reports SKIP unless `TTR_LIVE=1`; run once with it (nx2-like, the commit before the DNS fix): HTTP 200 |
+| The HTTPS test validates the certificate (wrong clock, untrusted CA fail as they should) | **done** | `t_ssl.py`: the fake's CA trusted: handshake and requests GET work; the system's store and certifi's (requests' default): `certificate verify failed: unable to get local issuer`; a certificate from the same CA not valid for two more hours (what a client with a wrong clock sees): `not yet valid`; a wrong name: `hostname mismatch`; the guest's clock within 120 s of the server's `Date` |
+| Argon2id within the kernel library's and guest's budgets, peak recorded | **done** | launcher's parameters (t=3, m=64 MiB, p=4), known answer matches: 0.107 s nx2-like; guest memory +67 MB during it (of ~6,976); kernel MemFree 237 MB before and after |
+| Keyring backend tests pass; the file holds none of the test passwords, plain or base64 | **done** | `make test`: `72 passed` (8 in `tests/unit/test_nx2_keyring.py`); on gx `t_keyring.py` PASS (both modes). Both assert no password (and no user name) in the file, plain or in standard or URL-safe base64, padded or not |
+| Shared objects for the launcher's imports: count reported, below budget with ≥ 50% headroom | **done** | 14 libraries (15 with our bridge); code mappings 18, at most 19 of 512 (96% left); `docs/perf/python.md` |
+| Hardware: all guest tests PASS on the console; start to "imports done" under 8 s; G4 marked | **pending human** | `docs/hardware/phase-04-checklist.md`; needs the owner's OK to upload (about 210 MB) |
+
+Found and fixed on the way (bench tests first; `docs/runtime-notes.md` §8):
+
+- hostfs: a folder made by `mkdir` was "not found" until the next start
+  (`runtime/lkl/hostfs-names.patch`; `mounts` test).
+- hostfs_nx: folders could not be opened on the console, the likely cause
+  of issue #16 (patch 0012; console run pending: the bench cannot run
+  `hostfs_nx.c`).
+- `gmem_reset()` read shared files from memory it had freed: the program
+  after one that used tqdm never started (bench), or would have ended
+  silently at the game's `execve` (console) (patch 0011; `semexit` test).
+- DNS of both address families waited 5 s (NAT drops the second answer):
+  `options single-request` in the image.
+
+Built and checked here (2026-11-30): `make lint`, `make test` (72 passed,
+launcher submodule clean), `make guardrails` (ok, no leaks), `make
+series-check` (12 patches), `make nro` (`build/nx/ttr-nx2.nro` with the new
+root). Not run anywhere: the console host with this root.
+
+Deviations from the phase prompt, with reasons:
+
+- `/etc/resolv.conf` is not rewritten from the console's DNS settings: it
+  names the NAT's resolver, which forwards to them (ADR 0011 §7).
+- The image has no shell, no coreutils and no package manager (nothing in
+  the guest runs them; C7 forbids the processes anyway).
+- The live TTR test is opt-in (`TTR_LIVE=1`): CI runs `make bench` on every
+  push, and rule 5 allows one request per test run, chosen by a person.
 
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
@@ -361,3 +405,22 @@ firmware change.
     by the launcher's patcher in Phase 5), #16; (3) 20 KB stays committed
     after each `gmem_reset()` on the console (constant, not a leak across
     execs), #17.
+22. **Phase 4 console run (new; needs your OK).** `docs/hardware/phase-04-checklist.md`:
+    `make fake-api-console` (the fake API on this Mac's Wi-Fi address,
+    ports 28780-28781; macOS may ask to allow incoming connections), then
+    `make deploy-python` (about 210 MB to `sdmc:/switch/ttr-nx2/`), then the
+    run handheld and `make logs`. Your choice: `TTR_LIVE=1` for the run's
+    one GET of `/api/population` from TTR's servers, or not (that test then
+    says SKIP).
+23. **Follow-ups found in Phase 4 (not filed yet; file as issues?).**
+    (a) gx's NAT keeps one DNS question per guest socket and drops a second
+    answer (worked around with `single-request`; the fix, matching answers
+    by id, is upstream's to take: `upstream`). (b) The bench cannot run
+    `hostfs_nx.c`: a model of Horizon's file calls would let console-only
+    hostfs bugs like #16 show on the bench first. (c) `TMPDIR` on the card:
+    temporary files left by a crash stay in `cache/tmp`; the host could
+    empty it at start (Phase 5). (d) python-build-standalone's bundled
+    libraries' licence texts are not in the image yet (before Phase 12).
+    (e) A libffi closure (C calling back into Python) under C2 is untested;
+    nothing of ours uses one. Issue #16 itself: fixed by patch 0012 if the
+    console run lists folders.

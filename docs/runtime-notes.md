@@ -207,3 +207,41 @@ left as gaps for the phases that need them (filed 2026-11-29):
   for ld.so); it is data there (pool memory, not a code mapping), logged.
   Box64's loader will show whether it matters (Phase 7).
 - **G-5** (adobro020/ttr-nx2#14) `#!` scripts in `execve` return `ENOEXEC`; nothing needs them yet.
+
+## 8. Found in Phase 4 (CPython on gx)
+
+- **hostfs: a folder made by `mkdir` was "not found"** until the next start.
+  The kernel's `hostfs_mkdir()` and `hostfs_symlink()` leave the new name
+  negative, and with Chromium NX's names kept (no
+  `simple_dentry_operations`) a negative name stays. The guest's HOME, a
+  download folder, the patcher's install folders: all affected, on the bench
+  and the console. `runtime/lkl/hostfs-names.patch` gives the folder its
+  inode (as `hostfs_create()` does) and drops the link's name. Bench test:
+  `mounts` (a folder made, a file in it, listed, removed; a link).
+- **hostfs_nx: no folder could be listed on the console** (issue #16). The
+  kernel opens a folder with `open_file()` too, and `hfs_open()` answered with
+  `fsFsOpenFile`, which Horizon refuses for folders, so `opendir()` failed. The
+  bench's host half (`hostfs_user.c`) uses `open(2)` and never showed it.
+  Patch 0012: a folder gets a descriptor that is no slot (close and fsync do
+  nothing). **Not yet run on the console**; the bench cannot run
+  `hostfs_nx.c` (it needs Horizon's fs calls).
+- **`gmem_reset()` read shared files from memory it had given back.** A
+  POSIX semaphore left mapped at exit (tqdm's `multiprocessing.RLock`: every
+  tqdm user, the launcher's patcher included) made the next program of a
+  list, or the program after an `execve`, fault inside gmem's lock (the bench
+  hung for ever; the console would end silently, C1). Patch 0011 takes every
+  view down and writes back and closes every shared file before the pages
+  go. Bench tests: `semexit` in the C list; the Python list in one process.
+- **DNS lookups of both families took 5 s.** glibc asks A and AAAA at once on
+  one socket; `nat.c` keeps one question per flow and drops the second answer
+  as the other resolver's. `options single-request` in the image's
+  `resolv.conf` (60 ms now). A fix in `nat.c` (match answers by the DNS id)
+  would be upstream's to take.
+- **Breadcrumbs** around each step of starting the next program
+  (`STAGE next stop-threads|close-fds|reset`), so a hang or fault there
+  names its step (C1).
+- Nothing in CPython, its standard library or the launcher's packages asked
+  for memory writable and executable: nx2-like mode, which aborts on it,
+  passes the whole suite. `import ctypes` makes a callback object at import;
+  libffi made it without RWX memory. Calling into Python from C through a
+  closure is not tested.
