@@ -411,18 +411,13 @@ firmware change.
     handheld, live TTR request off (it was made once on the bench). The
     fixture (`cache/nx2-fixture.bz2`, 50 MB) and `data/nx2-test/` may be
     deleted from the card; nothing needs them later.
-23. **Follow-ups found in Phase 4 (not filed yet; file as issues?).**
-    (a) gx's NAT keeps one DNS question per guest socket and drops a second
-    answer (worked around with `single-request`; the fix, matching answers
-    by id, is upstream's to take: `upstream`). (b) The bench cannot run
-    `hostfs_nx.c`: a model of Horizon's file calls would let console-only
-    hostfs bugs like #16 show on the bench first. (c) `TMPDIR` on the card:
-    temporary files left by a crash stay in `cache/tmp`; the host could
-    empty it at start (Phase 5). (d) python-build-standalone's bundled
-    libraries' licence texts are not in the image yet (before Phase 12).
-    (e) A libffi closure (C calling back into Python) under C2 is untested;
-    nothing of ours uses one. (f) The log filter redacted a test's result
-    line (`changed token: [REDACTED]`): reword the check. (g) The patch work
-    runs at 7 MiB/s of bz2 on the console (40 on the bench): Phase 5 shows
-    progress. Issue #16 itself: fixed by patch 0012 (the console lists
-    folders); close it with the PR.
+23. **Follow-ups found in Phase 4 (decided, 2026-11-30: filed).** (a) gx's
+    NAT drops a second DNS answer on one socket (worked around with
+    `single-request`; the fix is upstream's), adobro020/ttr-nx2#19; (b) a model
+    of Horizon's fs calls so `hostfs_nx.c` runs on the bench, #20; (c) empty
+    `cache/tmp` at start (Phase 5), #21; (d) licence texts of the libraries
+    linked into CPython, before a release, #22; (e) the log filter redacts a
+    guest test's result line, #23. Not filed: a libffi closure under C2 is
+    untested (nothing of ours uses one); resets cost about 57 ms on the
+    console since the 512 GB arena (they walk the hole too). Issue #16:
+    fixed by patch 0012 (the console lists folders); closed by PR #18.
