@@ -114,7 +114,8 @@ class FakeTTR:
 
     def __init__(self, workdir: Path, scenario: str = "success",
                  fixture: GameFixture | None = None,
-                 faults: Faults | None = None) -> None:
+                 faults: Faults | None = None,
+                 bind: tuple[str, int] = ("127.0.0.1", 0)) -> None:
         if scenario not in SCENARIOS:
             raise ValueError(f"unknown scenario {scenario!r}")
         self.scenario = scenario
@@ -129,6 +130,7 @@ class FakeTTR:
         self._step = 0
         self._counts: dict[str, int] = {}
         self._lock = threading.Lock()
+        self.bind = bind
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -140,7 +142,7 @@ class FakeTTR:
 
     def start(self) -> "FakeTTR":
         handler = type("Handler", (_Handler,), {"fake": self})
-        httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        httpd = ThreadingHTTPServer(self.bind, handler)
         ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         ctx.load_cert_chain(self.certs.cert_pem, self.certs.key_pem)
         httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)

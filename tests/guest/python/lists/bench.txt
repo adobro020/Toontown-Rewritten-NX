@@ -1,0 +1,11 @@
+# The bench's run of the console's Python list in one process (runlist.c):
+# the same tests in the same order as console.txt.
+py-imports   /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_imports.py
+py-noproc    /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_noproc.py
+py-files     /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_files.py
+py-crypto    /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_crypto.py
+py-keyring   /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_keyring.py
+py-ssl       /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_ssl.py
+py-downloads /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_downloads.py
+py-patch     /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_patch.py
+py-live      /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_live.py

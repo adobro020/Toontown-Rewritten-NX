@@ -1,0 +1,14 @@
+# Phase 4 console test list (docs/hardware/phase-04-checklist.md): run by
+# ttr-nx2.nro from /etc/console.txt of rootfs.ext4 (make rootfs), in this
+# order, in one process: each test starts in place of the last (runlist.c).
+# py-imports first: its start-up time is the cold one. py-live makes the
+# run's one request to TTR's real servers, only if the run allows it.
+py-imports   /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_imports.py
+py-noproc    /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_noproc.py
+py-files     /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_files.py
+py-crypto    /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_crypto.py
+py-keyring   /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_keyring.py
+py-ssl       /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_ssl.py
+py-downloads /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_downloads.py
+py-patch     /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_patch.py
+py-live      /opt/python/bin/python3.12 /opt/ttr-nx2/tests/t_live.py
