@@ -150,7 +150,8 @@ venv: $(VENV)/.stamp
 # Unit tests and the launcher contract suite (tests/launcher, Phase 2), then
 # proof that the run left the launcher submodule untouched (rule 3).
 test: venv
-	$(VENV)/bin/python -m pytest -p no:cacheprovider tests/unit tests/launcher
+	$(VENV)/bin/python tools/check_sttrl_contract.py --pin
+	$(VENV)/bin/python -m pytest -p no:cacheprovider tests/unit tests/launcher tests/adapter
 	@git -C third_party/Simple-TTR-Launcher status --porcelain | \
 	  { ! grep . ; } || { echo "test: launcher submodule is not clean" >&2; exit 1; }
 	@echo "test: third_party/Simple-TTR-Launcher clean after the run"
@@ -165,7 +166,8 @@ lint:
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
 	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py \
-	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py
+	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py \
+	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 

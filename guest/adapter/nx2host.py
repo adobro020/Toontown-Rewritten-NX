@@ -17,7 +17,7 @@ import ctypes
 from dataclasses import dataclass
 
 LIBRARY = "libnx2host.so"
-SYS, SYS_LOG, SYS_INFO = 0, 1, 2
+SYS, SYS_LOG, SYS_INFO, SYS_SECRET = 0, 1, 2, 3
 LOG_INFO, LOG_WARN, LOG_ERROR = 0, 1, 2
 
 
@@ -58,6 +58,8 @@ def _load() -> ctypes.CDLL | None:
         lib.nx2host_info.restype = ctypes.c_int
         lib.nx2host_log.argtypes = [ctypes.c_int, ctypes.c_char_p]
         lib.nx2host_log.restype = ctypes.c_int
+        lib.nx2host_secret.argtypes = [ctypes.c_char_p]
+        lib.nx2host_secret.restype = ctypes.c_int
         if lib.nx2host_version() >= 1:
             _lib = lib
     return _lib
@@ -82,3 +84,14 @@ def log(text: str, level: int = LOG_INFO) -> bool:
     """One line to the host log, through its redaction filter."""
     lib = _load()
     return lib is not None and lib.nx2host_log(level, text.encode("utf-8", "replace")) >= 0
+
+
+def secret(value: str) -> bool:
+    """The host's log filter learns ``value`` (sys.secret): it never shows
+    it. False if there is no host, or it refused (its table is full, or the
+    value is over 512 bytes)."""
+    lib = _load()
+    raw = value.encode("utf-8")
+    if lib is None or not raw or len(raw) > 512 or b"\n" in raw or b"\0" in raw:
+        return False
+    return lib.nx2host_secret(raw) == 0

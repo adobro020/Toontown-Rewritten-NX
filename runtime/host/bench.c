@@ -920,6 +920,7 @@ int main(int argc, char **argv)
 		gx_refuse_wx = 1;
 	}
 	bridge_init(bridge_log, bridge_info);
+	bridge_set_secret(log_add_secret);
 
 	if (stat(argv[arg], &root)) {
 		log_printf("gx: cannot read %s\n", argv[arg]);

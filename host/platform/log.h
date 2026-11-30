@@ -34,7 +34,7 @@ extern "C" {
 // Longest value that log_add_secret() accepts, and longest key name the
 // filter knows. Both bound how much of a piece is held back.
 #define LOG_SECRET_MAX 512
-#define LOG_SECRETS 32
+#define LOG_SECRETS 64
 // What replaces a secret.
 #define LOG_REDACTED "[REDACTED]"
 

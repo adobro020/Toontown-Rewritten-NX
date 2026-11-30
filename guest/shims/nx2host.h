@@ -62,11 +62,17 @@ struct nx2host_info {
 	uint32_t host;             // 1: PC bench, 2: Switch 2
 };
 
+// sys.secret (sys version 2): a value the host log must never show (a
+// password, token or the play cookie). Answers 0, -ENOSPC when the host's
+// table is full, -EINVAL for an empty or too long value (over 1022 bytes).
+#define NX2HOST_SYS_SECRET 3
+
 // The host's ABI (NX2HOST_ABI), or -1 if there is no host (not under gx).
 int nx2host_version(void);
 int nx2host_ping(enum nx2host_ns ns, uint32_t value, struct nx2host_ping *out);
 int nx2host_log(int level, const char *text);
 int nx2host_info(struct nx2host_info *out);
+int nx2host_secret(const char *value);
 // The raw call, for namespaces this header does not wrap yet.
 long nx2host_call(uint32_t ns, uint32_t fn, const void *in, size_t in_len, void *out, size_t out_len);
 

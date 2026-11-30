@@ -1497,6 +1497,7 @@ int main(int argc, char **argv)
 	log_printf("ttr-nx2 (unofficial) Phase 3 runtime test build %s: %d cores (mask %#lx), host heap %lu MB, "
 		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
 	bridge_init(bridge_log, bridge_info);
+	bridge_set_secret(log_add_secret);
 	printf("TTR NX2 (unofficial) - runtime tests\n%s\n\nRunning; the log is %s\n\n", TTR_COMMIT, LOG_PATH);
 	consoleUpdate(NULL);
 	if (R_SUCCEEDED(threadCreate(&watchdog_thread, watchdog, NULL, NULL, 0x10000, GUEST_PRIO, -2))) {

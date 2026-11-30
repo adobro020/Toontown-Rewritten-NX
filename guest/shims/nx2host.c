@@ -81,6 +81,15 @@ int nx2host_log(int level, const char *text)
 	return (int)nx2host_call(NX2HOST_SYS, NX2HOST_SYS_LOG, line, len + 2, NULL, 0);
 }
 
+int nx2host_secret(const char *value)
+{
+	size_t len = strnlen(value, 1023);
+
+	if (!len || len >= 1023)
+		return -22;
+	return (int)nx2host_call(NX2HOST_SYS, NX2HOST_SYS_SECRET, value, len + 1, NULL, 0);
+}
+
 int nx2host_info(struct nx2host_info *out)
 {
 	memset(out, 0, sizeof(*out));
