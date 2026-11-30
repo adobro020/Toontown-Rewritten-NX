@@ -245,3 +245,9 @@ left as gaps for the phases that need them (filed 2026-11-29):
   passes the whole suite. `import ctypes` makes a callback object at import;
   libffi made it without RWX memory. Calling into Python from C through a
   closure is not tested.
+- **The arena is 512 GB** (was 256): the stack and alias regions move with
+  every launch, and one launch put them 392 GB apart (Phase 4 console run,
+  "no guest address space"). 512 GB is the whole 39-bit address space; the
+  page table costs 128 MB of bss. nx2-like gives the widest layout (data in
+  the arena's top 128 GB, a hole of about 380 GB). `gmem_reset()` walks the
+  page table of the whole window, holes included: about 60 ms on the bench.

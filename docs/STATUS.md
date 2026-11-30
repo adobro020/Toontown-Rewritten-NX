@@ -197,6 +197,9 @@ Found and fixed on the way (bench tests first; `docs/runtime-notes.md` §8):
   silently at the game's `execve` (console) (patch 0011; `semexit` test).
 - DNS of both address families waited 5 s (NAT drops the second answer):
   `options single-request` in the image.
+- On the console: the fake API reset connections past a backlog of 5
+  (macOS), and a launch put the stack and alias regions 392 GB apart,
+  past gx's 256 GB arena (now 512 GB, nx2-like takes that widest layout).
 
 Built and checked here (2026-11-30): `make lint`, `make test` (72 passed,
 launcher submodule clean), `make guardrails` (ok, no leaks), `make
@@ -404,7 +407,10 @@ firmware change.
     by the launcher's patcher in Phase 5), #16; (3) 20 KB stays committed
     after each `gmem_reset()` on the console (constant, not a leak across
     execs), #17.
-22. **Phase 4 console run (2026-11-29: 8 of 9; re-run needs your OK).** The
+22. **Phase 4 console run (2026-11-29: 8 of 9; second attempt stopped at
+    start, "no guest address space": this launch put the memory regions
+    392 GB apart, past gx's 256 GB arena; fixed with a 512 GB arena in
+    `da00f68`, new NRO to upload, 9 MB).** The
     first run passed everything but `py-downloads`, whose failure was the
     Mac's fake API resetting connections (fixed). A re-run: `make
     fake-api-console` again (new certificates each start), then upload only

@@ -76,3 +76,9 @@ table, and prints the same peaks.
   limit for gx's contiguous mappings, not the kernel. The cap is 512, and it
   is shared with the dynarec's JIT regions (Phase 10), which go through the
   same RO session (`docs/hardware/phase-03-20261129-handheld.md`).
+
+**Update (Phase 4, 2026-11-29).** gx's arena is 512 GB on both hosts (the
+stack and alias regions were 392 GB apart in one launch). Its page table is
+128 MB of the NRO's bss, 64 MB more than before, taken from the process's
+memory before the heap is given back: the guest's data shrinks by about
+that much. nx2-like's data window is now the arena's top 128 GB.

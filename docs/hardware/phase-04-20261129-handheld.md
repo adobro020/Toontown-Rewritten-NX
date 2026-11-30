@@ -79,3 +79,27 @@ work on the SD card.
    show progress, and the patcher's thread pool helps only with downloads.
 4. Known from Phase 3: `fresh memory is not cleared: cleared here` once
    (upstream's check), the kernel's start messages.
+
+## Second attempt: no guest address space
+
+After the fake API's fix the owner started the same build again (only the
+fake API's config and CA uploaded, 1,757 bytes). It stopped before the first
+program (`runs/20261129-phase04-handheld/runtime-attempt2.log`, 13 lines):
+
+```
+gx: the stack and alias regions are 392 GB apart, more than the arena's 256 GB
+gx: no guest address space: the tests cannot run
+```
+
+The stack region (programs and libraries) and the alias region (data) move
+with every launch; the three earlier runs got layouts that fit gx's 256 GB
+arena (the first Phase 4 run: data at about 99 GB, programs at about
+268 GB). With about 127 GB of alias region, the gap alone was about 265 GB,
+so no choice inside 256 GB could have fitted. Fixed in `da00f68`: a 512 GB
+arena on both hosts (the whole 39-bit address space; gmem's page table is
+128 MB of the NRO's bss instead of 64), the console logs every launch's
+layout, and nx2-like now takes the widest layout the console can give
+(programs at 0 GB, data at 384–512 GB, a hole between): `make
+test-nx2like` 20 + 10 passed with it. Resets cost about 60 ms on the bench
+now (14 before: the page table of the whole window is walked). New NRO
+`298393c6…dce3`; the root is unchanged.
