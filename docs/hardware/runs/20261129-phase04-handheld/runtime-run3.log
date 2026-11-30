@@ -1,0 +1,380 @@
+[    0.009] ttr-nx2 (unofficial) Phase 3 runtime test build da00f68669b5: 6 cores (mask 0x3f), host heap 2048 MB, kernel 256M
+[    0.017] STAGE kernel begin
+[    0.021] gx: network device 0, resolver from the console's settings
+[    0.037] [    0.006340] lkl_pci lkl_pci: probe with driver lkl_pci failed with error -1
+[    0.058] [    0.027469] Warning: unable to open an initial console.
+[    0.060] STAGE kernel end rc=0
+[    0.063] STAGE root begin
+[    0.068] STAGE root end rc=0
+[    0.073] gx: /switch/ttr-nx2/data on /mnt/data: mounted
+[    0.074] gx: /switch/ttr-nx2/game on /mnt/game: mounted
+[    0.076] gx: /switch/ttr-nx2/cache on /mnt/cache: mounted
+[    0.079] gx: layout: programs and libraries at 173 GB, data at 265-393 GB, window 220 GB (arena 512 GB)
+[    0.080] gx: data at 0x426a000000, 127 GB of addresses, 6895 MB of memory; programs and libraries at 0x2b4fc00000, 776 MB of addresses, 512 MB of memory; heap 2049 MB
+[    0.082] gx: budgets before the first program: kernel blocks 146 (at most 146 of 8000), code mappings 0 (at most 0), image pool 512 MB free of 512, process memory 6895 MB free
+[    0.084] TEST py-imports begin: /opt/python/bin/python3.12
+[    0.085] STAGE py-imports begin
+[    0.088] gx: 9 programs in /etc/console.txt
+[    0.128] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 17 ms
+[    0.129] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[    0.135] gx: 9 MB of code patched in 6 ms
+[    0.156] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[    0.160] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[    0.163] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[    0.165] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[    0.170] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[    0.172] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[    0.175] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[    0.181] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[    0.259] gx: fresh memory is not cleared: cleared here
+[    0.722] [1] check: the launcher imports 23 modules: ok
+[    0.739] gx: code of /opt/python/lib/python3.12/site-packages/bsdiff4/core.cpython-312-aarch64-linux-gnu.so at 0x2b513e0000-0x2b513e2000 (file offset 0x10000)
+[    0.837] gx: mmap of 10 MB of file 6 at 0 (prot 1, flags 0x812): 22 ms
+[    0.852] gx: code of /opt/python/lib/python3.12/site-packages/cryptography/hazmat/bindings/_rust.abi3.so at 0x2b518e0000-0x2b51f12000 (file offset 0xe0000)
+[    0.875] gx: code of /opt/python/lib/python3.12/site-packages/_cffi_backend.cpython-312-aarch64-linux-gnu.so at 0x2b51420000-0x2b51494000 (file offset 0)
+[    1.763] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/cd.cpython-312-aarch64-linux-gnu.so at 0x2b52410000-0x2b52427000 (file offset 0x10000)
+[    1.768] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/md.cpython-312-aarch64-linux-gnu.so at 0x2b514b0000-0x2b514da000 (file offset 0x10000)
+[    1.989] [1] imports done: 23 modules and the launcher's 4 in 1.427 s after the interpreter's start-up
+[    1.991] [1] METRIC imports.in_interpreter 1.427 s
+[    1.993] [1] extension modules loaded: 5
+[    1.994] [1]   /opt/python/lib/python3.12/site-packages/_cffi_backend.cpython-312-aarch64-linux-gnu.so
+[    1.995] [1]   /opt/python/lib/python3.12/site-packages/bsdiff4/core.cpython-312-aarch64-linux-gnu.so
+[    1.996] [1]   /opt/python/lib/python3.12/site-packages/charset_normalizer/cd.cpython-312-aarch64-linux-gnu.so
+[    1.997] [1]   /opt/python/lib/python3.12/site-packages/charset_normalizer/md.cpython-312-aarch64-linux-gnu.so
+[    1.998] [1]   /opt/python/lib/python3.12/site-packages/cryptography/hazmat/bindings/_rust.abi3.so
+[    1.999] [1] METRIC imports.extension_modules 5.000 files
+[    2.019] gx: code of /usr/lib/libnx2host.so at 0x2b51550000-0x2b51571000 (file offset 0)
+[    2.022] [1] check: the host bridge answers: ok
+[    2.023] [1] host switch2: code mappings 18 (at most 19) of 512, kernel blocks 326 (at most 326), 74 MB committed, 1 threads
+[    2.024] [1] METRIC imports.code_mappings 18.000 mappings
+[    2.025] [1] METRIC imports.code_mappings_peak 19.000 mappings
+[    2.026] [1] METRIC imports.committed 74.125 MB
+[    2.027] [1] check: code mappings leave half of the 512: ok
+[    2.028] [1] check: the imports asked for no process: ok
+[    2.029] [1] METRIC py-imports.seconds 1.354 s
+[    2.030] [1] py-imports: 4 checks
+[    2.032] [1] PASS
+[    2.119] gx: budgets after the program: kernel blocks 330 (at most 330 of 8000), code mappings 18 (at most 19), image pool 474 MB free of 512, process memory 6865 MB free
+[    2.121] STAGE py-imports end rc=0
+[    2.123] TEST py-imports PASS (exit 0, 2038 ms)
+[    2.123] TEST py-noproc begin: /opt/python/bin/python3.12
+[    2.124] STAGE py-noproc begin
+[    2.126] STAGE next stop-threads begin
+[    2.128] STAGE next stop-threads end rc=0
+[    2.129] STAGE next close-fds begin
+[    2.131] STAGE next close-fds end rc=0
+[    2.132] STAGE next reset begin
+[    2.190] STAGE next reset end rc=0
+[    2.231] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 16 ms
+[    2.232] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[    2.238] gx: 9 MB of code patched in 6 ms
+[    2.248] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[    2.250] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[    2.252] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[    2.253] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[    2.257] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[    2.259] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[    2.261] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[    2.266] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[    2.682] [1] check: the runtime policy is installed at start (sitecustomize): ok
+[    2.684] [1] check: subprocess.run raises ProcessesUnsupported at once: ok
+[    2.685] [1] check: subprocess.Popen raises ProcessesUnsupported at once: ok
+[    2.686] [1] check: subprocess.check_output raises ProcessesUnsupported at once: ok
+[    2.687] [1] check: os.system raises ProcessesUnsupported at once: ok
+[    2.688] [1] check: os.popen raises ProcessesUnsupported at once: ok
+[    2.689] [1] check: os.fork raises ProcessesUnsupported at once: ok
+[    2.690] [1] check: os.posix_spawn raises ProcessesUnsupported at once: ok
+[    2.691] [1] check: webbrowser.open answers False at once: ok
+[    2.693] gx: clone(0x4111) asks for a process, which is not supported
+[    2.694] gx: clone(0x1200011) asks for a process, which is not supported
+[    2.695] [1] check: stock subprocess.run: OSError ENOSYS at once: ok
+[    2.696] gx: clone(0x4111) asks for a process, which is not supported
+[    2.697] [1] check: stock os.system: status 127 at once: ok
+[    2.698] [1] METRIC py-noproc.seconds 0.016 s
+[    2.699] [1] py-noproc: 11 checks
+[    2.700] [1] PASS
+[    2.719] gx: budgets after the program: kernel blocks 243 (at most 330 of 8000), code mappings 12 (at most 19), image pool 488 MB free of 512, process memory 6878 MB free
+[    2.720] STAGE py-noproc end rc=0
+[    2.722] TEST py-noproc PASS (exit 0, 598 ms)
+[    2.722] TEST py-files begin: /opt/python/bin/python3.12
+[    2.723] STAGE py-files begin
+[    2.726] STAGE next stop-threads begin
+[    2.727] STAGE next stop-threads end rc=0
+[    2.729] STAGE next close-fds begin
+[    2.730] STAGE next close-fds end rc=0
+[    2.732] STAGE next reset begin
+[    2.789] STAGE next reset end rc=0
+[    2.820] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 14 ms
+[    2.821] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[    2.827] gx: 9 MB of code patched in 6 ms
+[    2.835] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[    2.837] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[    2.839] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[    2.840] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[    2.842] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[    2.845] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[    2.846] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[    2.851] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[    3.304] [1] check: TMPDIR is on /mnt/cache: ok
+[    3.306] [1] check: HOME is on /mnt/data: ok
+[    3.307] [1] check: XDG_CONFIG_HOME is on /mnt/data: ok
+[    3.308] [1] check: XDG_DATA_HOME is on /mnt/data: ok
+[    3.309] [1] check: XDG_STATE_HOME is on /mnt/data: ok
+[    3.310] [1] check: XDG_CACHE_HOME is on /mnt/cache: ok
+[    3.320] [1] check: tempfile.gettempdir() is on cache/: ok
+[    3.322] [1] check: a temporary file is made on cache/: ok
+[    3.459] [1] check: 16 MiB written and read back: ok
+[    3.477] [1] check: JSON settings round trip on data/: ok
+[    3.487] [1] check: the replaced settings read back: ok
+[    3.488] [1] /mnt/data/nx2-test: 4 entries: ['ca.pem', 'config.json', 'launcher.json', 'settings.d']
+[    3.489] [1] check: list /mnt/data/nx2-test shows what was written: ok
+[    3.491] [1] check: scandir /mnt/data/nx2-test tells files from folders: ok
+[    3.497] [1] /mnt/cache: 5 entries: ['nx2-fixture.bz2', 'nx2-test-listing.d', 'nx2-test-listing.txt', 'tmp', 'xdg']
+[    3.498] [1] check: list /mnt/cache shows what was written: ok
+[    3.500] [1] check: scandir /mnt/cache tells files from folders: ok
+[    3.512] [1] cache/: 236373 MB free of 241659 MB
+[    3.513] [1] METRIC py-files.seconds 0.208 s
+[    3.514] [1] py-files: 15 checks
+[    3.515] [1] PASS
+[    3.534] gx: budgets after the program: kernel blocks 243 (at most 330 of 8000), code mappings 12 (at most 19), image pool 488 MB free of 512, process memory 6876 MB free
+[    3.535] STAGE py-files end rc=0
+[    3.537] TEST py-files PASS (exit 0, 814 ms)
+[    3.538] TEST py-crypto begin: /opt/python/bin/python3.12
+[    3.539] STAGE py-crypto begin
+[    3.541] STAGE next stop-threads begin
+[    3.542] STAGE next stop-threads end rc=0
+[    3.544] STAGE next close-fds begin
+[    3.546] STAGE next close-fds end rc=0
+[    3.547] STAGE next reset begin
+[    3.604] STAGE next reset end rc=0
+[    3.646] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 17 ms
+[    3.647] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[    3.653] gx: 9 MB of code patched in 5 ms
+[    3.662] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[    3.665] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[    3.666] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[    3.667] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[    3.669] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[    3.671] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[    3.673] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[    3.687] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[    4.252] gx: mmap of 10 MB of file 6 at 0 (prot 1, flags 0x812): 24 ms
+[    4.268] gx: code of /opt/python/lib/python3.12/site-packages/cryptography/hazmat/bindings/_rust.abi3.so at 0x2b518e0000-0x2b51f12000 (file offset 0xe0000)
+[    4.288] gx: code of /opt/python/lib/python3.12/site-packages/_cffi_backend.cpython-312-aarch64-linux-gnu.so at 0x2b513d0000-0x2b51444000 (file offset 0)
+[    4.303] [1] check: Fernet round trip: ok
+[    4.305] [1] check: Fernet refuses another key: ok
+[    4.306] [1] check: Fernet refuses a changed token: [REDACTED]
+[    4.307] gx: code of /usr/lib/libnx2host.so at 0x2b51450000-0x2b51471000 (file offset 0)
+[    4.429] [1] check: Argon2id matches the known answer: ok
+[    4.430] [1] METRIC argon2id.seconds 0.117 s
+[    4.432] [1] guest memory: 69 MB committed before, 144 MB at most during the derivation (+75 MB)
+[    4.433] [1] METRIC argon2id.guest_peak_extra 75.332 MB
+[    4.434] [1] check: guest memory peak within budget: ok
+[    4.435] [1] kernel memory free: 229 MB before, 229 MB after
+[    4.436] [1] METRIC argon2id.kernel_free_after 229.359 MB
+[    4.437] [1] check: the kernel library's memory is untouched by it: ok
+[    4.552] [1] check: the same key again: ok
+[    4.553] [1] METRIC argon2id.seconds_warm 0.113 s
+[    4.554] [1] METRIC py-crypto.seconds 0.340 s
+[    4.555] [1] py-crypto: 7 checks
+[    4.557] [1] PASS
+[    4.583] gx: budgets after the program: kernel blocks 334 (at most 334 of 8000), code mappings 15 (at most 19), image pool 467 MB free of 512, process memory 6874 MB free
+[    4.584] STAGE py-crypto end rc=0
+[    4.587] TEST py-crypto PASS (exit 0, 1048 ms)
+[    4.587] TEST py-keyring begin: /opt/python/bin/python3.12
+[    4.588] STAGE py-keyring begin
+[    4.590] STAGE next stop-threads begin
+[    4.592] STAGE next stop-threads end rc=0
+[    4.594] STAGE next close-fds begin
+[    4.595] STAGE next close-fds end rc=0
+[    4.597] STAGE next reset begin
+[    4.654] STAGE next reset end rc=0
+[    4.697] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 20 ms
+[    4.699] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[    4.705] gx: 9 MB of code patched in 6 ms
+[    4.717] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[    4.719] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[    4.721] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[    4.723] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[    4.724] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[    4.726] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[    4.728] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[    4.736] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[    5.866] gx: mmap of 10 MB of file 6 at 0 (prot 1, flags 0x812): 28 ms
+[    5.885] gx: code of /opt/python/lib/python3.12/site-packages/cryptography/hazmat/bindings/_rust.abi3.so at 0x2b518e0000-0x2b51f12000 (file offset 0xe0000)
+[    5.913] gx: code of /opt/python/lib/python3.12/site-packages/_cffi_backend.cpython-312-aarch64-linux-gnu.so at 0x2b513d0000-0x2b51444000 (file offset 0)
+[    6.082] [1] METRIC keyring.set_three 0.153 s
+[    6.084] [1] check: three passwords read back: ok
+[    6.194] [1] check: a new backend opens the file: ok
+[    6.197] [1] METRIC keyring.open 0.109 s
+[    6.198] [1] check: no password in the file, plain or base64: ok
+[    6.199] [1] check: no user name in the file: ok
+[    6.319] [1] check: a wrong secret is refused: ok
+[    6.330] [1] check: a deleted password is gone: ok
+[    6.336] [1] METRIC py-keyring.seconds 0.409 s
+[    6.336] [1] py-keyring: 6 checks
+[    6.337] [1] PASS
+[    6.395] gx: budgets after the program: kernel blocks 316 (at most 334 of 8000), code mappings 14 (at most 19), image pool 470 MB free of 512, process memory 6870 MB free
+[    6.396] STAGE py-keyring end rc=0
+[    6.398] TEST py-keyring PASS (exit 0, 1810 ms)
+[    6.399] TEST py-ssl begin: /opt/python/bin/python3.12
+[    6.400] STAGE py-ssl begin
+[    6.402] STAGE next stop-threads begin
+[    6.403] STAGE next stop-threads end rc=0
+[    6.405] STAGE next close-fds begin
+[    6.407] STAGE next close-fds end rc=0
+[    6.408] STAGE next reset begin
+[    6.466] STAGE next reset end rc=0
+[    6.517] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 20 ms
+[    6.518] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[    6.524] gx: 9 MB of code patched in 6 ms
+[    6.539] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[    6.541] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[    6.543] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[    6.545] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[    6.546] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[    6.549] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[    6.550] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[    6.559] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[    7.537] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/cd.cpython-312-aarch64-linux-gnu.so at 0x2b51410000-0x2b51427000 (file offset 0x10000)
+[    7.541] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/md.cpython-312-aarch64-linux-gnu.so at 0x2b51700000-0x2b5172a000 (file offset 0x10000)
+[    7.711] [1] OpenSSL: OpenSSL 3.5.9 29 Sep 2026; default paths: DefaultVerifyPaths(cafile='/etc/ssl/cert.pem', capath='/etc/ssl/certs', openssl_cafile_env='SSL_CERT_FILE', openssl_cafile='/etc/ssl/cert.pem', openssl_capath_env='SSL_CERT_DIR', openssl_capath='/etc/ssl/certs')
+[    7.713] [1] check: the system's CA bundle loads: ok
+[    7.816] [1] check: handshake and GET: ok
+[    7.818] [1] ? TLS_AES_256_GCM_SHA384
+[    7.819] [1] METRIC ssl.handshake_and_get 100.100 ms
+[    7.853] [1] check: stock system CA store refuses the fake's certificate: ok
+[    7.885] [1] check: a certificate not valid yet is refused (the wrong-clock case): ok
+[    7.917] [1] check: a name the certificate does not hold is refused: ok
+[    8.071] [1] check: requests got the mirror list: ok
+[    8.073] [1] METRIC ssl.requests_get 153.211 ms
+[    8.074] [1] clock: guest 1796001262, server 1796001308, difference -46.0 s
+[    8.075] [1] check: the guest's clock is the host's: ok
+[    8.128] [1] check: requests with certifi's store (its default) refuses the fake: ok
+[    8.129] [1] METRIC py-ssl.seconds 0.837 s
+[    8.131] [1] py-ssl: 8 checks
+[    8.132] [1] PASS
+[    8.200] gx: budgets after the program: kernel blocks 299 (at most 334 of 8000), code mappings 14 (at most 19), image pool 485 MB free of 512, process memory 6868 MB free
+[    8.202] STAGE py-ssl end rc=0
+[    8.204] TEST py-ssl PASS (exit 0, 1805 ms)
+[    8.205] TEST py-downloads begin: /opt/python/bin/python3.12
+[    8.206] STAGE py-downloads begin
+[    8.215] STAGE next stop-threads begin
+[    8.217] STAGE next stop-threads end rc=0
+[    8.218] STAGE next close-fds begin
+[    8.219] STAGE next close-fds end rc=0
+[    8.221] STAGE next reset begin
+[    8.278] STAGE next reset end rc=0
+[    8.323] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 17 ms
+[    8.324] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[    8.330] gx: 9 MB of code patched in 6 ms
+[    8.340] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[    8.342] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[    8.343] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[    8.345] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[    8.347] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[    8.349] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[    8.350] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[    8.359] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[    9.339] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/cd.cpython-312-aarch64-linux-gnu.so at 0x2b51410000-0x2b51427000 (file offset 0x10000)
+[    9.344] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/md.cpython-312-aarch64-linux-gnu.so at 0x2b51700000-0x2b5172a000 (file offset 0x10000)
+[    9.596] gx: no shared memory for a file of 4 KB: its mappings will all be at one address
+[    9.794] [1] check: 8 downloads came back: ok
+[    9.796] [1] check: TTREngine.29bf93db6d.bz2 (64 bytes) matches its SHA-1: ok
+[    9.798] [1] check: resources_a.bin.6c5168b862.bz2 (100134 bytes) matches its SHA-1: ok
+[    9.799] [1] check: resources_a.bin.e5b617f6-6c5168b8.patch.bz2 (1977 bytes) matches its SHA-1: ok
+[    9.800] [1] check: resources_b.bin.46aee4d4e3.bz2 (50760 bytes) matches its SHA-1: ok
+[    9.801] [1] check: resources_b.bin.e678ac18-46aee4d4.patch.bz2 (1968 bytes) matches its SHA-1: ok
+[    9.802] [1] check: windows_only.dll.00591a6029.bz2 (4586 bytes) matches its SHA-1: ok
+[    9.803] [1] check: TTREngine.29bf93db6d.bz2 (64 bytes) matches its SHA-1: ok
+[    9.804] [1] check: resources_a.bin.6c5168b862.bz2 (100134 bytes) matches its SHA-1: ok
+[    9.805] [1] METRIC downloads.seconds 0.251 s
+[    9.807] [1] METRIC downloads.bytes 259687.000 bytes
+[    9.808] [1] METRIC py-downloads.seconds 1.071 s
+[    9.809] [1] py-downloads: 9 checks
+[    9.810] [1] PASS
+[    9.888] gx: budgets after the program: kernel blocks 404 (at most 404 of 8000), code mappings 14 (at most 19), image pool 462 MB free of 512, process memory 6861 MB free
+[    9.889] STAGE py-downloads end rc=0
+[    9.892] TEST py-downloads PASS (exit 0, 1686 ms)
+[    9.892] TEST py-patch begin: /opt/python/bin/python3.12
+[    9.893] STAGE py-patch begin
+[    9.895] STAGE next stop-threads begin
+[    9.897] STAGE next stop-threads end rc=0
+[    9.898] STAGE next close-fds begin
+[    9.900] STAGE next close-fds end rc=1
+[    9.902] STAGE next reset begin
+[    9.960] STAGE next reset end rc=0
+[    9.997] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 17 ms
+[    9.997] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[   10.003] gx: 9 MB of code patched in 5 ms
+[   10.013] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[   10.015] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[   10.017] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[   10.018] gx: after 10 s
+[   10.019] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[   10.021] gx: budgets now: kernel blocks 196 (at most 404 of 8000), code mappings 6 (at most 19), image pool 491 MB free of 512, process memory 6887 MB free
+[   10.022] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[   10.024] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[   10.026] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[   10.032] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[   10.380] gx: code of /opt/python/lib/python3.12/site-packages/bsdiff4/core.cpython-312-aarch64-linux-gnu.so at 0x2b513e0000-0x2b513e2000 (file offset 0x10000)
+[   10.759] [1] check: the compressed fixture's SHA-1: ok
+[   10.761] [1] METRIC patch.sha1_compressed 151.095 MiB/s
+[   20.024] gx: after 20 s
+[   20.026] gx: budgets now: kernel blocks 267 (at most 404 of 8000), code mappings 13 (at most 19), image pool 488 MB free of 512, process memory 6750 MB free
+[   23.760] [1] METRIC patch.bz2_whole 7.694 MiB/s
+[   23.760] [1] METRIC patch.bz2_whole_seconds 12.997 s
+[   23.939] [1] check: the decompressed file's SHA-1: ok
+[   23.940] [1] check: the decompressed file's size: ok
+[   23.941] [1] METRIC patch.sha1 565.110 MiB/s
+[   30.028] gx: after 30 s
+[   30.030] gx: budgets now: kernel blocks 253 (at most 404 of 8000), code mappings 13 (at most 19), image pool 488 MB free of 512, process memory 6871 MB free
+[   37.635] [1] check: streamed SHA-1: ok
+[   37.636] [1] METRIC patch.bz2_streamed 7.303 MiB/s
+[   39.678] [1] METRIC patch.bsdiff_diff 1.948 s
+[   39.750] [1] METRIC patch.bsdiff_patch 0.072 s
+[   39.765] [1] check: the patched file is the new version: ok
+[   39.782] [1] METRIC py-patch.seconds 29.344 s
+[   39.783] [1] py-patch: 5 checks
+[   39.784] [1] PASS
+[   39.803] gx: budgets after the program: kernel blocks 255 (at most 404 of 8000), code mappings 13 (at most 19), image pool 488 MB free of 512, process memory 6850 MB free
+[   39.804] STAGE py-patch end rc=0
+[   39.806] TEST py-patch PASS (exit 0, 29914 ms)
+[   39.807] TEST py-live begin: /opt/python/bin/python3.12
+[   39.808] STAGE py-live begin
+[   39.810] STAGE next stop-threads begin
+[   39.812] STAGE next stop-threads end rc=0
+[   39.813] STAGE next close-fds begin
+[   39.815] STAGE next close-fds end rc=0
+[   39.816] STAGE next reset begin
+[   39.874] STAGE next reset end rc=0
+[   39.911] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 18 ms
+[   39.912] gx: code of /opt/python/bin/python3.12 at 0x2b503d0000-0x2b50cee000 (file offset 0x7c0000)
+[   39.919] gx: 9 MB of code patched in 6 ms
+[   39.928] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x2b51002000-0x2b51029000 (file offset 0)
+[   39.930] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x2b51060000-0x2b51081000 (file offset 0)
+[   39.932] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x2b51090000-0x2b510b1000 (file offset 0)
+[   39.933] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x2b510c0000-0x2b510e1000 (file offset 0)
+[   39.935] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x2b510f0000-0x2b51191000 (file offset 0)
+[   39.937] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x2b511a0000-0x2b511c1000 (file offset 0)
+[   39.939] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x2b511d0000-0x2b51201000 (file offset 0)
+[   39.946] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x2b51210000-0x2b513bf000 (file offset 0)
+[   40.032] gx: after 40 s
+[   40.034] gx: budgets now: kernel blocks 237 (at most 404 of 8000), code mappings 12 (at most 19), image pool 488 MB free of 512, process memory 6881 MB free
+[   40.932] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/cd.cpython-312-aarch64-linux-gnu.so at 0x2b51410000-0x2b51427000 (file offset 0x10000)
+[   40.936] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/md.cpython-312-aarch64-linux-gnu.so at 0x2b51700000-0x2b5172a000 (file offset 0x10000)
+[   41.086] [1] SKIP live TTR request not allowed for this run (--live / TTR_LIVE=1)
+[   41.087] [1] METRIC py-live.seconds 0.749 s
+[   41.088] [1] py-live: 0 checks
+[   41.089] [1] PASS
+[   41.151] gx: budgets after the program: kernel blocks 281 (at most 404 of 8000), code mappings 14 (at most 19), image pool 485 MB free of 512, process memory 6869 MB free
+[   41.152] STAGE py-live end rc=0
+[   41.160] TEST py-live PASS (exit 0, 1352 ms)
+[   41.161] tests done: 9 passed, 0 failed, of 9
+[   41.162] gx: mapped files: 279 MB read in 607 ms, 196 ms patching code (2 ms of it opening and closing 18 veneer pools)
+[   41.163] gx: reads of the virtual counter made reads of the physical one: 12
+[   41.164] gx: guest memory: 334 MB committed at most, 93 MB at exit, 95493 MB of addresses, 0 pieces of shared memory at most
+[   41.165] gx: memory let go: 0 MB of code given back, 0 MB of data given back, 482 MB kept (466 MB of it accessible)
+[   41.166] gx: exit 0
+[   41.167] STAGE finished begin
+[   43.963] gx: quit

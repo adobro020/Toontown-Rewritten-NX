@@ -1,5 +1,10 @@
 # Phase 4 hardware run — 2026-11-29, handheld
 
+**Result: `tests done: 9 passed, 0 failed, of 9` on the third attempt** (build
+`da00f68669b5`, the same root image): G4 passed. The first attempt (below)
+had 8 of 9, the failure in the test's server on the Mac; the second stopped
+at start (the arena, below). Each was fixed with a test first.
+
 The owner's console, handheld, firmware 23.0.1, kaiHEN 20261117.1, started
 fresh from hbmenu. Build `5e49e1df8046` (`ttr-nx2.nro` SHA-256 `2d1bf707…1136`,
 `rootfs.ext4` `6ec4f24f…3ee0`, the image `make bench` and `make test-nx2like`
@@ -103,3 +108,32 @@ layout, and nx2-like now takes the widest layout the console can give
 test-nx2like` 20 + 10 passed with it. Resets cost about 60 ms on the bench
 now (14 before: the page table of the whole window is walked). New NRO
 `298393c6…dce3`; the root is unchanged.
+
+## Third attempt: 9 of 9
+
+Build `da00f68669b5` (`ttr-nx2.nro` `298393c6…dce3`, 512 GB arena; only the
+NRO uploaded, 8,691,768 bytes), the same `rootfs.ext4` (`6ec4f24f…`), the
+fake API with the backlog fix (`858ec84`), live TTR request off. Log
+`runs/20261129-phase04-handheld/runtime-run3.log` (380 lines, SHA-256
+`ea6dedee…`), read in full: **`tests done: 9 passed, 0 failed, of 9`** in 41.2 s.
+The fake API served 26 requests (16 from a check from the Mac before the
+run, 2 from `py-ssl`, the 8 downloads).
+
+| | Third attempt | First attempt |
+|---|---|---|
+| layout | `programs and libraries at 173 GB, data at 265-393 GB, window 220 GB (arena 512 GB)` | window ~170 GB (not logged then) |
+| guest data at start | 6,895 MB (64 MB less: the bigger page table) | 6,959 MB |
+| start to "imports done" | **1.905 s** (1.427 s in the interpreter) | 1.90 s |
+| code mappings | 18, at most 19 of 512 | same |
+| py-downloads | **8 of 8**, 0.25 s, each SHA-1 matched | 7 of 8 (server reset one) |
+| Argon2id | 0.117 s (warm 0.113), +75 MB, kernel 229 → 229 MB | 0.113 s |
+| bz2 of 100 MiB | 7.7 MiB/s (13.0 s) | 7.1 MiB/s |
+| TLS handshake + GET / requests GET | 100 ms / 153 ms | 47 / 45 ms |
+| kernel blocks, at most | 404 of 8,000 | 403 |
+| each reset before the next program | 57–58 ms | about 31 ms |
+| clock, console vs Mac | −46 s | −45 s |
+| counter reads rewritten (C4) | 12 | 12 |
+
+This launch's window (220 GB) would have fitted the old 256 GB arena too:
+the console has not yet run gx across a window wider than 256 GB. nx2-like
+runs every test with the widest one (512 GB) since `da00f68`.

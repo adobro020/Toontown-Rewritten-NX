@@ -6,7 +6,8 @@ image `rootfs.ext4` SHA-256 `6ec4f24faea614ad78078333c90232b110f79be9877f5c1a1c4
 Source of every number: `tests/bench/python.sh` (`summary.txt` and the
 `METRIC` lines of `build/bench/logs/python-<mode>/`), run by `make bench`
 and `make test-nx2like`. Console: the handheld run of 2026-11-29
-(`docs/hardware/phase-04-20261129-handheld.md`, same image), 6 cores.
+(`docs/hardware/phase-04-20261129-handheld.md`, same image), 6 cores; the
+third attempt's numbers agree with the first's within a few percent.
 
 ## Start-up (work item 6)
 
@@ -86,7 +87,7 @@ for the same work.
 | eight downloads at once (`thread_map`, 260 KB in all) | 1.09 s |
 | DNS for a public name, both families, before / after `options single-request` | 5,010 ms / 60 ms |
 | console: handshake + GET by hand / requests GET | 47 ms / 45 ms |
-| console: eight downloads at once | 7 of 8 (one reset by the Mac's fake API; fixed, re-run pending) |
+| console: eight downloads at once | 8 of 8 in 0.25 s (third attempt; the first lost one to the Mac's fake API, fixed) |
 | the one live GET of `/api/population` (TTR; one run with `TTR_LIVE=1`, at the commit before the DNS fix) | HTTP 200, 166 ms |
 
 The eight downloads take about 1 s for 260 KB: most of it is eight TLS
