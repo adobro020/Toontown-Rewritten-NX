@@ -144,7 +144,10 @@ cp "$ROOT"/tests/guest/python/*.py "$STAGE/opt/ttr-nx2/tests/"
 for f in launcher.py patcher.py encrypt.py helper.py main.py LICENSE requirements.txt; do
 	cp "$ROOT/third_party/Simple-TTR-Launcher/$f" "$STAGE/opt/ttr-nx2/launcher/"
 done
-git -C "$ROOT/third_party/Simple-TTR-Launcher" rev-parse HEAD >"$STAGE/opt/ttr-nx2/launcher/COMMIT"
+# The pin, not git: this script runs as root over a checkout that is not
+# root's (CI), and git refuses such a repository ("dubious ownership"). The
+# guard rails check the pin against the submodule's commit.
+cp "$ROOT/third_party/launcher.pin" "$STAGE/opt/ttr-nx2/launcher/COMMIT"
 # Our adapter is on every guest interpreter's path, and its runtime policy
 # (nx2_runtime: no processes, C7) is set up at start by sitecustomize.
 echo /opt/ttr-nx2/adapter >"$STAGE$SITE/ttr-nx2.pth"
