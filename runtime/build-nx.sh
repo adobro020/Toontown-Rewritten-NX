@@ -1,13 +1,15 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Builds the Phase 3 console test build in docker/lkl-nx (the devkit plus a
-# kernel build's tools):
+# Builds the console test build in docker/lkl-nx (the devkit plus a kernel
+# build's tools):
 #   build/nx/ttr-nx2.nro    gx with the console host (runtime/host/nx.c)
-#   build/nx/rootfs.ext4    the bench's test root (runtime/build-bench.sh),
-#                           with /etc/console.txt: what the NRO runs
-# Needs build/lkl-nx (make lkl-nx) and build/bench/test-rootfs.ext4 (make
-# bench-build). Run by `make nro`. Same commit, same bytes: the commit is
+#   build/nx/rootfs.ext4    the guest's root (rootfs/build.sh, `make rootfs`;
+#                           Phase 3 used the bench's test root), with
+#                           /etc/console.txt: what the NRO runs (Phase 4: the
+#                           Python tests)
+# Needs build/lkl-nx (make lkl-nx) and build/rootfs/rootfs.ext4 (make
+# rootfs). Run by `make nro`. Same commit, same bytes: the commit is
 # compiled in, no date.
 #
 # Follows Chromium NX gx/build-nx.sh (SWITCH2=1) for the flags, the LKL host
@@ -27,7 +29,7 @@ CROSS=aarch64-none-elf-
 LIBNX=$DEVKITPRO/libounce
 PORTLIBS=$DEVKITPRO/portlibs/switch
 [ -e "$LKL/lkl-nro.o" ] || { echo "build-nx: no $LKL/lkl-nro.o (make lkl-nx)" >&2; exit 1; }
-[ -e "$ROOT/build/bench/test-rootfs.ext4" ] || { echo "build-nx: no test root (make bench-build)" >&2; exit 1; }
+[ -e "$ROOT/build/rootfs/rootfs.ext4" ] || { echo "build-nx: no guest root (make rootfs)" >&2; exit 1; }
 
 rm -rf "$OUT"
 mkdir -p "$OUT/obj" "$OUT/lkl"
@@ -71,7 +73,7 @@ cc_one "$WARN_UP" "$SRC/nro/source/nx_host.c"
 for f in iomem.c jmp_buf.c utils.c virtio.c virtio_net.c virtio_blk.c net.c fs.c; do
 	cc_one "-w" "$OUT/lkl/$f"
 done
-for f in runtime/ext/gexec.c runtime/ext/hostpipes.c runtime/ext/runlist.c \
+for f in runtime/ext/gexec.c runtime/ext/hostpipes.c runtime/ext/runlist.c runtime/ext/guestenv.c \
 	host/bridge/registry.c host/platform/log.c; do
 	cc_one "$WARN_OURS" "$ROOT/$f"
 done
@@ -79,9 +81,9 @@ cc_one "$WARN_OURS" "$ROOT/runtime/host/nx.c" "-DTTR_COMMIT=\"$COMMIT\""
 # shellcheck disable=SC2086
 ${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/ttr-nx2.map" -Wl,--wrap=lkl_syscall \
 	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS/lib" -lounce_core -lm -o "$OUT/ttr-nx2.elf"
-nacptool --create "TTR NX2 runtime tests (unofficial)" "TTR NX2 contributors" "0.3.0" "$OUT/ttr-nx2.nacp"
+nacptool --create "TTR NX2 Python tests (unofficial)" "TTR NX2 contributors" "0.4.0" "$OUT/ttr-nx2.nacp"
 # No icon: rule 8 (no artwork that is not the project's own).
 elf2nro "$OUT/ttr-nx2.elf" "$OUT/ttr-nx2.nro" --nacp="$OUT/ttr-nx2.nacp"
-cp "$ROOT/build/bench/test-rootfs.ext4" "$OUT/rootfs.ext4"
+cp "$ROOT/build/rootfs/rootfs.ext4" "$OUT/rootfs.ext4"
 ls -la "$OUT/ttr-nx2.nro" "$OUT/rootfs.ext4"
 sha256sum "$OUT/ttr-nx2.nro" "$OUT/rootfs.ext4" | sed "s|$OUT/||"

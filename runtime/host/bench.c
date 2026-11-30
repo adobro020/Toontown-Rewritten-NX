@@ -57,6 +57,7 @@
 #include "budget.h"
 #include "hostpipes.h"
 #include "runlist.h"
+#include "guestenv.h"
 #include "bridge.h"
 #include "log.h"
 
@@ -735,6 +736,11 @@ static struct {
 } mounts[MAX_MOUNTS];
 static int mount_count;
 
+static long make_dir(const char *path, int mode)
+{
+	return lkl_sys_mkdir(path, mode);
+}
+
 static int mount_host_dirs(void)
 {
 	// The kernel copies a whole page of mount options (copy_mount_options()),
@@ -829,11 +835,11 @@ static char *read_guest_text(const char *path)
 
 int main(int argc, char **argv)
 {
-	static char *guest_env[40] = {
-		"PATH=/bin:/usr/bin", "HOME=/root", "LD_LIBRARY_PATH=/lib:/usr/lib", "TMPDIR=/tmp",
-	};
+	// The guest's environment (runtime/ext/guestenv.c, the console's too),
+	// then -e and the host pipes' variables.
+	static char *guest_env[GUESTENV_COUNT + 32];
 	static struct lkl_disk root_disk;
-	int env_count = 4, arg = 1, net = 0, net_id = -1, disk_id = -1, cpu_count = 0, pipes = 0, ret;
+	int env_count = GUESTENV_COUNT, arg = 1, net = 0, net_id = -1, disk_id = -1, cpu_count = 0, pipes = 0, ret;
 	const char *log_path = NULL, *list_path = NULL, *pipe_text = NULL;
 	struct sigaction sa = { 0 };
 	struct stat root;
@@ -843,6 +849,7 @@ int main(int argc, char **argv)
 
 	start_ns = 0;
 	start_ns = clock_since_start();
+	memcpy(guest_env, guestenv_default, sizeof(char *) * GUESTENV_COUNT);
 	nx2like = getenv("GX_NX2LIKE") && *getenv("GX_NX2LIKE") == '1';
 	for (; arg < argc && argv[arg][0] == '-'; arg++) {
 		if (!strcmp(argv[arg], "-t"))
@@ -855,7 +862,7 @@ int main(int argc, char **argv)
 			pipes = 1;
 		else if (!strcmp(argv[arg], "-i") && arg + 1 < argc)
 			pipe_text = argv[++arg];
-		else if (!strcmp(argv[arg], "-e") && arg + 1 < argc && env_count < 37)
+		else if (!strcmp(argv[arg], "-e") && arg + 1 < argc && env_count < GUESTENV_COUNT + 28)
 			guest_env[env_count++] = argv[++arg];
 		else if (!strcmp(argv[arg], "-c") && arg + 1 < argc)
 			cpu_count = atoi(argv[++arg]);
@@ -955,6 +962,7 @@ int main(int argc, char **argv)
 	populate_root();
 	if (mount_host_dirs())
 		return 1;
+	guestenv_make_dirs(make_dir);
 	if (cpu_count)
 		gx_set_cpus(cpu_count);
 	// Descriptors 0-2 are the host console; keep the kernel from handing
