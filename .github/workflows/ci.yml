@@ -97,7 +97,7 @@ jobs:
     name: gx bench, nx2-like and ttr-nx2.nro (arm64)
     # Native arm64: the bench runs gx and its guests without qemu-user, as on
     # the Mac (ADR 0008). The devkit image is multi-arch, so the console
-    # build runs here too (it needs the bench's test root).
+    # build runs here too (it needs the guest's root, make rootfs).
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     steps:
@@ -115,6 +115,14 @@ jobs:
             build/lkl-bench
             build/lkl-nx
           key: lkl-${{ hashFiles('runtime/lkl/**', 'docker/bench-arm64/Dockerfile', 'docker/lkl-nx/Dockerfile', 'docker/ounce-devkit/Dockerfile') }}
+      # The guest's root (Phase 4): its downloads are hash-checked against
+      # the locks, so they are cached by them.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/rootfs-downloads
+          key: rootfs-${{ hashFiles('rootfs/pins.env', 'rootfs/*.lock') }}
+      - name: Root file system (reproducible; compare its SHA-256 with a local build)
+        run: make rootfs && cat build/rootfs/size.txt
       - name: Bench (plain)
         run: make bench
       - name: Bench (nx2-like, with C1-C4 and C6 violations)
@@ -129,8 +137,11 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ttr-nx2-phase3
+          name: ttr-nx2-phase4
           path: |
             build/nx/ttr-nx2.nro
             build/nx/rootfs.ext4
+            build/rootfs/size.txt
+            build/rootfs/debian-packages.lock
+            build/rootfs/python-packages.txt
           if-no-files-found: error

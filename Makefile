@@ -26,7 +26,8 @@ HELLO_DIR := tests/toolchain/hello
 
 .PHONY: help doctor hooks reference images image-devkit image-bench image-ref \
         hello probe nro bench test test-nx2like rootfs deploy logs logserver \
-        guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run
+        guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
+        rootfs-lock fixture fake-api-console deploy-python
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -112,6 +113,29 @@ logs:
 logserver:
 	python3 tools/logserver.py --out build/console-logs/stream.log
 
+# --- Phase 4 on the console (docs/hardware/phase-04-checklist.md) --------------
+# 1. `make fake-api-console` in one terminal: the fake TTR API on this Mac's
+#    network address (ADVERTISE, default the Wi-Fi's), port 28780 and 28781,
+#    writing the guest's config, CA and fixture into build/console-stage/.
+#    TTR_LIVE=1 lets the console's run make its one request to TTR (rule 5).
+# 2. `make deploy-python` in another: the NRO, the root and those files.
+# Both only when the console's owner asked for the run (uploads are theirs).
+CONSOLE_STAGE := build/console-stage
+ADVERTISE ?= $(shell ipconfig getifaddr en0 2>/dev/null)
+fake-api-console: venv fixture
+	@[ -n "$(ADVERTISE)" ] || { echo "fake-api-console: no address; ADVERTISE=<this Mac's IP>" >&2; exit 1; }
+	$(VENV)/bin/python -m tools.fake_ttr_api.guest --data $(CONSOLE_STAGE)/data --cache $(CONSOLE_STAGE)/cache \
+	  --advertise $(ADVERTISE) --bind 0.0.0.0 --port 28780 --fixture build/fixtures/nx2-fixture.bz2 \
+	  $(if $(TTR_LIVE),--live)
+
+deploy-python:
+	@[ -e $(CONSOLE_STAGE)/data/nx2-test/config.json ] || \
+	  { echo "deploy-python: start make fake-api-console first" >&2; exit 1; }
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE)/data/nx2-test/config.json:data/nx2-test/config.json \
+	  $(CONSOLE_STAGE)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
+	  $(CONSOLE_STAGE)/cache/nx2-fixture.bz2:cache/nx2-fixture.bz2"
+
 # --- tests --------------------------------------------------------------------
 # Python 3.12 venv with the launcher's packages and pytest, pinned in
 # tests/requirements.txt. Rebuilt when that file changes.
@@ -137,10 +161,11 @@ guardrails:
 
 lint:
 	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit \
-	  runtime/*.sh runtime/lkl/build.sh tests/bench/run.sh
+	  runtime/*.sh runtime/lkl/build.sh tests/bench/*.sh rootfs/*.sh
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
-	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py
+	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py \
+	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 
@@ -182,6 +207,9 @@ human-run: image-bench box64-bench
 # the volume, then gives the results back to this user.
 LKL_VOLUME := ttr-nx2-lkl
 LKL_COMMIT := $(shell sed -n 's/^LKL_COMMIT=//p' $(ROOT)/runtime/lkl/pin.env)
+# What the kernel is built from besides the commit: a change rebuilds it.
+LKL_INPUTS := $(shell cat $(ROOT)/runtime/lkl/build.sh $(ROOT)/runtime/lkl/pin.env $(ROOT)/runtime/lkl/*.patch \
+                $(ROOT)/runtime/lkl/hostfs/* | git hash-object --stdin | cut -c1-12)
 LKL_RUN = $(DOCKER) run --rm -v $(LKL_VOLUME):/lkl -v "$(ROOT):/work" -w /work
 USER_IDS := $(shell id -u):$(shell id -g)
 
@@ -189,8 +217,8 @@ lkl-bench: image-bench
 	@# build/ made by this user first: the container runs as root, and on a
 	@# Linux host a build/ it made would be root's for the steps after.
 	@mkdir -p build
-	@grep -qs "$(LKL_COMMIT)" build/lkl-bench/STAMP || \
-	  $(LKL_RUN) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
+	@grep -qs "INPUTS=$(LKL_INPUTS)" build/lkl-bench/STAMP || \
+	  $(LKL_RUN) -e LKL_INPUTS=$(LKL_INPUTS) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
 	    chown -R $(USER_IDS) /work/build/lkl-bench /work/runtime/lkl; exit $$rc'
 
 image-lkl-nx: image-devkit
@@ -202,8 +230,8 @@ lkl-nx: image-lkl-nx
 	@# build/ made by this user first: the container runs as root, and on a
 	@# Linux host a build/ it made would be root's for the steps after.
 	@mkdir -p build
-	@grep -qs "$(LKL_COMMIT)" build/lkl-nx/STAMP || \
-	  $(LKL_RUN) $(LKLNX_IMAGE) bash -c 'runtime/lkl/build.sh nx /work/build/lkl-nx; rc=$$?; \
+	@grep -qs "INPUTS=$(LKL_INPUTS)" build/lkl-nx/STAMP || \
+	  $(LKL_RUN) -e LKL_INPUTS=$(LKL_INPUTS) $(LKLNX_IMAGE) bash -c 'runtime/lkl/build.sh nx /work/build/lkl-nx; rc=$$?; \
 	    chown -R $(USER_IDS) /work/build/lkl-nx /work/runtime/lkl; exit $$rc'
 
 # gx with the bench host, the guest test programs, test-rootfs.ext4.
@@ -211,32 +239,51 @@ bench-build: image-bench lkl-bench
 	$(DOCKER_RUN) $(BENCH_IMAGE) runtime/build-bench.sh
 
 # Upstream's five tests and ours, natively in the arm64 container (no
-# qemu-user); the network tests need the container's network.
-bench: bench-build
+# qemu-user); the network tests need the container's network. Then the
+# guest's Python tests (Phase 4) on the real root (make rootfs). TTR_LIVE=1
+# allows their one request to TTR's real servers (rule 5); off, it is a SKIP.
+PY_ENV = -e HOME=/tmp $(if $(TTR_LIVE),-e TTR_LIVE=1)
+bench: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh plain
+	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh plain
 
 # The same under the console's constraints (ADR 0010), plus a deliberate
 # violation of each of C1-C4 and C6.
-test-nx2like: bench-build
+test-nx2like: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh nx2like
+	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh nx2like
+
+# The 100 MB patch fixture of the guest's tests (build/fixtures/).
+fixture:
+	python3 tools/make_fixture.py build/fixtures/nx2-fixture.bz2
 
 # The patch series applies cleanly to the pinned Chromium NX (ADR 0008).
 series-check:
 	runtime/series.sh check
 
-# The Phase 3 console test build: build/nx/ttr-nx2.nro and rootfs.ext4 (the
-# bench's test root). Deploy both with
-#   make deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4"
+# The console test build: build/nx/ttr-nx2.nro and rootfs.ext4 (the guest's
+# root, make rootfs; it runs /etc/console.txt, Phase 4's Python tests).
+# Deploy with `make deploy-python` (docs/hardware/phase-04-checklist.md).
 NRO_COMMIT = $(shell git -C $(ROOT) describe --always --dirty=-dirty --abbrev=12 --match=NeVeR)
-nro: lkl-nx bench-build
+nro: lkl-nx rootfs
 	$(DOCKER_RUN) -e COMMIT=$(NRO_COMMIT) $(LKLNX_IMAGE) runtime/build-nx.sh
 	@[ "$$(dd if=build/nx/ttr-nx2.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
 	  { echo "nro: build/nx/ttr-nx2.nro has no NRO0 magic at 0x10" >&2; exit 1; }
 
-# --- later phases ---------------------------------------------------------------
-rootfs:
-	@echo "make $@: not implemented in this phase" >&2
-	@exit 1
+# --- Phase 4: the guest's root file system (rootfs/, docs/perf/python.md) ------
+# build/rootfs/rootfs.ext4: Debian 12 arm64 base, CPython 3.12, the launcher's
+# wheels, our adapter and the guest tests. As root in the container
+# (mmdebstrap, chroot), then given back to this user. Asks snapshot.debian.org,
+# GitHub (python-build-standalone) and PyPI; the downloads are hash-checked and
+# kept in build/rootfs-downloads/. UPDATE_LOCK=1 accepts a changed Debian set.
+rootfs: image-bench
+	@mkdir -p build
+	$(DOCKER) run --rm -v "$(ROOT):/work" -w /work $(if $(UPDATE_LOCK),-e UPDATE_LOCK=1) $(BENCH_IMAGE) \
+	  bash -c 'rootfs/build.sh; rc=$$?; chown -R $(USER_IDS) build/rootfs build/rootfs-downloads rootfs; exit $$rc'
+
+# Re-resolve rootfs/requirements.lock (asks PyPI): when a pin moves.
+rootfs-lock: image-bench
+	$(DOCKER_RUN) -e HOME=/tmp $(BENCH_IMAGE) rootfs/lock.sh
 
 clean:
 	rm -rf build $(HELLO_DIR)/build $(PROBE_DIR)/build $(PROBE_DIR)/build-memory
