@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 19:30:54 -0500
+Subject: [PATCH] hostfs_nx: a folder opened as a file is not opened on the
+ card
+
+Why: the kernel's hostfs opens a folder with the same open_file() as a
+file (hostfs_open() is in hostfs_dir_fops too), so opendir() came here as
+hfs_open() of a folder, and Horizon opens no folder with fsFsOpenFile: the
+open failed, and with it every listing of a mounted folder on the console
+(issue #16: 0 entries in /mnt/cache, where the bench, whose host half is
+the kernel's hostfs_user.c and opens folders with open(2), lists them).
+The listing itself goes through open_dir() by name. A folder now gets a
+descriptor that is no slot (closing and fsync do nothing; the file calls
+say EBADF), and opening one for writing is EISDIR, as on Linux.
+---
+ gx/hostfs_nx.c | 17 +++++++++++++++++
+ 1 file changed, 17 insertions(+)
+
+diff --git a/gx/hostfs_nx.c b/gx/hostfs_nx.c
+index 50f4893..ac94b05 100644
+--- a/gx/hostfs_nx.c
++++ b/gx/hostfs_nx.c
+@@ -366,6 +366,13 @@ static struct hfile *slot(int fd)
+ 	return fd >= 0 && fd < SLOTS ? slots[fd] : NULL;
+ }
+ 
++/* What hfs_open() answers for a folder: the kernel opens folders too (its
++ * hostfs_open() is the folders' open as well as the files'), but Horizon
++ * opens no folder with fsFsOpenFile, and readdir goes through open_dir() by
++ * name anyway. Not a slot: closing it does nothing, and the file calls say
++ * EBADF, as for any descriptor not open here. */
++#define FOLDER_FD (SLOTS + 1)
++
+ /* A file removed while open is moved out of the way; it goes for good when
+  * the last opening of it is closed, or at the next start. */
+ static void bury(struct hfile *h)
+@@ -468,6 +475,14 @@ static int hfs_open(char *in, int r, int w, int append)
+ 		return err;
+ 	mutexLock(&lock);
+ 	h = hfile_at(path);
++	if (!h) {
++		FsDirEntryType type;
++
++		if (R_SUCCEEDED(fsFsGetEntryType(sd, path, &type)) && type == FsDirEntryType_Dir) {
++			mutexUnlock(&lock);
++			return w ? -L_EISDIR : FOLDER_FD;
++		}
++	}
+ 	if (h && w && !h->writable) {
+ 		/* Open again for writing, in place, for every opening of it. */
+ 		flush_write(h);
+@@ -724,6 +739,8 @@ static int hfs_fsync(int fd, int datasync)
+ 
+ 	Result rc;
+ 
++	if (fd == FOLDER_FD)
++		return 0;   /* a folder: nothing of it is held here */
+ 	if (!h || !h->open)
+ 		return -L_EBADF;
+ 	if (!h->writable)

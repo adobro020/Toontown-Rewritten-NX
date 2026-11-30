@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 19:30:54 -0500
+Subject: [PATCH] gmem: gmem_reset takes the shared files down before it unmaps
+
+Why: gmem_reset() (patch 0004) gave back every page in use and only then
+closed the shared files that outlived their views, writing them back to
+their files from their memory, which it had just given back. And a view
+its page loop unmapped turned its file into a "kept" one whose memory the
+same loop then freed, for the next reset to read. A POSIX semaphore is such
+a file (sem_open: a file of /dev/shm mapped shared, then unlinked); tqdm
+makes one (multiprocessing.RLock), so the launcher's patcher does too. On
+the bench the read faulted while gmem's lock was held, and the fault
+handler waited for that lock for ever: the next program of a list never
+started. On the console a fault ends the process without a word (C1), and
+the same reset runs at execve, when the launcher starts the game.
+
+Now every view is taken down first, then every shared file is written back
+and closed while its memory is there, and only then are the pages given
+back.
+---
+ gx/gmem.c | 40 ++++++++++++++++++++++++++++++++++++----
+ 1 file changed, 36 insertions(+), 4 deletions(-)
+
+diff --git a/gx/gmem.c b/gx/gmem.c
+index 0de3fd6..1428a4c 100644
+--- a/gx/gmem.c
++++ b/gx/gmem.c
+@@ -1871,11 +1871,47 @@ long gmem_brk(uint64_t addr)
+  * pages still committed afterwards (0 unless something could not be given
+  * back).
+  */
++/*
++ * Before gmem_reset() gives the pages back: every view of a shared file
++ * taken down, then every shared file (with views, or kept after its last
++ * one) written back and closed, while its memory is still there. The page
++ * loop alone did it in the wrong order: it gave back a file's memory (a
++ * chunk's own mapping is plain data to it) before close_shared() wrote the
++ * file from it, and a view it unmapped made its file "kept" with its memory
++ * already gone, for the next reset to read. Either read faulted: on the
++ * bench with gmem's lock held (the fault handler waits for it for ever),
++ * on the console the end of the process (C1).
++ */
++static void reset_shared(void)
++{
++	uint8_t live[MAX_SHARED];
++
++	for (int i = 0; i < MAX_SHARED; i++)
++		live[i] = shared[i].views || shared[i].kept;
++	for (int i = 0; i < MAX_VIEWS; i++) {
++		struct view *v = &views[i];
++
++		if (!v->pages)
++			continue;
++		/* A view of a chunk is a mapping of its own; without the host's
++		 * shared memory a view is the file's one copy, at s->addr,
++		 * which close_shared() gives back. */
++		if (v->object->chunk)
++			unmap_chunk(v->object->chunk, v->base);
++		v->object->views = 0;
++		memset(v, 0, sizeof(*v));
++	}
++	for (int i = 0; i < MAX_SHARED; i++)
++		if (live[i])
++			close_shared(&shared[i]);
++}
++
+ uint64_t gmem_reset(void)
+ {
+ 	uint64_t pages = arena_size / GX_PAGE;
+ 
+ 	host_lock_acquire(lock);
++	reset_shared();
+ 	/* Runs of pages in use, found a word at a time: the arena is tens of
+ 	 * gigabytes of addresses and the guest used a little of it. */
+ 	for (uint64_t p = 0; p < pages;) {
+@@ -1894,10 +1930,6 @@ uint64_t gmem_reset(void)
+ 		unmap_range((uint64_t)arena + p * GX_PAGE, (q - p) * GX_PAGE);
+ 		p = q;
+ 	}
+-	/* Shared files that outlived their views. */
+-	for (int i = 0; i < MAX_SHARED; i++)
+-		if (shared[i].kept)
+-			close_shared(&shared[i]);
+ 	memset(images, 0, sizeof(images));
+ 	foreign_count = 0;
+ 	brk_start = brk_cur = 0;
