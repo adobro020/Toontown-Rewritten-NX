@@ -21,7 +21,8 @@
 #     console (host side: hostfs_nx.c), host folders on the bench (host side:
 #     the kernel's own hostfs_user.c, compiled for userspace).
 #   - hostfs keeps the names it looked up (Chromium NX: each lookup otherwise
-#     went to the SD card).
+#     went to the SD card); so mkdir and symlink must not leave the new name
+#     negative (ours, runtime/lkl/hostfs-names.patch, Phase 4).
 #   - defconfig: OPTIONS on, WITHOUT off (see below).
 # The resulting .config is checked against runtime/lkl/config-<target>; a
 # difference fails the build (CONFIG_CHECK=update rewrites the record).
@@ -85,6 +86,12 @@ for f in Makefile os.h init.h kern.h hostfs_lkl.c; do
 		dirty=1
 	fi
 done
+# ...and so a folder or link it makes must not keep a negative name (ours,
+# Phase 4: a folder made by mkdir was "not found" until the next start).
+if ! grep -q "gx: hostfs keeps the names it looked up" "$TREE/fs/hostfs/hostfs_kern.c"; then
+	git -C "$TREE" apply "$HERE/hostfs-names.patch"
+	dirty=1
+fi
 if grep -q "sb->s_d_op = &simple_dentry_operations;" "$TREE/fs/hostfs/hostfs_kern.c"; then
 	sed -i 's|\tsb->s_d_op = &simple_dentry_operations;|\t/* gx: names kept (build-nx.sh) */|' \
 		"$TREE/fs/hostfs/hostfs_kern.c"
@@ -159,5 +166,5 @@ else
 	cp "$LKL"/lib/{iomem.c,iomem.h,jmp_buf.c,jmp_buf.h,utils.c,virtio.c,virtio.h,virtio_net.c,virtio_blk.c,net.c,fs.c,endian.h} \
 		"$OUT/lib/"
 fi
-printf 'LKL_COMMIT=%s\nTARGET=%s\n' "$LKL_COMMIT" "$TARGET" >"$OUT/STAMP"
+printf 'LKL_COMMIT=%s\nTARGET=%s\nINPUTS=%s\n' "$LKL_COMMIT" "$TARGET" "${LKL_INPUTS:-}" >"$OUT/STAMP"
 stage "finished"
