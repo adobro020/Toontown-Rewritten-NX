@@ -310,10 +310,14 @@ void gx_next_program(int argc, char **argv, char **envp)
 	int dir, fds[1024], n = 0;
 	long got;
 
+	// Breadcrumbs (C1): each step can hang or fault on its own.
+	host_stage("next stop-threads", 1, 0);
 	if (gx_stop_threads(self, GX_EXEC_STOP_NS)) {
 		host_log("gx: the last program could not be stopped; ending the process\n");
 		host_exit(127);
 	}
+	host_stage("next stop-threads", 0, 0);
+	host_stage("next close-fds", 1, 0);
 	dir = lkl_sys_open("/proc/self/fd", LKL_O_RDONLY | LKL_O_DIRECTORY, 0);
 	while (dir >= 0 && (got = lkl_sys_getdents64(dir, (struct lkl_linux_dirent64 *)buf, sizeof(buf))) > 0) {
 		for (long at = 0; at < got;) {
@@ -330,9 +334,12 @@ void gx_next_program(int argc, char **argv, char **envp)
 		lkl_sys_close(dir);
 	for (int i = 0; i < n; i++)
 		lkl_sys_close(fds[i]);
+	host_stage("next close-fds", 0, n);
 	host_on_exec();
+	host_stage("next reset", 1, 0);
 	gmem_reset();
 	gx_threads_reset(self);
+	host_stage("next reset", 0, 0);
 	frame = gx_load(argv[0], argc, argv, envp);
 	if (!frame) {
 		host_log("gx: %s could not be loaded\n", argv[0]);

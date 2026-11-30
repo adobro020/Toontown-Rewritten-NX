@@ -57,6 +57,7 @@
 #include "budget.h"
 #include "hostpipes.h"
 #include "runlist.h"
+#include "guestenv.h"
 #include "bridge.h"
 #include "log.h"
 
@@ -228,13 +229,23 @@ static void check_counter_reads(const void *addr, size_t len)
 
 static char *reserved;
 static size_t reserved_len;
+static uint64_t data_start(void);
+
+// nx2-like: the console's widest layout (Phase 4: a launch put the stack and
+// alias regions 392 GB apart). The images at the bottom of the arena, the
+// data in its top NX2_ALIAS_REGION, and between them a hole of nearly 380 GB
+// that gx must never touch, as the console host reports its hole.
+#define NX2_ALIAS_REGION (128UL << 30)
 
 int host_reserved_hole(int index, void **addr, size_t *len)
 {
-	(void)index;
-	(void)addr;
-	(void)len;
-	return 0;
+	uint64_t from = (uint64_t)reserved + NX2_IMAGE_WINDOW;
+
+	if (!nx2like || index > 0 || !reserved)
+		return 0;
+	*addr = (void *)from;
+	*len = data_start() - from;
+	return 1;
 }
 
 void *host_reserve(size_t *len)
@@ -246,12 +257,16 @@ void *host_reserve(size_t *len)
 	if (reserved && budget_init((uint64_t)reserved, reserved_len, (uint64_t)reserved,
 				    (uint64_t)reserved + (nx2like ? NX2_IMAGE_WINDOW : reserved_len)))
 		return NULL;
+	if (reserved && nx2like)
+		log_printf("gx: layout: programs and libraries at 0 GB, data at %lu-%lu GB, window %lu GB "
+			   "(the console's widest)\n", (unsigned long)((data_start() - (uint64_t)reserved) >> 30),
+			   (unsigned long)(reserved_len >> 30), (unsigned long)(reserved_len >> 30));
 	return reserved;
 }
 
 // Plain: data and images anywhere (upstream). nx2-like: the images in a
-// window of the console's size at the start, data after a gap, as the stack
-// and alias regions are apart on the console.
+// window of the console's size at the start, data in the top 128 GB, with
+// the widest gap the console can give between them (host_reserved_hole()).
 void host_arena_window(int kind, uint64_t *start, uint64_t *end)
 {
 	*start = (uint64_t)reserved;
@@ -261,7 +276,12 @@ void host_arena_window(int kind, uint64_t *start, uint64_t *end)
 	if (kind == GX_ARENA_IMAGES)
 		*end = (uint64_t)reserved + NX2_IMAGE_WINDOW;
 	else
-		*start = (uint64_t)reserved + NX2_IMAGE_WINDOW + (1UL << 30);
+		*start = data_start();
+}
+
+static uint64_t data_start(void)
+{
+	return (uint64_t)reserved + reserved_len - NX2_ALIAS_REGION;
 }
 
 static int writable_and_executable(int prot)
@@ -735,6 +755,11 @@ static struct {
 } mounts[MAX_MOUNTS];
 static int mount_count;
 
+static long make_dir(const char *path, int mode)
+{
+	return lkl_sys_mkdir(path, mode);
+}
+
 static int mount_host_dirs(void)
 {
 	// The kernel copies a whole page of mount options (copy_mount_options()),
@@ -829,11 +854,11 @@ static char *read_guest_text(const char *path)
 
 int main(int argc, char **argv)
 {
-	static char *guest_env[40] = {
-		"PATH=/bin:/usr/bin", "HOME=/root", "LD_LIBRARY_PATH=/lib:/usr/lib", "TMPDIR=/tmp",
-	};
+	// The guest's environment (runtime/ext/guestenv.c, the console's too),
+	// then -e and the host pipes' variables.
+	static char *guest_env[GUESTENV_COUNT + 32];
 	static struct lkl_disk root_disk;
-	int env_count = 4, arg = 1, net = 0, net_id = -1, disk_id = -1, cpu_count = 0, pipes = 0, ret;
+	int env_count = GUESTENV_COUNT, arg = 1, net = 0, net_id = -1, disk_id = -1, cpu_count = 0, pipes = 0, ret;
 	const char *log_path = NULL, *list_path = NULL, *pipe_text = NULL;
 	struct sigaction sa = { 0 };
 	struct stat root;
@@ -843,6 +868,7 @@ int main(int argc, char **argv)
 
 	start_ns = 0;
 	start_ns = clock_since_start();
+	memcpy(guest_env, guestenv_default, sizeof(char *) * GUESTENV_COUNT);
 	nx2like = getenv("GX_NX2LIKE") && *getenv("GX_NX2LIKE") == '1';
 	for (; arg < argc && argv[arg][0] == '-'; arg++) {
 		if (!strcmp(argv[arg], "-t"))
@@ -855,7 +881,7 @@ int main(int argc, char **argv)
 			pipes = 1;
 		else if (!strcmp(argv[arg], "-i") && arg + 1 < argc)
 			pipe_text = argv[++arg];
-		else if (!strcmp(argv[arg], "-e") && arg + 1 < argc && env_count < 37)
+		else if (!strcmp(argv[arg], "-e") && arg + 1 < argc && env_count < GUESTENV_COUNT + 28)
 			guest_env[env_count++] = argv[++arg];
 		else if (!strcmp(argv[arg], "-c") && arg + 1 < argc)
 			cpu_count = atoi(argv[++arg]);
@@ -955,6 +981,7 @@ int main(int argc, char **argv)
 	populate_root();
 	if (mount_host_dirs())
 		return 1;
+	guestenv_make_dirs(make_dir);
 	if (cpu_count)
 		gx_set_cpus(cpu_count);
 	// Descriptors 0-2 are the host console; keep the kernel from handing

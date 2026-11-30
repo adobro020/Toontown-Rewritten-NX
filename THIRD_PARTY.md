@@ -19,12 +19,39 @@ in a release zip.
 | LKL (Linux as a library) | https://github.com/lkl/linux | GPL-2.0 | `d0f76a7` (Linux 6.12) | yes: `lkl-nro.o` in `ttr-nx2.nro` | built by `runtime/lkl/build.sh` at `runtime/lkl/pin.env`, config recorded in `runtime/lkl/config-{bench,nx}`; not in git |
 | hostfs glue for LKL | Chromium NX `gx/lkl/hostfs/` (`8652bc7`) | GPL-2.0 | v0.2.0 | yes (in the kernel) | copied as it is to `runtime/lkl/hostfs/` |
 | UML hostfs, userspace half | the LKL tree, `fs/hostfs/hostfs_user.c` | GPL-2.0 | as LKL | no (bench only) | compiled for the bench by `runtime/host/hostfs_posix.c`, which renames its functions |
-| gx core and console glue | Chromium NX `gx/*.c`, `gx/guest/hostlib.c`, `gx/lkl/*`, `gx/nx/endian.h`, `nro/source/nx_host.c` (`runtime/upstream-files.txt`) | GPL-2.0 | v0.2.0 (`8652bc7`) | yes | taken from the submodule at build time, then `runtime/patches/` (10 patches, ADR 0008) |
+| gx core and console glue | Chromium NX `gx/*.c`, `gx/guest/hostlib.c`, `gx/lkl/*`, `gx/nx/endian.h`, `nro/source/nx_host.c` (`runtime/upstream-files.txt`) | GPL-2.0 | v0.2.0 (`8652bc7`) | yes | taken from the submodule at build time, then `runtime/patches/` (12 patches, ADR 0008) |
+| UML hostfs, kernel half | the LKL tree, `fs/hostfs/hostfs_kern.c` | GPL-2.0 | as LKL | yes (in the kernel) | changed by `runtime/lkl/build.sh`: names kept (Chromium NX) and `runtime/lkl/hostfs-names.patch` (Phase 4: mkdir and symlink) |
 | Bench host layer | Chromium NX `gx/host_posix.c` | GPL-2.0 | v0.2.0 | no (bench only) | derived: `runtime/host/bench.c` (the browser's parts left out, ours added; header says what) |
 | Console host layer | Chromium NX `gx/host_nx.c` | GPL-2.0 | v0.2.0 | yes | derived: `runtime/host/nx.c`; its Switch 2 guest-memory code copied as it is but for the numbers marked |
 | Upstream test programs | Chromium NX `gx/tests/{hello,threads,timers,dl,net}.c` | GPL-2.0 | v0.2.0 | yes (in the Phase 3 test `rootfs.ext4`) | built as they are |
 | glibc (`ld-linux-aarch64.so.1`, `libc.so.6`, `libm.so.6`) | Debian 12 snapshot 2026-11-20 | LGPL-2.1+ | 2.36 | yes (in the Phase 3 test `rootfs.ext4`) | copied from the bench image; source: Debian `glibc` 2.36 at the snapshot |
 | CA certificates | Debian 12 `ca-certificates` | MPL-2.0 (data) | bookworm | yes (test root) | `/etc/ca-certificates.crt` |
+
+## In the guest's root, `rootfs.ext4` (Phase 4, `make rootfs`; shipped)
+
+Every version is pinned in `rootfs/` and checked by hash at build time.
+
+| Component | Upstream | Licence | Version | Where, and how |
+|---|---|---|---|---|
+| CPython (python-build-standalone, `install_only_stripped`, aarch64-unknown-linux-gnu) | https://github.com/astral-sh/python-build-standalone | PSF-2.0; the libraries linked into it (OpenSSL Apache-2.0, libffi MIT, zlib, bzip2, xz, SQLite, mpdecimal, expat, libuuid, ncurses, libedit) under their own | 3.12.16, release 20261110 | `/opt/python`, SHA-256 in `rootfs/pins.env`; its test suite, IDLE, tkinter, Tcl/Tk, headers, static library and pip removed (`rootfs/build.sh`). **Open (Phase 12):** collect the bundled libraries' licence texts into the image |
+| Debian 12 packages: `libc6` (glibc, LGPL-2.1+), `libgcc-s1` and `gcc-12-base` (GPL-3 with the runtime exception), `zlib1g` (Zlib), `libbz2-1.0` (BSD-style), `libssl3` and `openssl` (Apache-2.0), `ca-certificates` (MPL-2.0 data; GPL-2+ scripts), `debconf` (BSD-2-Clause) | snapshot.debian.org 2026-11-20, bookworm | as listed; each package's `/usr/share/doc/<package>/copyright` is in the image | `rootfs/debian-packages.lock` (version and .deb SHA-256 of each) | extracted with mmdebstrap (no maintainer scripts); source: Debian's at the snapshot |
+| bsdiff4 | https://github.com/ilanschnell/bsdiff4 | BSD | 1.4.4 | wheel (manylinux aarch64) |
+| certifi | https://github.com/certifi/python-certifi | MPL-2.0 | 2026.11.20 | wheel |
+| cffi | https://github.com/python-cffi/cffi | MIT-0 (bundles libffi, MIT) | 2.1.1 | wheel |
+| charset-normalizer | https://github.com/jawah/charset_normalizer | MIT | 3.5.3 | wheel |
+| cryptography | https://github.com/pyca/cryptography | Apache-2.0 OR BSD-3-Clause (bundles OpenSSL, Apache-2.0) | 50.0.2 | wheel (manylinux_2_34 aarch64) |
+| idna | https://github.com/kjd/idna | BSD-3-Clause | 3.20 | wheel |
+| jaraco.classes, jaraco.context, jaraco.functools | https://github.com/jaraco | MIT | 3.4.0, 6.1.2, 4.6.0 | wheels |
+| jeepney | https://gitlab.com/takluyver/jeepney | MIT | 0.9.0 | wheel (keyring's Linux dependency) |
+| keyring | https://github.com/jaraco/keyring | MIT | 25.7.0 | wheel |
+| more-itertools | https://github.com/more-itertools/more-itertools | MIT | 11.2.1 | wheel |
+| pwinput | https://github.com/asweigart/pwinput | MIT | 1.0.3 | **built from its sdist** in the container (no wheel on PyPI): `rootfs/wheels.sh`, sdist and setuptools hashes in `rootfs/build-requirements.lock` |
+| pycparser | https://github.com/eliben/pycparser | BSD-3-Clause | 3.12 | wheel |
+| requests | https://github.com/psf/requests | Apache-2.0 | 2.34.2 | wheel |
+| SecretStorage | https://github.com/mitya57/secretstorage | BSD-3-Clause | 3.5.0 | wheel (keyring's Linux dependency) |
+| tqdm | https://github.com/tqdm/tqdm | MPL-2.0 AND MIT | 4.70.1 | wheel |
+| urllib3 | https://github.com/urllib3/urllib3 | MIT | 2.8.0 | wheel |
+| Simple TTR Launcher | (above) | MIT | 4.0 (`af80b26`) | its `.py` files, `LICENSE` and `requirements.txt` copied unmodified to `/opt/ttr-nx2/launcher/` |
 
 ## Build tools (containers, not shipped)
 
@@ -36,6 +63,8 @@ in a release zip.
 | libkaihen | https://github.com/ouncebrew/kaihen (`libkaihen/`) | ISC | 20261117.1 | linked from Phase 1: shipped |
 | ounce-devkit | https://github.com/ouncebrew/ounce-devkit | MIT | main @ 5e95759 | Dockerfile followed |
 | Debian 12 | `debian:12` image + snapshot.debian.org 2026-11-20 | various DFSG | bookworm | bench and reference containers; the kernel build's host tools on top of the devkit (`docker/lkl-nx`) |
+| mmdebstrap | Debian 12 package | MIT | 1.3.5 | extracts the guest root's Debian base (Phase 4) |
+| setuptools | PyPI, `rootfs/build-requirements.lock` | MIT | 84.2.1 | builds pwinput's wheel (not shipped) |
 | gitleaks | https://github.com/gitleaks/gitleaks | MIT | 8.30.1 | secret scanning in hook and CI |
 | CPython (python-build-standalone) | https://github.com/astral-sh/python-build-standalone | PSF-2.0 and others (in the tarball) | 3.12.16, release 20261110 | launcher on the arm64 bench (Phase 2) |
 | Python packages for tests | PyPI, pinned in `tests/requirements.txt` | MIT / BSD / Apache-2.0 (each package) | see file | launcher contract tests, bench launcher |

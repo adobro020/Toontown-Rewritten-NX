@@ -25,6 +25,7 @@ class CertFiles:
     ca_pem: Path
     cert_pem: Path
     key_pem: Path
+    ca_key_pem: Path | None = None
 
 
 def _name(common_name: str) -> x509.Name:
@@ -56,6 +57,26 @@ def make_certs(directory: Path, hostnames: list[str]) -> CertFiles:
         .sign(ca_key, hashes.SHA256())
     )
 
+    key, cert = _server_cert(ca_key, ca_cert, hostnames, start, end)
+    files = CertFiles(directory / "ca.pem", directory / "server.pem",
+                      directory / "server.key", directory / "ca.key")
+    files.ca_pem.write_bytes(ca_cert.public_bytes(serialization.Encoding.PEM))
+    files.cert_pem.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    files.key_pem.write_bytes(key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()))
+    files.key_pem.chmod(0o600)
+    assert files.ca_key_pem is not None
+    files.ca_key_pem.write_bytes(ca_key.private_bytes(
+        serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption()))
+    files.ca_key_pem.chmod(0o600)
+    return files
+
+
+def _server_cert(ca_key: ec.EllipticCurvePrivateKey, ca_cert: x509.Certificate,
+                 hostnames: list[str], start: datetime.datetime,
+                 end: datetime.datetime) -> tuple[ec.EllipticCurvePrivateKey, x509.Certificate]:
     key = ec.generate_private_key(ec.SECP256R1())
     alt_names: list[x509.GeneralName] = [x509.DNSName(h) for h in hostnames]
     alt_names.append(x509.IPAddress(ipaddress.ip_address("127.0.0.1")))
@@ -76,12 +97,24 @@ def make_certs(directory: Path, hostnames: list[str]) -> CertFiles:
         .sign(ca_key, hashes.SHA256())
     )
 
-    files = CertFiles(directory / "ca.pem", directory / "server.pem",
-                      directory / "server.key")
-    files.ca_pem.write_bytes(ca_cert.public_bytes(serialization.Encoding.PEM))
-    files.cert_pem.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
-    files.key_pem.write_bytes(key.private_bytes(
+    return key, cert
+
+
+def issue_cert(files: CertFiles, hostnames: list[str], start: datetime.datetime,
+               end: datetime.datetime, name: str) -> tuple[Path, Path]:
+    """Another server certificate from the same CA, valid from ``start`` to
+    ``end`` (a certificate not yet valid stands for a client with a wrong
+    clock). Returns (certificate, key) files next to the CA's."""
+    assert files.ca_key_pem is not None
+    ca_key = serialization.load_pem_private_key(files.ca_key_pem.read_bytes(), None)
+    ca_cert = x509.load_pem_x509_certificate(files.ca_pem.read_bytes())
+    assert isinstance(ca_key, ec.EllipticCurvePrivateKey)
+    key, cert = _server_cert(ca_key, ca_cert, hostnames, start, end)
+    cert_pem = files.ca_pem.parent / f"{name}.pem"
+    key_pem = files.ca_pem.parent / f"{name}.key"
+    cert_pem.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    key_pem.write_bytes(key.private_bytes(
         serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
         serialization.NoEncryption()))
-    files.key_pem.chmod(0o600)
-    return files
+    key_pem.chmod(0o600)
+    return cert_pem, key_pem

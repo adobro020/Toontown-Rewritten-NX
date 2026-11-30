@@ -262,3 +262,60 @@ What was relied on:
   set them; `sparse_super2` with `num_backup_sb=0` leaves out the backups.
 - **libounce `7270a6a`**: `switch2_cpu.mk` (`SWITCH2_CPU`), `switch.specs`,
   `libounce_core.a` present in the devkit image.
+
+### Phase 4 (2026-11-29)
+
+New pins (all in `rootfs/`, checked by hash at build time):
+
+| What | Pin | Licence | Where |
+|---|---|---|---|
+| python-build-standalone | release `20261110`, CPython 3.12.16, `aarch64-unknown-linux-gnu-install_only_stripped`, SHA-256 `b6a41def…5aab` from the release's `SHA256SUMS` | PSF-2.0 and the bundled libraries' | `rootfs/pins.env` |
+| Debian | bookworm, snapshot.debian.org `20261120T000000Z` (as the bench), 9 packages | per package | `rootfs/debian-packages.lock` |
+| PyPI wheels | 18, versions as `tests/requirements.txt` plus Linux's `jeepney 0.9.0`, `SecretStorage 3.5.0` | per package (`THIRD_PARTY.md`) | `rootfs/requirements.lock` |
+| setuptools (builds pwinput) | 84.2.1 | MIT | `rootfs/build-requirements.lock` |
+| ToontownRewritten/api-doc | `e18126c` (as Phase 2): `population.md` for the one live GET | none stated | `tests/guest/python/t_live.py` |
+
+What was relied on:
+
+- **python-build-standalone 20261110**: the stripped install has one static
+  interpreter (`readelf -d bin/python3.12`: no `libpython` needed; it needs
+  `libpthread`, `libdl`, `libutil`, `libm`, `librt`, `libgcc_s`, `libc`), 3
+  extension files in `lib-dynload` (`_crypt`, `_dbm`, `_tkinter`), the rest
+  built in; OpenSSL 3.5.9 linked in; `ssl.get_default_verify_paths()` looks
+  in `/etc/ssl` (`cert.pem`, `certs/`). Relocatable: run in place by chroot
+  in the build.
+- **mmdebstrap 1.3.5** (Debian 12): `--variant=extract` downloads the
+  `--include` packages and their dependencies and unpacks them without
+  maintainer scripts; `--mode=root` needs `unshare`, which Docker refuses;
+  `--mode=chrootless` works for an extract; with `--skip=cleanup/apt/cache`
+  the `.deb` files stay in the target's `var/cache/apt/archives`; setup and
+  customize hooks did not run for this variant (so the cache is read from the
+  target afterwards); `--keyring` checks the snapshot's signatures.
+- **CPython 3.12 `compileall`**: `-j 0` needs `/dev/shm` (multiprocessing).
+  The two modules the compiling interpreter had itself loaded through `site`
+  (`sitecustomize`, `nx2_runtime`) came out different from run to run, all
+  others the same; with `-S` all are the same. Likely cause, not verified:
+  marshal's reference flags (`FLAG_REF`) follow reference counts. `--invalidation-mode unchecked-hash`
+  pycs are never checked against the source.
+- **pip 26.3** (PBS's): `--require-hashes` with `--find-links` for the
+  locally built pwinput wheel; `pip download --no-binary=pwinput` for the
+  sdist.
+- **LKL `d0f76a7` `fs/hostfs/hostfs_kern.c`**: `hostfs_open()` is the open of
+  `hostfs_dir_fops` too (a folder is opened with `open_file()`);
+  `hostfs_mkdir()` and `hostfs_symlink()` do not instantiate the dentry,
+  `hostfs_create()` and `hostfs_mknod()` do (`hostfs_iget()` +
+  `d_instantiate()`); with Chromium NX's names kept (no
+  `simple_dentry_operations`) a negative dentry stays.
+- **Chromium NX `8652bc7` `gx/nat.c`**: `udp_input`/`udp_host_event` keep one
+  DNS question per guest UDP flow (`f->asked`); a second answer on the flow
+  is taken for the other resolver's and dropped. `gx/gmem.c`: shared files
+  (`map_shared`, `close_shared`, `retire_shared`, `keep_unshared`, chunks on
+  the bench, one copy at `s->addr` without the host's shared memory).
+- **glibc 2.36**: `sem_open` maps a file of `/dev/shm` shared; resolver
+  option `single-request` (A then AAAA).
+- **tqdm 4.70.1**: `tqdm.std` makes a `multiprocessing.RLock` (a POSIX
+  semaphore); `thread_map` and `tqdm.auto` import nothing that starts a
+  process. **keyring 25.7.0**: `get_keyring()` with no backend configured
+  probes its macOS backend through `ctypes.util.find_library`, which runs
+  `ldconfig` and `ld` (refused on gx; harmless, but our tests and adapter
+  choose the backend explicitly).

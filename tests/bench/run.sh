@@ -106,9 +106,14 @@ check stdio "secrets on stdout and stderr redacted in the log" \
 # folder is the SD card).
 hostdir=$(mktemp -d)
 run mounts 0 '\] PASS$' -m "$hostdir:/mnt/data" "$IMG" /bin/mounts
+# What the test made is gone again; what is left is the guest's HOME and
+# XDG folders, which the host makes on data/ (runtime/ext/guestenv.c).
 check mounts "the file reached the host folder and was removed again" \
-	bash -c "grep -q 'wrote and read back' '$LOGS/mounts.log' && [ -z \"\$(ls -A '$hostdir')\" ]"
-rmdir "$hostdir"
+	bash -c "grep -q 'wrote and read back' '$LOGS/mounts.log' && ! ls -A '$hostdir' | grep -q mounts-test"
+check mounts "the guest's HOME and XDG folders are on data/" \
+	bash -c "[ \"\$(ls -A '$hostdir' | tr '\n' ' ')\" = 'config home share state ' ]"
+rm -rf "$hostdir"
+run semexit 0 '\] PASS$' "$IMG" /bin/semexit
 run ptrace 0 '\] PASS$' "$IMG" /bin/ptrace
 note "      $(grep -o 'ptrace(PTRACE_TRACEME) = .*' "$LOGS/ptrace.log" | head -1)"
 run execve 0 '\] PASS$' "$IMG" /bin/execve 100
@@ -124,7 +129,7 @@ note "      $(grep -o 'jitcount: [0-9]* of .*' "$LOGS/jitcount.log" | head -1)"
 
 echo "== $MODE: the console's list in one process (runlist.c)"
 hostdir=$(mktemp -d)
-run list 0 'tests done: 11 passed, 0 failed, of 11' -n -m "$hostdir:/mnt/cache" -L /etc/bench.txt "$IMG"
+run list 0 'tests done: 12 passed, 0 failed, of 12' -n -m "$hostdir:/mnt/cache" -L /etc/bench.txt "$IMG"
 rm -rf "$hostdir"
 
 if [ "$MODE" = nx2like ]; then

@@ -107,6 +107,16 @@ class Faults:
     corrupt_downloads: set[str] = field(default_factory=set)  # remote names
 
 
+class Server(ThreadingHTTPServer):
+    """socketserver listens with a backlog of 5. Linux drops connections past
+    it and the client tries again; macOS, where the fake API runs for the
+    console, resets them: the guest's eight downloads at once got "connection
+    reset by peer" (Phase 4 console run). The TLS handshake runs in accept(),
+    one at a time, so a burst waits in this queue."""
+    request_queue_size = 128
+    daemon_threads = True
+
+
 class FakeTTR:
     """Run with ``with FakeTTR(tmpdir) as fake: ...``; ``fake.port`` is the
     local port, ``fake.requests`` every request seen, ``fake.errors`` any
@@ -114,7 +124,8 @@ class FakeTTR:
 
     def __init__(self, workdir: Path, scenario: str = "success",
                  fixture: GameFixture | None = None,
-                 faults: Faults | None = None) -> None:
+                 faults: Faults | None = None,
+                 bind: tuple[str, int] = ("127.0.0.1", 0)) -> None:
         if scenario not in SCENARIOS:
             raise ValueError(f"unknown scenario {scenario!r}")
         self.scenario = scenario
@@ -129,6 +140,7 @@ class FakeTTR:
         self._step = 0
         self._counts: dict[str, int] = {}
         self._lock = threading.Lock()
+        self.bind = bind
         self._httpd: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -140,7 +152,7 @@ class FakeTTR:
 
     def start(self) -> "FakeTTR":
         handler = type("Handler", (_Handler,), {"fake": self})
-        httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        httpd = Server(self.bind, handler)
         ctx = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
         ctx.load_cert_chain(self.certs.cert_pem, self.certs.key_pem)
         httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)

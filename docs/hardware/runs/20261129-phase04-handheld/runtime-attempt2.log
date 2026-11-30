@@ -1,0 +1,14 @@
+[    0.010] ttr-nx2 (unofficial) Phase 3 runtime test build 5e49e1df8046: 6 cores (mask 0x3f), host heap 2048 MB, kernel 256M
+[    0.018] STAGE kernel begin
+[    0.021] gx: network device 0, resolver from the console's settings
+[    0.047] [    0.015898] lkl_pci lkl_pci: probe with driver lkl_pci failed with error -1
+[    0.068] [    0.036934] Warning: unable to open an initial console.
+[    0.070] STAGE kernel end rc=0
+[    0.072] STAGE root begin
+[    0.077] STAGE root end rc=0
+[    0.083] gx: /switch/ttr-nx2/data on /mnt/data: mounted
+[    0.084] gx: /switch/ttr-nx2/game on /mnt/game: mounted
+[    0.085] gx: /switch/ttr-nx2/cache on /mnt/cache: mounted
+[    0.088] gx: the stack and alias regions are 392 GB apart, more than the arena's 256 GB
+[    0.089] gx: no guest address space: the tests cannot run
+[    9.617] gx: quit

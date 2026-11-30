@@ -70,5 +70,13 @@ RUN set -eux; \
 # get a working device without hardware (Phase 2 reference runs).
 RUN printf '%s\n' 'pcm.!default { type null }' > /etc/asound.conf
 
+# Phase 4: the guest's root file system (rootfs/build.sh) is a minimal
+# Debian 12 arm64 base made with mmdebstrap from the same snapshot.
+RUN set -eux; \
+    apt-get -o Acquire::Retries=5 update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      mmdebstrap; \
+    rm -rf /var/lib/apt/lists/*
+
 ENV HOME=/tmp
 WORKDIR /work

@@ -47,6 +47,7 @@
 #include "gxext.h"
 #include "hostpipes.h"
 #include "runlist.h"
+#include "guestenv.h"
 #include "bridge.h"
 #include "log.h"
 
@@ -688,6 +689,12 @@ void *host_reserve(size_t *len)
 	spans[image_lo < alias_lo ? 1 : 0] = (struct span){ alias_lo, alias_hi };
 	window_start = spans[0].start;
 	window_end = spans[1].end;
+	// Where this launch put them (they move with every launch): the first
+	// thing to read when the arena does not fit.
+	host_log("gx: layout: programs and libraries at %lu GB, data at %lu-%lu GB, window %lu GB "
+		 "(arena %lu GB)\n", (unsigned long)(image_lo >> 30), (unsigned long)(alias_lo >> 30),
+		 (unsigned long)(alias_hi >> 30), (unsigned long)((window_end - window_start) >> 30),
+		 (unsigned long)(*len >> 30));
 	if (window_end - window_start > *len) {
 		host_log("gx: the stack and alias regions are %lu GB apart, more than the arena's %lu GB\n",
 			 (unsigned long)((window_end - window_start) >> 30), (unsigned long)(*len >> 30));
@@ -1301,6 +1308,11 @@ static void populate_root(void)
 		lkl_sys_mknod(nodes[i].path, LKL_S_IFCHR | 0666, 1 << 8 | nodes[i].minor);
 }
 
+static long make_dir(const char *path, int mode)
+{
+	return lkl_sys_mkdir(path, mode);
+}
+
 // The app's own folders of the card, and only those (rule 6; the guest
 // cannot mount hostfs itself, patch 0010).
 static void mount_app_dirs(void)
@@ -1359,10 +1371,9 @@ static void fail_run(const char *what)
 
 static void run(void *arg)
 {
-	static char *guest_env[] = {
-		"PATH=/bin:/usr/bin", "HOME=/root", "LD_LIBRARY_PATH=/lib:/usr/lib", "TMPDIR=/tmp",
-		"NX2_HOST_IN=3", "NX2_HOST_OUT=4", NULL,
-	};
+	// The guest's environment (runtime/ext/guestenv.c, the bench's too) and
+	// the host pipes' variables.
+	static char *guest_env[GUESTENV_COUNT + 3];
 	struct __lkl__kernel_timespec now = { .tv_sec = time(NULL) };
 	long params[6] = { LKL_CLOCK_REALTIME, (long)&now };
 	static const char node[] = "/gx-root-disk", mnt[] = "/gx-root";
@@ -1374,6 +1385,9 @@ static void run(void *arg)
 	const char *first;
 
 	(void)arg;
+	memcpy(guest_env, guestenv_default, sizeof(char *) * GUESTENV_COUNT);
+	guest_env[GUESTENV_COUNT] = "NX2_HOST_IN=3";
+	guest_env[GUESTENV_COUNT + 1] = "NX2_HOST_OUT=4";
 	stage_begin("kernel");
 	lkl_host_ops.virtio_devices = lkl_virtio_devs;
 	lkl_host_ops.print = kernel_print;
@@ -1418,6 +1432,7 @@ static void run(void *arg)
 		fail_run("the root image could not be mounted");
 	populate_root();
 	mount_app_dirs();
+	guestenv_make_dirs(make_dir);
 	gx_set_cpus(core_count);
 	for (int i = 0; i <= GX_FD_HOST_LAST; i++)
 		if (lkl_sys_open("/tmp/.stdio", LKL_O_RDWR | LKL_O_CREAT, 0644) != i)

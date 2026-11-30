@@ -1,0 +1,40 @@
+--- a/fs/hostfs/hostfs_kern.c
++++ b/fs/hostfs/hostfs_kern.c
+@@ -694,6 +694,13 @@
+ 		return -ENOMEM;
+ 	err = make_symlink(file, to);
+ 	__putname(file);
++	/*
++	 * gx: hostfs keeps the names it looked up (runtime/lkl/build.sh), so a
++	 * name left negative here would hide the new link until the next start:
++	 * let the next lookup ask the host.
++	 */
++	if (!err)
++		d_drop(dentry);
+ 	return err;
+ }
+ 
+@@ -703,9 +710,23 @@
+ 	char *file;
+ 	int err;
+ 
++	struct inode *inode;
++
+ 	if ((file = dentry_name(dentry)) == NULL)
+ 		return -ENOMEM;
+ 	err = do_mkdir(file, mode);
++	/*
++	 * gx: hostfs keeps the names it looked up (runtime/lkl/build.sh), so the
++	 * new folder's name must not stay negative: give it its inode, as
++	 * hostfs_create() and hostfs_mknod() do.
++	 */
++	if (!err) {
++		inode = hostfs_iget(ino->i_sb, file);
++		if (IS_ERR(inode))
++			err = PTR_ERR(inode);
++		else
++			d_instantiate(dentry, inode);
++	}
+ 	__putname(file);
+ 	return err;
+ }
