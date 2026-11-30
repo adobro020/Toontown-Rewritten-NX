@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-30 (Phase 5: bench and macOS done; the console run pending human).
+Last updated: 2026-11-30 (Phase 5: done; the console's scripted flow passed, handheld).
 
 ## Feasibility gates
 
@@ -24,7 +24,7 @@ Last updated: 2026-11-30 (Phase 5: bench and macOS done; the console run pending
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
 | 3 | gx runtime | **done** (2026-11-29; handheld run passed, docked skipped by the owner) | see below; `docs/runtime-notes.md`; `docs/hardware/phase-03-20261129-handheld.md` |
 | 4 | Python guest (G4) | **done** (2026-11-30; console 9 of 9, handheld) | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
-| 5 | Launcher adapter | **done on macOS and the bench; console run pending human** | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-checklist.md` |
+| 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
 | 6 | Native login UI | not started | |
 | 7 | Box64 interpreter (G5) | not started | |
 | 8 | Display, audio, input | not started | |
@@ -231,7 +231,7 @@ nro`).
 | Handoff: stub engine by execve, both variables, working directory, interpreter's threads and memory gone | **done** | every success scenario (three environments): `"gameserver_set":true,"playvar_set":true`, cwd = argv1's directory = the install directory. Under gx (counters, nx2-like, the console's list): interpreter `threads 2, committed 86,712,320` → stub engine `1 guest thread(s), 14276 KB committed`; the suite asserts 1 thread and less than a quarter of the memory |
 | A release build ignores the redirect flag (test) | **done** | `tests/unit/test_adapter_release.py`: the release copy (`tools/stage_adapter.py --build release`, no `nx2_testhooks.py`) logs `release build, test redirect IGNORED` first and connects to `www.toontownrewritten.com:443` (refused by the test's socket guard), never the redirect; the debug control goes to the redirect |
 | Drift check passes at the pin, fails on a renamed function | **done** | `contract: ok (16 functions, 10 module names, 9 calls, 14 prompts, 7 texts, files equal the pin)`; `tests/unit/test_sttrl_contract.py`: `helper.confirm` renamed in a copy → `contract: FAIL helper.confirm: not defined`, exit 1; five other drifts named too |
-| Hardware: scripted fake-server flow, login to stub-engine handoff, over Wi-Fi, 200 MB fixture with its hash verified | **pending human** | `docs/hardware/phase-05-checklist.md` (`make adapter-console`, `make deploy-adapter`). Rehearsed on the bench with the same list, script language and C driver and an 8 MB file: `PASS  drive-list (12 steps; cache/tmp emptied at start)` in both modes. Console build `b37e3cb`: `ttr-nx2.nro` `bc5e1dfd…76c2` |
+| Hardware: scripted fake-server flow, login to stub-engine handoff, over Wi-Fi, 200 MB fixture with its hash verified | **done** (handheld, 2026-11-30, build `b37e3cb`) | `tests done: 1 passed, 0 failed, of 1`; `drive adapter-flow: script done (12 of 12 steps)`; the 200 MiB file (210,644,610 bytes) downloaded at 10.5 MiB/s over Wi-Fi and decompressed at 4.5 MiB/s, the handoff only after the patcher's SHA-1 checks; stub engine `TTR_GAMESERVER present, TTR_PLAYCOOKIE present`, the install directory, 1 thread and 14 MB (the interpreter had 2 and 103 MB); 68.6 s in all; no `[REDACTED]`, no fixture secret in the log. Fake API: `7 requests served; big file asked 1 time(s); login done: True; unexpected: none`. `docs/hardware/phase-05-20261130-handheld.md`, log `docs/hardware/runs/20261130-phase05-handheld/runtime.log` |
 
 Deliverables: `guest/adapter/` (`nx2_launcher.py`, `nx2_shims.py`,
 `nx2_protocol.py`, `nx2_secrets.py`, `nx2_contract.py`, `nx2_build.py`,
@@ -477,11 +477,11 @@ firmware change.
     untested (nothing of ours uses one); resets cost about 57 ms on the
     console since the 512 GB arena (they walk the hole too). Issue #16:
     fixed by patch 0012 (the console lists folders); closed by PR #18.
-24. **Phase 5 console run (open).** The scripted flow uploads about 160 MB
-    (`make deploy-adapter`) and downloads 200 MB of made-up data from the
-    Mac over Wi-Fi into `cache/nx2-test/game/` (about 500 MB free needed
-    during the run). No request to TTR. Your go-ahead is needed for the
-    upload and the run (`docs/hardware/phase-05-checklist.md`).
-25. **Push and PR for Phase 5 (open).** Two local commits plus this STATUS
-    update on `phase-05/launcher-adapter`; nothing pushed. The PR would close
-    #21 and #23.
+24. **Phase 5 console run (done, 2026-11-30).** 1 of 1, handheld. You may
+    delete `cache/nx2-test/` (about 200 MB of made-up data) and
+    `data/nx2-test/` from the card; nothing needs them later.
+25. **Phase 5 PR (open).** adobro020/ttr-nx2#24, closes #21 and #23;
+    merging is your call. Found on the console: bz2 of incompressible data
+    at 4.5 MiB/s (the game's files compress; Phase 4's 7.1 MiB/s stands for
+    them), and the download pool of 4 is untested with a full install's
+    thousands of files (Phase 9).
