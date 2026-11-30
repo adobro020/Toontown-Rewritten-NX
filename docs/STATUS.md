@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-30 (Phase 4: bench done, console run pending).
+Last updated: 2026-11-30 (Phase 4: bench done; console 8 of 9, the 9th failed in the test server; re-run pending).
 
 ## Feasibility gates
 
@@ -9,7 +9,7 @@ Last updated: 2026-11-30 (Phase 4: bench done, console run pending).
 | G1 | TTREngine loadable at an arbitrary high address (PIE, no low-4 GB dependence)? | Phase 2 | **passed** (2026-11-24) | `readelf -h`: `Type: DYN (Position-Independent Executable file)`; `readelf -l`: first `LOAD` at `0x0000000000000000`, `FLAGS_1: PIE`, relocations only `RELATIVE`/`GLOB_DAT`/`64`/`JUMP_SLOT`, no `TEXTREL`; no `MAP_32BIT` in the start-up syscall trace; stock Box64 maps it at `0x100000000` and it runs. `docs/recon/engine-91bff107.md` §2 |
 | G2 | Unmodified TTREngine runs under stock Box64 on ARM64 Linux? | Phase 2 | **passed** (2026-11-24): offline to the title screen; logged in by the human to the toon selection screen with dynarec and interpreter | offline (network off, placeholder cookie): window, GLX context, OpenAL, fonts, title screen at ~68 fps (llvmpipe) with the dynarec. Toon selection needs the human's login: `docs/recon/human-run.md`. `docs/recon/engine-91bff107.md` §3–4 |
 | G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | **passed with limits** (2026-11-29, handheld) | guest memory 8,512 MiB once the heap is given back; JIT regions up to 256 MB, range publish 0.024–0.55 ms, but only ~270 small scattered regions live; GL 4.6 Compatibility Profile with fixed-function when asked for explicitly; DNS + TCP 443 work; software keyboard in text and password modes. Kernel blocks refused at ~10,460 (2 MB system resource). Budgets below. `docs/hardware/probe-summary.md`, `docs/hardware/probe-20261129-handheld.json`. Docked and the destructive probes not run (owner's decision) |
-| G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | **open: passes on the bench (plain and nx2-like); console run pending** | `make bench`: `python plain: 10 passed, 0 failed`; `make test-nx2like`: `python nx2like: 10 passed, 0 failed` (commit `82365f6`): the launcher's imports, TLS with certificate checks, Fernet and Argon2id, keyring, eight downloads, the 100 MB patch work; 19 code mappings of 512. Console: `docs/hardware/phase-04-checklist.md` |
+| G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | **open: 8 of 9 on the console; the 9th failed in the test's own server (fixed); re-run pending** | console (2026-11-29, handheld, build `5e49e1df8046`): `tests done: 8 passed, 1 failed, of 9`; imports (1.90 s to "imports done"), TLS with certificate checks, Fernet and Argon2id, keyring, folder listings, the patch work all PASS; `py-downloads` got one `connection reset by peer` from the Mac's fake API (backlog 5 on macOS, reproduced on the Mac alone, fixed). Bench: `python plain` and `python nx2like` 10 passed, 0 failed. `docs/hardware/phase-04-20261129-handheld.md` |
 | G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | open | — |
 | G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | open | — |
 | G7 | Game playable at Phase 11 frame-rate targets? | Phase 11 | open | — |
@@ -23,7 +23,7 @@ Last updated: 2026-11-30 (Phase 4: bench done, console run pending).
 | 1 | Hardware probes (G3) | **done** (2026-11-29, handheld; docked and destructive skipped by the owner) | see below; `docs/hardware/probe-summary.md` |
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
 | 3 | gx runtime | **done** (2026-11-29; handheld run passed, docked skipped by the owner) | see below; `docs/runtime-notes.md`; `docs/hardware/phase-03-20261129-handheld.md` |
-| 4 | Python guest (G4) | **bench done (2026-11-30); console run pending** | see below; `docs/perf/python.md`; ADR 0011 |
+| 4 | Python guest (G4) | **bench done (2026-11-30); console 8 of 9 (2026-11-29), re-run pending** | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
 | 5 | Launcher adapter | not started | |
 | 6 | Native login UI | not started | |
 | 7 | Box64 interpreter (G5) | not started | |
@@ -184,15 +184,14 @@ Branch `phase-04/python-guest` (local commits from `82365f6` back to
 | Argon2id within the kernel library's and guest's budgets, peak recorded | **done** | launcher's parameters (t=3, m=64 MiB, p=4), known answer matches: 0.107 s nx2-like; guest memory +67 MB during it (of ~6,976); kernel MemFree 237 MB before and after |
 | Keyring backend tests pass; the file holds none of the test passwords, plain or base64 | **done** | `make test`: `72 passed` (8 in `tests/unit/test_nx2_keyring.py`); on gx `t_keyring.py` PASS (both modes). Both assert no password (and no user name) in the file, plain or in standard or URL-safe base64, padded or not |
 | Shared objects for the launcher's imports: count reported, below budget with ≥ 50% headroom | **done** | 14 libraries (15 with our bridge); code mappings 18, at most 19 of 512 (96% left); `docs/perf/python.md` |
-| Hardware: all guest tests PASS on the console; start to "imports done" under 8 s; G4 marked | **pending human** | `docs/hardware/phase-04-checklist.md`; needs the owner's OK to upload (about 210 MB) |
+| Hardware: all guest tests PASS on the console; start to "imports done" under 8 s; G4 marked | **8 of 9; re-run pending** | 2026-11-29 handheld: `tests done: 8 passed, 1 failed, of 9`; **1.90 s** from `TEST py-imports begin` to "imports done" (met). `py-downloads` failed on one connection reset by the test's server on the Mac (macOS resets past `socketserver`'s backlog of 5; Linux drops and the client retries): reproduced on the Mac alone, fixed in `tools/fake_ttr_api/server.py` with `tests/unit/test_fake_api_concurrency.py` first. The re-run needs only the fake API's config and CA uploaded again. `docs/hardware/phase-04-20261129-handheld.md` |
 
 Found and fixed on the way (bench tests first; `docs/runtime-notes.md` §8):
 
 - hostfs: a folder made by `mkdir` was "not found" until the next start
   (`runtime/lkl/hostfs-names.patch`; `mounts` test).
-- hostfs_nx: folders could not be opened on the console, the likely cause
-  of issue #16 (patch 0012; console run pending: the bench cannot run
-  `hostfs_nx.c`).
+- hostfs_nx: folders could not be opened on the console, the cause of
+  issue #16 (patch 0012; the console run lists `/mnt/cache`: 5 entries).
 - `gmem_reset()` read shared files from memory it had freed: the program
   after one that used tqdm never started (bench), or would have ended
   silently at the game's `execve` (console) (patch 0011; `semexit` test).
@@ -405,13 +404,13 @@ firmware change.
     by the launcher's patcher in Phase 5), #16; (3) 20 KB stays committed
     after each `gmem_reset()` on the console (constant, not a leak across
     execs), #17.
-22. **Phase 4 console run (new; needs your OK).** `docs/hardware/phase-04-checklist.md`:
-    `make fake-api-console` (the fake API on this Mac's Wi-Fi address,
-    ports 28780-28781; macOS may ask to allow incoming connections), then
-    `make deploy-python` (about 210 MB to `sdmc:/switch/ttr-nx2/`), then the
-    run handheld and `make logs`. Your choice: `TTR_LIVE=1` for the run's
-    one GET of `/api/population` from TTR's servers, or not (that test then
-    says SKIP).
+22. **Phase 4 console run (2026-11-29: 8 of 9; re-run needs your OK).** The
+    first run passed everything but `py-downloads`, whose failure was the
+    Mac's fake API resetting connections (fixed). A re-run: `make
+    fake-api-console` again (new certificates each start), then upload only
+    its two files (2 KB: `data/nx2-test/config.json` and `ca.pem`), then the
+    run and `make logs`. The NRO and the root stay as they are. Live TTR
+    request: off in the first run; your choice again.
 23. **Follow-ups found in Phase 4 (not filed yet; file as issues?).**
     (a) gx's NAT keeps one DNS question per guest socket and drops a second
     answer (worked around with `single-request`; the fix, matching answers
@@ -422,5 +421,8 @@ firmware change.
     empty it at start (Phase 5). (d) python-build-standalone's bundled
     libraries' licence texts are not in the image yet (before Phase 12).
     (e) A libffi closure (C calling back into Python) under C2 is untested;
-    nothing of ours uses one. Issue #16 itself: fixed by patch 0012 if the
-    console run lists folders.
+    nothing of ours uses one. (f) The log filter redacted a test's result
+    line (`changed token: [REDACTED]`): reword the check. (g) The patch work
+    runs at 7 MiB/s of bz2 on the console (40 on the bench): Phase 5 shows
+    progress. Issue #16 itself: fixed by patch 0012 (the console lists
+    folders); close it with the PR.

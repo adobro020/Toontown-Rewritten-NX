@@ -1,0 +1,81 @@
+# Phase 4 hardware run — 2026-11-29, handheld
+
+The owner's console, handheld, firmware 23.0.1, kaiHEN 20261117.1, started
+fresh from hbmenu. Build `5e49e1df8046` (`ttr-nx2.nro` SHA-256 `2d1bf707…1136`,
+`rootfs.ext4` `6ec4f24f…3ee0`, the image `make bench` and `make test-nx2like`
+passed with), uploaded with `make deploy-python` (216,135,272 bytes in 21 s)
+with the fake API's config and CA and the 50 MB fixture. Fake API on the
+Mac's Wi-Fi address (`make fake-api-console`), **live TTR request off**.
+Log: `docs/hardware/runs/20261129-phase04-handheld/runtime.log` (this run's
+487 lines of the pulled file, which also held Phase 3's run; SHA-256
+`16bfadb3…7a08`), read in full and compared with the bench's nx2-like run of
+the same list.
+
+## Verdict
+
+**`tests done: 8 passed, 1 failed, of 9`** in 42.4 s, in one process.
+`py-downloads` failed: one of the eight TLS connections at once got
+`ConnectionResetError: [Errno 104] Connection reset by peer` in the
+handshake. **The cause is the test's server on the Mac, not the console**:
+the fake API counted 9 requests served (2 from `py-ssl`, so 7 of the 8
+downloads went through), and on the Mac alone, over loopback, the same
+server reset 2 of 8, 10 of 16 and 26 of 32 connections made at once.
+`socketserver`'s listen backlog is 5; Linux drops connections past it and the
+client tries again (the bench never saw it), macOS resets them. Fixed in
+`tools/fake_ttr_api/server.py` (backlog 128), with a macOS-tier test first
+(`tests/unit/test_fake_api_concurrency.py`: 32 at once; failed before, passes
+now). Nothing on the console changes; **a re-run is needed** for the
+criterion "all guest tests PASS on the console" (only the fake API's config
+and CA need uploading again, 2 KB).
+
+Everything else G4 asks ran on the console: CPython 3.12.16 with
+`cryptography` 50 and `requests` 2.34, the launcher's 23 imports and its own
+four modules, TLS with the certificate checked (and refused when it should
+be), Fernet and Argon2id with the launcher's parameters, HTTPS downloads
+through the NAT (7 of 8 at once), and the patcher's SHA-1, bz2 and bsdiff
+work on the SD card.
+
+| Test | Console | Bench, nx2-like (same image) |
+|---|---|---|
+| py-imports | PASS: 23 modules + the launcher's 4; **1.90 s from `TEST py-imports begin` to "imports done"** (1.42 s inside the interpreter); code mappings 18, at most 19 of 512; kernel blocks 327 | PASS: 0.28 s in the list |
+| py-noproc | PASS: 7 calls raise `ProcessesUnsupported` at once; `webbrowser.open` False; stock `subprocess` ENOSYS, stock `os.system` 127 | PASS |
+| py-files | PASS: TMPDIR, HOME, XDG on the card; 16 MiB temp file; JSON replaced atomically; **folders listed: `/mnt/data/nx2-test: 4 entries`, `/mnt/cache: 5 entries`, files told from folders** (issue #16 fixed by patch 0012; a folder made is usable at once: the hostfs patch) | PASS |
+| py-crypto | PASS: Argon2id known answer in 0.113 s (warm 0.110 s), +75 MB guest memory, kernel free 229 → 229 MB | PASS: 0.107 s, +67 MB |
+| py-keyring | PASS: set three 0.139 s, open 0.119 s; no password or user name in the file | PASS |
+| py-ssl | PASS: TLSv1.3 handshake + GET 47 ms, requests 45 ms; refused: system store, certifi's store, not-yet-valid certificate, wrong name; console clock 45 s behind the Mac (limit 120 s) | PASS |
+| py-downloads | **FAIL**: one connection reset by the Mac's server (above) | PASS |
+| py-patch | PASS: SHA-1 of the 50 MB file read from the card 151 MiB/s; bz2 of 100 MiB **7.1 MiB/s (14.0 s)**, streamed 7.1 MiB/s; SHA-1 567 MiB/s; bsdiff diff 1.94 s, patch in place 0.07 s | PASS: bz2 40 MiB/s |
+| py-live | PASS with `SKIP` (live request not allowed for this run) | same |
+
+## Numbers
+
+- **Start-up:** the first interpreter, cold: 1.90 s to "imports done"
+  (criterion: under 8 s). Mapping and patching the 9 MB interpreter: 15 +
+  6 ms; each later program in the list starts in about 0.5 s.
+- **Memory:** guest data 6,959 MB at start, at most 334 MB committed (the
+  patch test); image pool 474 MB free of 512 at worst; process memory
+  6,914–6,942 MB free between programs.
+- **Kernel blocks:** 145 before the first program, at most 403 (the
+  downloads), against 8,000.
+- **Counter reads rewritten** (`cntvct_el0` → `cntpct_el0`, C4): 12, in the
+  wheels' or the interpreter's code; nothing faulted.
+- **Shared memory:** `no shared memory for a file of 4 KB: its mappings will
+  all be at one address` (tqdm's semaphore, C3), and the next program's
+  reset went through (`STAGE next reset end rc=0` after every program:
+  patch 0011 on the console).
+
+## Findings
+
+1. **The fake API reset connections past a backlog of 5 on macOS** (above):
+   fixed, test added, re-run needed.
+2. **The log filter hid one check's result**: `check: Fernet refuses a
+   changed token: [REDACTED]` (the word "token" followed by a value). The
+   test passed (a failed check prints a `FAIL` line, which runlist would have
+   counted); the check's wording should change so that the line shows (next
+   image).
+3. **The patch work is about 5× slower than on the bench** (bz2 7 MiB/s
+   against 40): one core of the console against the Mac's. A full TTR update
+   of a few hundred MB of compressed files would take minutes; Phase 5 should
+   show progress, and the patcher's thread pool helps only with downloads.
+4. Known from Phase 3: `fresh memory is not cleared: cleared here` once
+   (upstream's check), the kernel's start messages.
