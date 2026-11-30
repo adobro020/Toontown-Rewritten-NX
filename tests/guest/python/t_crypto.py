@@ -51,7 +51,7 @@ def main() -> int:
     t.raises("Fernet refuses another key", lambda: Fernet(Fernet.generate_key()).decrypt(token),
              InvalidToken)
     tampered = token[:-6] + (b"AAAAAA" if token[-6:] != b"AAAAAA" else b"BBBBBB")
-    t.raises("Fernet refuses a changed token", lambda: f.decrypt(tampered), InvalidToken)
+    t.raises("Fernet refuses an altered message", lambda: f.decrypt(tampered), InvalidToken)
 
     base = nx2host.info()
     peak = [base.committed if base else 0]

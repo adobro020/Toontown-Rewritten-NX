@@ -48,6 +48,8 @@
 #include "hostpipes.h"
 #include "runlist.h"
 #include "guestenv.h"
+#include "protodrive.h"
+#include "cachetmp.h"
 #include "bridge.h"
 #include "log.h"
 
@@ -1356,6 +1358,50 @@ static char *read_guest_text(const char *path)
 static void pipe_line(const char *text)
 {
 	log_printf("fd%d: %s\n", GX_FD_HOST_OUT, text);
+	if (protodrive_active())
+		protodrive_line(text);
+}
+
+// The console's test build answers the adapter itself, by the program's
+// script (runlist.c @script, protodrive.c), and logs every step.
+static void drive_fail(const char *line)
+{
+	runlist_line(line);
+}
+
+// The program ended: its last lines on fd 4 first, then the script's verdict.
+static int drive_finish(void)
+{
+	hostpipes_drain(1000000000ULL);
+	return protodrive_finish();
+}
+
+static void drive_start(const char *name, const char *script)
+{
+	char *text = read_guest_text(script);
+
+	if (!text || protodrive_start(name, text, drive_fail) < 0) {
+		log_printf("FAIL drive %s: no script at %s\n", name, script);
+		runlist_line("FAIL drive: no script");
+	}
+	free(text);
+}
+
+// Issue #21: what an earlier run left in the guest's TMPDIR goes (a silent
+// end, C1, or HOME and sleep leave the launcher's temporary files there).
+static void empty_cache_tmp(void)
+{
+	unsigned long files;
+	unsigned long long bytes;
+	int ret;
+
+	stage_begin("cache-tmp");
+	ret = cachetmp_empty("/mnt/cache/tmp", &files, &bytes);
+	stage_end("cache-tmp", ret);
+	if (ret == 0)
+		log_printf("gx: /mnt/cache/tmp emptied: %lu file(s), %llu bytes\n", files, bytes);
+	else
+		log_printf("gx: /mnt/cache/tmp not emptied (%s)\n", lkl_strerror(ret));
 }
 
 static void fail_run(const char *what) __attribute__((noreturn));
@@ -1433,14 +1479,15 @@ static void run(void *arg)
 	populate_root();
 	mount_app_dirs();
 	guestenv_make_dirs(make_dir);
+	empty_cache_tmp();
 	gx_set_cpus(core_count);
 	for (int i = 0; i <= GX_FD_HOST_LAST; i++)
 		if (lkl_sys_open("/tmp/.stdio", LKL_O_RDWR | LKL_O_CREAT, 0644) != i)
 			fail_run("no descriptors for stdio");
 	if (hostpipes_start(pipe_line))
 		fail_run("no host pipes");
+	// fd 3 stays open: the protocol driver answers on it.
 	hostpipes_close(0);
-	hostpipes_close(GX_FD_HOST_IN);
 
 	if (gmem_init())
 		fail_run("no guest address space");
@@ -1448,9 +1495,10 @@ static void run(void *arg)
 	list = read_guest_text(TEST_LIST);
 	if (!list || (status_total = runlist_load(list, guest_env)) <= 0)
 		fail_run("no test list " TEST_LIST);
+	runlist_set_driver(drive_start, drive_finish);
 	first = runlist_first(&argc, &argv);
 	log_printf("gx: %d programs in %s\n", status_total, TEST_LIST);
-	gx_exec(first, argc, argv, guest_env);
+	gx_exec(first, argc, argv, runlist_envp());
 	log_printf("gx: %s could not be started\n", first);
 	runlist_exited(127);
 	host_exit(1);
@@ -1494,9 +1542,10 @@ int main(int argc, char **argv)
 	log_init(since_start);
 	if (log_open_file(LOG_PATH))
 		printf("cannot open %s\n", LOG_PATH);
-	log_printf("ttr-nx2 (unofficial) Phase 3 runtime test build %s: %d cores (mask %#lx), host heap %lu MB, "
+	log_printf("ttr-nx2 (unofficial) Phase 5 test build %s: %d cores (mask %#lx), host heap %lu MB, "
 		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
 	bridge_init(bridge_log, bridge_info);
+	bridge_set_secret(log_add_secret);
 	printf("TTR NX2 (unofficial) - runtime tests\n%s\n\nRunning; the log is %s\n\n", TTR_COMMIT, LOG_PATH);
 	consoleUpdate(NULL);
 	if (R_SUCCEEDED(threadCreate(&watchdog_thread, watchdog, NULL, NULL, 0x10000, GUEST_PRIO, -2))) {

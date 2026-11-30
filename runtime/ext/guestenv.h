@@ -15,7 +15,7 @@
 #pragma once
 
 // The variables, ending in NULL; GUESTENV_COUNT of them.
-#define GUESTENV_COUNT 12
+#define GUESTENV_COUNT 13
 extern char *guestenv_default[GUESTENV_COUNT + 1];
 
 // After the host has mounted /mnt/data and /mnt/cache: makes the folders

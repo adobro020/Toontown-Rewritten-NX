@@ -4,6 +4,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdint.h>
 
 #define GX_FD_HOST_IN 3    // host -> guest
 #define GX_FD_HOST_OUT 4   // guest -> host
@@ -20,5 +21,8 @@ int hostpipes_send(int guest_fd, const char *text, size_t len);
 int hostpipes_owns(int fd);
 // The last exit: every line the guest wrote to fd 4 is passed on first.
 void hostpipes_finish(void);
+// Waits (at most ns) until every line the guest wrote to fd 4 has been
+// passed on: before a program's result is judged.
+void hostpipes_drain(uint64_t ns);
 // End of input on fd 0 or 3.
 void hostpipes_close(int guest_fd);

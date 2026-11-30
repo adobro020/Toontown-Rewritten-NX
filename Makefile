@@ -27,7 +27,8 @@ HELLO_DIR := tests/toolchain/hello
 .PHONY: help doctor hooks reference images image-devkit image-bench image-ref \
         hello probe nro bench test test-nx2like rootfs deploy logs logserver \
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
-        rootfs-lock fixture fake-api-console deploy-python
+        rootfs-lock fixture fake-api-console deploy-python \
+        adapter-console deploy-adapter
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -136,6 +137,26 @@ deploy-python:
 	  $(CONSOLE_STAGE)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE)/cache/nx2-fixture.bz2:cache/nx2-fixture.bz2"
 
+# --- Phase 5 on the console (docs/hardware/phase-05-checklist.md) --------------
+# 1. `make adapter-console` in one terminal: the fake TTR API on this Mac with
+#    the 200 MB fixture (made once, build/fixtures/), writing the guest's
+#    redirect, CA and flow script into build/console-stage-05/data/nx2-test/.
+# 2. `make deploy-adapter` in another: the NRO, the root and those files.
+# Both only when the console's owner asked for the run (uploads are theirs).
+CONSOLE_STAGE5 := build/console-stage-05
+adapter-console: venv
+	@[ -n "$(ADVERTISE)" ] || { echo "adapter-console: no address; ADVERTISE=<this Mac's IP>" >&2; exit 1; }
+	$(VENV)/bin/python tools/drive.py serve --advertise $(ADVERTISE) --bind 0.0.0.0 --port 28790 \
+	  --stage $(CONSOLE_STAGE5) --big-mb $(or $(BIG_MB),200)
+
+deploy-adapter:
+	@[ -e $(CONSOLE_STAGE5)/data/nx2-test/adapter-flow.script ] || \
+	  { echo "deploy-adapter: start make adapter-console first" >&2; exit 1; }
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE5)/data/nx2-test/redirect.json:data/nx2-test/redirect.json \
+	  $(CONSOLE_STAGE5)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
+	  $(CONSOLE_STAGE5)/data/nx2-test/adapter-flow.script:data/nx2-test/adapter-flow.script"
+
 # --- tests --------------------------------------------------------------------
 # Python 3.12 venv with the launcher's packages and pytest, pinned in
 # tests/requirements.txt. Rebuilt when that file changes.
@@ -150,7 +171,8 @@ venv: $(VENV)/.stamp
 # Unit tests and the launcher contract suite (tests/launcher, Phase 2), then
 # proof that the run left the launcher submodule untouched (rule 3).
 test: venv
-	$(VENV)/bin/python -m pytest -p no:cacheprovider tests/unit tests/launcher
+	$(VENV)/bin/python tools/check_sttrl_contract.py --pin
+	$(VENV)/bin/python -m pytest -p no:cacheprovider tests/unit tests/launcher tests/adapter
 	@git -C third_party/Simple-TTR-Launcher status --porcelain | \
 	  { ! grep . ; } || { echo "test: launcher submodule is not clean" >&2; exit 1; }
 	@echo "test: third_party/Simple-TTR-Launcher clean after the run"
@@ -165,7 +187,8 @@ lint:
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
 	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py \
-	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py
+	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py \
+	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 
@@ -243,15 +266,21 @@ bench-build: image-bench lkl-bench
 # guest's Python tests (Phase 4) on the real root (make rootfs). TTR_LIVE=1
 # allows their one request to TTR's real servers (rule 5); off, it is a SKIP.
 PY_ENV = -e HOME=/tmp $(if $(TTR_LIVE),-e TTR_LIVE=1)
+# Then the launcher adapter (Phase 5): its scenarios, driven from the
+# container, and the console's list with the C driver. A 2 MB tmpfs is the
+# disk-full scenario's small file system.
+ADAPTER_ENV = $(PY_ENV) --tmpfs /nx2-small:rw,size=2m,mode=1777 -e NX2_SMALL_FS=/nx2-small
 bench: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh plain
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh plain
+	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh plain
 
 # The same under the console's constraints (ADR 0010), plus a deliberate
 # violation of each of C1-C4 and C6.
 test-nx2like: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh nx2like
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh nx2like
+	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh nx2like
 
 # The 100 MB patch fixture of the guest's tests (build/fixtures/).
 fixture:

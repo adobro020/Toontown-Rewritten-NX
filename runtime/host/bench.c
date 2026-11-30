@@ -26,7 +26,12 @@
 //   -m <host dir>:<guest dir>  mount a host directory with hostfs (as the
 //           console mounts data/, game/ and cache/ of the SD card)
 //   -p      fds 0, 3, 4 are pipes to the host; -i <text> is written to fd 0
-//           and to fd 3, then both are closed; lines on fd 4 go to the log
+//           and to fd 3, then both are closed; lines on fd 4 go to the log.
+//           With -L, fd 3 stays open for the protocol driver of a program
+//           with a script (runlist.c, protodrive.c)
+//   -P      as -p, but this program's stdin is relayed to the guest's fd 3
+//           and every line the guest writes to fd 4 goes to this program's
+//           stdout (tools/drive.py's gx transports; the log is then -l's)
 //   -l <file>  the log (default: standard error)
 //   -L <file>  run the programs of a list one after the other (runlist.c)
 #define _GNU_SOURCE
@@ -58,6 +63,8 @@
 #include "hostpipes.h"
 #include "runlist.h"
 #include "guestenv.h"
+#include "protodrive.h"
+#include "cachetmp.h"
 #include "bridge.h"
 #include "log.h"
 
@@ -827,9 +834,74 @@ static int net_up(int id)
 
 // ---------- main ----------
 
+static int relay;   // -P
+static pthread_mutex_t relay_lock = PTHREAD_MUTEX_INITIALIZER;
+
 static void pipe_line(const char *text)
 {
 	log_printf("fd%d: %s\n", GX_FD_HOST_OUT, text);
+	if (relay) {
+		// The protocol's lines, as the guest wrote them, to the driver.
+		pthread_mutex_lock(&relay_lock);
+		fputs(text, stdout);
+		fputc('\n', stdout);
+		fflush(stdout);
+		pthread_mutex_unlock(&relay_lock);
+	}
+	if (protodrive_active())
+		protodrive_line(text);
+}
+
+// -P: what the driver writes to our stdin goes to the guest's fd 3; its end
+// is the end of fd 3.
+static void relay_stdin(void *arg)
+{
+	char buf[4096];
+	ssize_t n;
+
+	(void)arg;
+	while ((n = read(0, buf, sizeof(buf))) > 0)
+		if (hostpipes_send(GX_FD_HOST_IN, buf, (size_t)n))
+			break;
+	hostpipes_close(GX_FD_HOST_IN);
+}
+
+static char *read_guest_text(const char *path);
+
+static void drive_fail(const char *line)
+{
+	runlist_line(line);
+}
+
+// The program ended: its last lines on fd 4 first, then the script's verdict.
+static int drive_finish(void)
+{
+	hostpipes_drain(1000000000ULL);
+	return protodrive_finish();
+}
+
+static void drive_start(const char *name, const char *script)
+{
+	char *text = read_guest_text(script);
+
+	if (!text || protodrive_start(name, text, drive_fail) < 0) {
+		log_printf("FAIL drive %s: no script at %s\n", name, script);
+		runlist_line("FAIL drive: no script");
+	}
+	free(text);
+}
+
+// Issue #21: what an earlier run left in the guest's TMPDIR goes.
+static void empty_cache_tmp(void)
+{
+	unsigned long files;
+	unsigned long long bytes;
+	int ret = cachetmp_empty("/mnt/cache/tmp", &files, &bytes);
+
+	if (ret == 0)
+		log_printf("gx: /mnt/cache/tmp emptied: %lu file(s), %llu bytes\n", files, bytes);
+	else if (ret != -LKL_ENOENT)
+		log_printf("gx: /mnt/cache/tmp not emptied (%s)\n", lkl_strerror(ret));
 }
 
 // A file of the guest's root (the test list lives there, as on the console).
@@ -879,6 +951,8 @@ int main(int argc, char **argv)
 			nx2like = 1;
 		else if (!strcmp(argv[arg], "-p"))
 			pipes = 1;
+		else if (!strcmp(argv[arg], "-P"))
+			pipes = relay = 1;
 		else if (!strcmp(argv[arg], "-i") && arg + 1 < argc)
 			pipe_text = argv[++arg];
 		else if (!strcmp(argv[arg], "-e") && arg + 1 < argc && env_count < GUESTENV_COUNT + 28)
@@ -920,6 +994,7 @@ int main(int argc, char **argv)
 		gx_refuse_wx = 1;
 	}
 	bridge_init(bridge_log, bridge_info);
+	bridge_set_secret(log_add_secret);
 
 	if (stat(argv[arg], &root)) {
 		log_printf("gx: cannot read %s\n", argv[arg]);
@@ -982,6 +1057,7 @@ int main(int argc, char **argv)
 	if (mount_host_dirs())
 		return 1;
 	guestenv_make_dirs(make_dir);
+	empty_cache_tmp();
 	if (cpu_count)
 		gx_set_cpus(cpu_count);
 	// Descriptors 0-2 are the host console; keep the kernel from handing
@@ -1004,7 +1080,14 @@ int main(int argc, char **argv)
 			hostpipes_send(GX_FD_HOST_IN, pipe_text, strlen(pipe_text));
 		}
 		hostpipes_close(0);
-		hostpipes_close(GX_FD_HOST_IN);
+		if (relay) {
+			if (host_thread_start(relay_stdin, NULL)) {
+				log_printf("gx: cannot relay stdin\n");
+				return 1;
+			}
+		} else if (pipe_text || !list_path) {
+			hostpipes_close(GX_FD_HOST_IN);
+		}
 	} else {
 		for (int i = 0; i < 3; i++)
 			if (lkl_sys_open("/tmp/.stdio", LKL_O_RDWR | LKL_O_CREAT, 0644) != i) {
@@ -1033,6 +1116,7 @@ int main(int argc, char **argv)
 			log_printf("gx: no programs in %s\n", list_path);
 			return 1;
 		}
+		runlist_set_driver(drive_start, drive_finish);
 		prog = runlist_first(&prog_argc, &prog_argv);
 	} else {
 		prog = argv[arg + 1];
@@ -1040,7 +1124,7 @@ int main(int argc, char **argv)
 		prog_argv = argv + arg + 1;
 	}
 	log_printf("gx: running %s\n", prog);
-	gx_exec(prog, prog_argc, prog_argv, guest_env);
+	gx_exec(prog, prog_argc, prog_argv, list_path ? runlist_envp() : guest_env);
 	log_printf("gx: %s could not be started\n", prog);
 	if (runlist_active()) {
 		runlist_exited(127);

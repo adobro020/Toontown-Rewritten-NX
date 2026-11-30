@@ -28,7 +28,12 @@ typedef void (*bridge_info_fn)(struct bridge_sys_info *out);
 // Where sys.log lines go (the host log, with its redaction filter).
 typedef void (*bridge_log_fn)(int level, const char *text);
 
+// Where sys.secret values go (the host log's log_add_secret(): 0 or -1).
+typedef int (*bridge_secret_fn)(const char *value);
+
 void bridge_init(bridge_log_fn log, bridge_info_fn info);
+// Set after bridge_init(); without it sys.secret answers -ENOSYS.
+void bridge_set_secret(bridge_secret_fn fn);
 // Replaces the handler of (ns, fn). version is the namespace's version for
 // its ping (the largest given wins). Returns 0 or -1.
 int bridge_register(uint32_t ns, uint32_t fn, uint32_t version, bridge_handler handler);

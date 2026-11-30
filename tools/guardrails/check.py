@@ -32,6 +32,9 @@ MAX_BLOB_BYTES = 5 * 1024 * 1024
 GAME_FILE_PATTERNS = ("ttrengine*", "*.mf", "phase_*.mf")
 LAUNCHER_PATH = "third_party/Simple-TTR-Launcher"
 LAUNCHER_PIN_FILE = "third_party/launcher.pin"
+# The pinned commit's tree hash: what the checked-out launcher's HEAD^{tree}
+# must be (Phase 5: "the launcher submodule tree hash equals the pinned one").
+LAUNCHER_TREE_FILE = "third_party/launcher.tree"
 ALLOWLIST_FILE = "tools/guardrails/cookie-allowlist.txt"
 GITLINK_MODE = "160000"
 # Files that hold this machine's private settings (the console's address on
@@ -190,6 +193,14 @@ def check_launcher_worktree(repo: Path) -> list[str]:
     if head != pin:
         problems.append(f"launcher-pin: checked-out launcher is at "
                         f"{head[:12]}, pinned is {(pin or 'missing')[:12]}")
+    tree = str(git(sub, "rev-parse", "HEAD^{tree}", other_repo=True)).strip()
+    try:
+        pinned_tree = str(git(repo, "show", f":{LAUNCHER_TREE_FILE}")).strip()
+    except subprocess.CalledProcessError:
+        pinned_tree = ""
+    if tree != pinned_tree:
+        problems.append(f"launcher-pin: the launcher's tree is {tree[:12]}, pinned tree "
+                        f"({LAUNCHER_TREE_FILE}) is {(pinned_tree or 'missing')[:12]}")
     dirty = str(git(sub, "status", "--porcelain", "--ignored=no",
                     other_repo=True))
     if dirty.strip():

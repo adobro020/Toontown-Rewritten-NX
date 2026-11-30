@@ -11,6 +11,7 @@
 #define E_NOSYS 38
 #define E_FAULT 14
 #define E_INVAL 22
+#define E_NOSPC 28
 
 static struct {
 	bridge_handler fn[MAX_FN];
@@ -21,6 +22,7 @@ static struct {
 
 static bridge_log_fn log_out;
 static bridge_info_fn info_of;
+static bridge_secret_fn secret_add;
 
 static long ping(const void *in, size_t in_len, void *out, size_t out_len);
 
@@ -80,6 +82,27 @@ static long sys_info(const void *in, size_t in_len, void *out, size_t out_len)
 	return 0;
 }
 
+// sys.secret: "<value>\0". The value joins the host log's filter (rule 4):
+// the guest registers a password, token or cookie the moment it holds one.
+// Never logged, not even its length.
+static long sys_secret(const void *in, size_t in_len, void *out, size_t out_len)
+{
+	const char *text = in;
+
+	(void)out;
+	(void)out_len;
+	if (in_len < 2 || in_len > LINE_MAX_LEN || text[in_len - 1] || strlen(text) != in_len - 1)
+		return -E_INVAL;
+	if (!secret_add)
+		return -E_NOSYS;
+	return secret_add(text) ? -E_NOSPC : 0;
+}
+
+void bridge_set_secret(bridge_secret_fn fn)
+{
+	secret_add = fn;
+}
+
 void bridge_init(bridge_log_fn log, bridge_info_fn info)
 {
 	memset(ns_table, 0, sizeof(ns_table));
@@ -89,6 +112,7 @@ void bridge_init(bridge_log_fn log, bridge_info_fn info)
 		ns_table[ns].fn[NX2HOST_FN_PING] = ping;
 	bridge_register(NX2HOST_SYS, NX2HOST_SYS_LOG, 1, sys_log);
 	bridge_register(NX2HOST_SYS, NX2HOST_SYS_INFO, 1, sys_info);
+	bridge_register(NX2HOST_SYS, NX2HOST_SYS_SECRET, 2, sys_secret);
 }
 
 int bridge_register(uint32_t ns, uint32_t fn, uint32_t version, bridge_handler handler)
