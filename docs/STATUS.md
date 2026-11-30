@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-30 (Phase 4: done; G4 passed on the console, handheld).
+Last updated: 2026-11-30 (Phase 5: bench and macOS done; the console run pending human).
 
 ## Feasibility gates
 
@@ -24,7 +24,7 @@ Last updated: 2026-11-30 (Phase 4: done; G4 passed on the console, handheld).
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
 | 3 | gx runtime | **done** (2026-11-29; handheld run passed, docked skipped by the owner) | see below; `docs/runtime-notes.md`; `docs/hardware/phase-03-20261129-handheld.md` |
 | 4 | Python guest (G4) | **done** (2026-11-30; console 9 of 9, handheld) | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
-| 5 | Launcher adapter | not started | |
+| 5 | Launcher adapter | **done on macOS and the bench; console run pending human** | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-checklist.md` |
 | 6 | Native login UI | not started | |
 | 7 | Box64 interpreter (G5) | not started | |
 | 8 | Display, audio, input | not started | |
@@ -214,6 +214,62 @@ Deviations from the phase prompt, with reasons:
   the guest runs them; C7 forbids the processes anyway).
 - The live TTR test is opt-in (`TTR_LIVE=1`): CI runs `make bench` on every
   push, and rule 5 allows one request per test run, chosen by a person.
+
+### Phase 5 acceptance
+
+Branch `phase-05/launcher-adapter` (local commits on `origin/main` `71f3e55`;
+not pushed). Evidence from commit `b37e3cb` (code) unless noted; the root
+image `89b84e10…fdb80` (`make rootfs`, the same in the bench runs and in `make
+nro`).
+
+| Criterion | State | Evidence |
+|---|---|---|
+| CI check: the launcher submodule tree hash equals the pinned one | **done locally; CI pending the push** | `third_party/launcher.tree` = `7bd127e…` (`af80b26^{tree}`); the guard rails compare it with the checked-out launcher's `HEAD^{tree}` (`guardrails: ok`; `tests/unit/test_guardrails.py`: missing and wrong pinned tree refused). CI also runs `tools/check_sttrl_contract.py --pin` (the files equal the pin, blob by blob) as its own step |
+| Phase 2 scenarios through the adapter and driver, three environments | **done** | macOS (`make test`): `34 passed` in `tests/adapter` (140 in all). `make bench`: `== adapter plain: 34 passed in 34.96s`. `make test-nx2like`: `== adapter nx2like: 34 passed in 35.61s`. Scenarios: success with a fresh install and the handoff; wrong-password banner (verbatim); token accepted on the second try (two token prompts, banners in each prompt's context, the last responseToken echoed); token rejected; queue 3 → 2 → 1; network down then recovered (three refused connections, upstream's retries, the next `play` succeeds); bsdiff update (patches fetched, not full files); hash mismatch; disk full (a real ENOSPC: a 2 MB HFS+ image on the Mac, a 2 MB tmpfs on the bench); mirror list down; engine missing; handoff cancelled by the host; cancel at every prompt of every flow (14 cases) |
+| Account management: add, change password, remove, wrong master password ×3 | **done** | same three runs: `test_add_account_then_play_stored`, `test_change_password` (out-of-range choice asked again; the login sends the new password), `test_remove_account`, `test_wrong_master_password_three_times` (settings unchanged, no request); plus the policy tests (ADR 0012) |
+| Leak scan of every log and file under data/, cache/, logs/ after the suite, automated | **done** | after each test, every file under its data/, cache/, logs/ and install folder, and every log (adapter or gx log, the driver's transcript), searched for every secret it used, plain and in base64: `leak scan (local|gx-plain|gx-nx2like): 34 tests' … searched …: 0 found`. The control `tests/unit/test_drive_scan.py` finds a planted one in each folder and form. The bench also fails on any `[REDACTED]` in a host log: `PASS  no [REDACTED] in any host log` (issue #23) |
+| Handoff: stub engine by execve, both variables, working directory, interpreter's threads and memory gone | **done** | every success scenario (three environments): `"gameserver_set":true,"playvar_set":true`, cwd = argv1's directory = the install directory. Under gx (counters, nx2-like, the console's list): interpreter `threads 2, committed 86,712,320` → stub engine `1 guest thread(s), 14276 KB committed`; the suite asserts 1 thread and less than a quarter of the memory |
+| A release build ignores the redirect flag (test) | **done** | `tests/unit/test_adapter_release.py`: the release copy (`tools/stage_adapter.py --build release`, no `nx2_testhooks.py`) logs `release build, test redirect IGNORED` first and connects to `www.toontownrewritten.com:443` (refused by the test's socket guard), never the redirect; the debug control goes to the redirect |
+| Drift check passes at the pin, fails on a renamed function | **done** | `contract: ok (16 functions, 10 module names, 9 calls, 14 prompts, 7 texts, files equal the pin)`; `tests/unit/test_sttrl_contract.py`: `helper.confirm` renamed in a copy → `contract: FAIL helper.confirm: not defined`, exit 1; five other drifts named too |
+| Hardware: scripted fake-server flow, login to stub-engine handoff, over Wi-Fi, 200 MB fixture with its hash verified | **pending human** | `docs/hardware/phase-05-checklist.md` (`make adapter-console`, `make deploy-adapter`). Rehearsed on the bench with the same list, script language and C driver and an 8 MB file: `PASS  drive-list (12 steps; cache/tmp emptied at start)` in both modes. Console build `b37e3cb`: `ttr-nx2.nro` `bc5e1dfd…76c2` |
+
+Deliverables: `guest/adapter/` (`nx2_launcher.py`, `nx2_shims.py`,
+`nx2_protocol.py`, `nx2_secrets.py`, `nx2_contract.py`, `nx2_build.py`,
+`nx2_testhooks.py`), `docs/protocol.md`, `tools/drive.py`,
+`tools/check_sttrl_contract.py`, `tools/stage_adapter.py`,
+`tests/stub-engine/`, `tests/adapter/`, ADR 0012, the hardware checklist.
+Runtime: `gx-bench -P`, `runtime/ext/protodrive.c` (the console's scripted
+driver), per-program scripts and variables in test lists, `hostpipes_drain`,
+16 KB protocol lines, `sys.secret` (`docs/runtime-notes.md` §9).
+
+Issues: **#21** done (`runtime/ext/cachetmp.c`: the host empties `cache/tmp`
+before the first program; the bench leaves a file and a folder and checks
+they are gone; the console log will show `/mnt/cache/tmp emptied`). **#23**
+done (the guest test reworded; two of the adapter's own lines and the prompt
+labels reworded the same way; the bench fails on any `[REDACTED]` in a host
+log). Noted, not taken: #19 (NAT DNS, upstream), #20 (bench model of
+Horizon's fs calls; the console run of `cachetmp.c` is its only check until
+then).
+
+Deviations from the phase prompt, with reasons:
+
+- `thread_map` does not exist in launcher 4.0 (contract §2): the patcher's
+  `ThreadPoolExecutor` is capped instead, through a `Patcher` subclass (4
+  workers, `NX2_DOWNLOAD_WORKERS`). The console run measures whether 4 suits
+  the card and the NAT.
+- Two substitutions beyond the prompt's list, both in `nx2_contract.py` and
+  checked: `launcher.platform`/`patcher.sys` report Linux (the game is always
+  the Linux build under Box64; on the Mac upstream would pick the macOS app),
+  and `launcher.requests` wraps `post` (the login answer's tokens and cookie
+  registered before the launcher reads them). `Encrypt.decrypt` is wrapped
+  for the same reason.
+- Messages beyond the prompt's list: `ready`, `result` (a command's outcome),
+  `accounts`/`settings` after every command, and `engine` (tests only).
+- The console runs only the scripted flow (one program); Phase 4's Python
+  tests stay on the bench (`/etc/bench.txt`). The fixture's "game" goes to
+  `cache/nx2-test/game/`, not `game/`.
+- The release image is not built yet (Phase 12): `rootfs/build.sh` takes
+  `NX2_BUILD=release`; the test stages the release adapter on the Mac.
 
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
@@ -421,3 +477,11 @@ firmware change.
     untested (nothing of ours uses one); resets cost about 57 ms on the
     console since the 512 GB arena (they walk the hole too). Issue #16:
     fixed by patch 0012 (the console lists folders); closed by PR #18.
+24. **Phase 5 console run (open).** The scripted flow uploads about 160 MB
+    (`make deploy-adapter`) and downloads 200 MB of made-up data from the
+    Mac over Wi-Fi into `cache/nx2-test/game/` (about 500 MB free needed
+    during the run). No request to TTR. Your go-ahead is needed for the
+    upload and the run (`docs/hardware/phase-05-checklist.md`).
+25. **Push and PR for Phase 5 (open).** Two local commits plus this STATUS
+    update on `phase-05/launcher-adapter`; nothing pushed. The PR would close
+    #21 and #23.
