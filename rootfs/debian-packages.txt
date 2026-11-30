@@ -1,0 +1,15 @@
+# The Debian 12 arm64 packages of the guest's root (rootfs/build.sh), one per
+# line; their dependencies come with them. Extracted with mmdebstrap's
+# "extract" variant: no maintainer scripts run (there is nothing to run them
+# in, and nothing in the guest needs what they set up).
+#
+# glibc and ld.so: python3.12 (python-build-standalone) needs only libc,
+# libm, libpthread, libdl, libutil, librt and libgcc_s.
+libc6
+libgcc-s1
+# CPython's own zlib, bz2 and OpenSSL are linked into it; these are the
+# system's, for wheels that would look for them.
+zlib1g
+libbz2-1.0
+# Mozilla's CA list for ssl's default context (requests uses certifi's).
+ca-certificates

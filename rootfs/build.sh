@@ -1,0 +1,218 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Builds the guest's root file system, build/rootfs/rootfs.ext4 (Phase 4):
+#
+#   /lib, /usr, /etc   a minimal Debian 12 arm64 base (rootfs/debian-packages.txt
+#                      and their dependencies), extracted with mmdebstrap
+#   /opt/python        CPython 3.12 for aarch64-unknown-linux-gnu, the stripped
+#                      python-build-standalone build (rootfs/pins.env), with the
+#                      launcher's packages as wheels (rootfs/requirements.lock)
+#   /opt/ttr-nx2       our guest code (guest/adapter), the guest tests
+#                      (tests/guest/python) and the launcher's source, unmodified
+#   /etc/console.txt   the test list the console build runs; /etc/bench.txt the
+#                      bench's
+#
+# Run by `make rootfs`, as root in docker/bench-arm64 (mmdebstrap and chroot);
+# the results are given back to the user by the Makefile. Reproducible: the
+# same pins give the same image, byte for byte (SOURCE_DATE_EPOCH, fixed ids,
+# PYTHONHASHSEED=0 for the bytecode, sorted file lists). Downloads are checked
+# against the hashes in rootfs/ and kept in build/rootfs-downloads/.
+#
+# The tree is built in the container's own file system, not in the Mac's
+# shared folder: tar's hard links (terminfo) and chroot need a real one.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+. "$ROOT/rootfs/pins.env"
+# shellcheck source=rootfs/wheels.sh
+. "$ROOT/rootfs/wheels.sh"
+export SOURCE_DATE_EPOCH LC_ALL=C TZ=UTC
+OUT=$ROOT/build/rootfs
+DL=$ROOT/build/rootfs-downloads
+STAGE=${STAGE:-/tmp/ttr-nx2-rootfs}
+PY=/opt/python/bin/python3.12
+SITE=/opt/python/lib/python3.12/site-packages
+SNAP=http://snapshot.debian.org/archive
+[ "$(id -u)" = 0 ] || { echo "rootfs: run as root in the container (make rootfs)" >&2; exit 1; }
+
+rm -rf "$STAGE" "$OUT"
+mkdir -p "$OUT" "$DL/debs" "$DL/wheels"
+step() { echo "== rootfs: $*"; }
+
+# ---------- Debian base ----------
+step "Debian $DEBIAN_SUITE arm64 base from snapshot $DEBIAN_SNAPSHOT"
+packages=$(grep -v '^\s*#' "$ROOT/rootfs/debian-packages.txt" | grep . | paste -sd, -)
+mkdir -p "$OUT/debs"
+# Signatures checked with Debian's archive keyring (apt verifies the
+# snapshot's Release files). The .deb files apt fetched are listed with
+# their hashes (the package manifest, for the licences) and kept.
+mmdebstrap --quiet --variant=extract --mode=chrootless --architectures=arm64 \
+	--include="$packages" --keyring=/usr/share/keyrings/debian-archive-keyring.gpg \
+	--aptopt='Acquire::Check-Valid-Until "false"' --aptopt='Acquire::Retries "5"' \
+	--skip=cleanup/apt/cache \
+	"$DEBIAN_SUITE" "$STAGE" \
+	"deb [check-valid-until=no] $SNAP/debian/$DEBIAN_SNAPSHOT $DEBIAN_SUITE main" \
+	"deb [check-valid-until=no] $SNAP/debian/$DEBIAN_SNAPSHOT $DEBIAN_SUITE-updates main" \
+	"deb [check-valid-until=no] $SNAP/debian-security/$DEBIAN_SNAPSHOT $DEBIAN_SUITE-security main"
+cp "$STAGE"/var/cache/apt/archives/*.deb "$OUT/debs/"
+ls "$OUT"/debs/*.deb >/dev/null || { echo "rootfs: mmdebstrap fetched no packages" >&2; exit 1; }
+cp -n "$OUT"/debs/*.deb "$DL/debs/" 2>/dev/null || true
+{
+	echo "# Debian packages in the guest's root (rootfs/build.sh): package version"
+	echo "# architecture sha256-of-the-.deb. Generated; the build fails if it changes."
+	for d in "$OUT"/debs/*.deb; do
+		printf '%s %s %s %s\n' "$(dpkg-deb -f "$d" Package)" "$(dpkg-deb -f "$d" Version)" \
+			"$(dpkg-deb -f "$d" Architecture)" "$(sha256sum "$d" | cut -d' ' -f1)"
+	done | sort
+} >"$OUT/debian-packages.lock"
+rm -rf "$OUT/debs"
+# No apt, dpkg or package database in the guest: nothing installs there.
+rm -rf "$STAGE"/etc/apt "$STAGE"/var/lib/apt "$STAGE"/var/cache/apt "$STAGE"/var/lib/dpkg \
+	"$STAGE"/var/log "$STAGE"/usr/share/man "$STAGE"/usr/share/info "$STAGE"/usr/share/lintian
+# Mozilla's certificates as one bundle, as update-ca-certificates (the
+# package's maintainer script, not run in an extract) would make it.
+mkdir -p "$STAGE/etc/ssl/certs"
+find "$STAGE/usr/share/ca-certificates/mozilla" -name '*.crt' | sort | while read -r c; do
+	cat "$c"
+	[ -z "$(tail -c1 "$c")" ] || echo
+done >"$STAGE/etc/ssl/certs/ca-certificates.crt"
+ln -sf certs/ca-certificates.crt "$STAGE/etc/ssl/cert.pem"
+
+# The guest half of the host bridge (guest/shims), for nx2host.py. No -g:
+# the same bytes from the same source.
+mkdir -p "$STAGE/usr/lib"
+gcc -O2 -Wall -Wextra -Werror -shared -fPIC -Wl,-soname,libnx2host.so -Wl,--build-id=none \
+	"$ROOT/guest/shims/nx2host.c" -o "$STAGE/usr/lib/libnx2host.so"
+
+# ---------- CPython ----------
+step "CPython $PY_VERSION (python-build-standalone $PBS_RELEASE, stripped)"
+tgz=cpython-$PY_VERSION+$PBS_RELEASE-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz
+if ! echo "$PY_SHA256  $DL/$tgz" | sha256sum -c --quiet - >/dev/null 2>&1; then
+	curl -fsSL --retry 5 -o "$DL/$tgz" \
+		"https://github.com/astral-sh/python-build-standalone/releases/download/$PBS_RELEASE/$tgz"
+	echo "$PY_SHA256  $DL/$tgz" | sha256sum -c --quiet -
+fi
+mkdir -p "$STAGE/opt/python"
+tar -xzf "$DL/$tgz" -C "$STAGE/opt/python" --strip-components=1 --no-same-owner
+# What the guest never runs (rootfs/README.md, "What is left out").
+L=$STAGE/opt/python/lib
+rm -rf "$L"/python3.12/test "$L"/python3.12/idlelib "$L"/python3.12/tkinter \
+	"$L"/python3.12/turtledemo "$L"/python3.12/turtle.py "$L"/python3.12/ensurepip \
+	"$L"/python3.12/lib2to3 "$L"/python3.12/config-3.12-aarch64-linux-gnu \
+	"$L"/python3.12/lib-dynload/_tkinter.*.so "$L"/tcl* "$L"/tk* "$L"/itcl* "$L"/thread* \
+	"$L"/libpython3* "$L"/pkgconfig \
+	"$STAGE"/opt/python/include "$STAGE"/opt/python/share \
+	"$STAGE"/opt/python/bin/idle3* "$STAGE"/opt/python/bin/pydoc3* \
+	"$STAGE"/opt/python/bin/2to3* "$STAGE"/opt/python/bin/python3*-config
+find "$STAGE/opt/python" -name __pycache__ -prune -exec rm -rf {} +
+# The interpreter is one static program: it must not need the shared library
+# just removed.
+if readelf -d "$STAGE$PY" | grep -q 'NEEDED.*libpython'; then
+	echo "rootfs: $PY needs libpython" >&2
+	exit 1
+fi
+
+# ---------- wheels ----------
+step "wheels (rootfs/requirements.lock, --require-hashes --only-binary=:all:)"
+build_pwinput "$ROOT/rootfs/build-requirements.lock" "$DL" "$DL/wheels"
+"$HOST_PY" -m pip download -q --require-hashes --only-binary=:all: --no-deps \
+	--find-links "$DL/wheels" -d "$DL/wheels" -r "$ROOT/rootfs/requirements.lock"
+# Installed by the image's own interpreter, in the image (chroot): the paths
+# in the installed files are the guest's.
+mkdir -p "$STAGE/tmp/wheels" "$STAGE/dev" "$STAGE/proc"
+cp "$DL"/wheels/*.whl "$ROOT/rootfs/requirements.lock" "$STAGE/tmp/wheels/"
+# (The image has no env or shell: the environment is set outside the chroot.)
+in_root() { env -i PATH=/opt/python/bin:/usr/bin:/bin HOME=/tmp TERM=dumb PYTHONHASHSEED=0 \
+	SOURCE_DATE_EPOCH="$SOURCE_DATE_EPOCH" LC_ALL=C "$(command -v chroot)" "$STAGE" "$@"; }
+in_root $PY -m pip install -q --no-index --find-links /tmp/wheels --require-hashes \
+	--only-binary=:all: --no-deps --no-compile --no-cache-dir --disable-pip-version-check \
+	--root-user-action=ignore -r /tmp/wheels/requirements.lock
+# pip itself came with CPython and is not needed in the guest: nothing
+# installs there.
+in_root $PY -m pip uninstall -q -y --root-user-action=ignore pip
+rm -rf "$STAGE/tmp/wheels"
+rm -f "$STAGE"/opt/python/bin/pip*
+
+# ---------- our code ----------
+step "/opt/ttr-nx2: adapter, guest tests, the launcher (unmodified)"
+mkdir -p "$STAGE/opt/ttr-nx2/adapter" "$STAGE/opt/ttr-nx2/tests" "$STAGE/opt/ttr-nx2/launcher"
+cp "$ROOT"/guest/adapter/*.py "$STAGE/opt/ttr-nx2/adapter/"
+cp "$ROOT"/tests/guest/python/*.py "$STAGE/opt/ttr-nx2/tests/"
+# Every file of the pinned launcher except its text menu's start, as it is
+# (rule 3: the tree is the submodule's, byte for byte).
+for f in launcher.py patcher.py encrypt.py helper.py main.py LICENSE requirements.txt; do
+	cp "$ROOT/third_party/Simple-TTR-Launcher/$f" "$STAGE/opt/ttr-nx2/launcher/"
+done
+git -C "$ROOT/third_party/Simple-TTR-Launcher" rev-parse HEAD >"$STAGE/opt/ttr-nx2/launcher/COMMIT"
+# Our adapter is on every guest interpreter's path, and its runtime policy
+# (nx2_runtime: no processes, C7) is set up at start by sitecustomize.
+echo /opt/ttr-nx2/adapter >"$STAGE$SITE/ttr-nx2.pth"
+cp "$ROOT/guest/adapter/sitecustomize.py" "$STAGE$SITE/sitecustomize.py"
+rm -f "$STAGE/opt/ttr-nx2/adapter/sitecustomize.py"
+
+# ---------- /etc and mount points ----------
+step "/etc, mount points, test lists"
+# gx and the hosts mount proc, sysfs and tmpfs on these, and the SD card's
+# folders under /mnt; the root is read-only, so they must be in the image.
+mkdir -p "$STAGE"/{proc,sys,dev,tmp,run,root,mnt}
+rm -rf "${STAGE:?}"/dev/* "${STAGE:?}"/proc/*
+echo "127.0.0.1 localhost" >"$STAGE/etc/hosts"
+echo "hosts: files dns" >"$STAGE/etc/nsswitch.conf"
+# The NAT's resolver (gx nat.h NAT_DNS): it forwards to the DNS servers of
+# the console's network settings (nifm, runtime/host/nx.c) or the bench
+# container's, so the file never needs rewriting (ADR 0011).
+# single-request: glibc asks for A and AAAA together on one socket, and the
+# NAT keeps one question per socket, so the second answer was dropped and
+# every lookup of both families waited out the 5 s timeout. One after the
+# other, both are answered.
+printf 'nameserver 10.0.2.3\noptions single-request\n' >"$STAGE/etc/resolv.conf"
+printf 'root:x:0:0:root:/mnt/data/home:/bin/false\n' >"$STAGE/etc/passwd"
+printf 'root:x:0:\n' >"$STAGE/etc/group"
+echo ttr-nx2 >"$STAGE/etc/hostname"
+cp "$ROOT/tests/guest/python/lists/console.txt" "$ROOT/tests/guest/python/lists/bench.txt" "$STAGE/etc/"
+# No machine id: nothing in the guest reads one.
+rm -f "$STAGE/etc/machine-id"
+
+# ---------- bytecode ----------
+step "bytecode (unchecked-hash: the image is read-only and never stale)"
+# -S: no site, so no module being compiled is loaded in the compiler too
+# (marshal writes an object it holds more than once differently).
+in_root $PY -S -m compileall -q --invalidation-mode unchecked-hash \
+	/opt/python/lib/python3.12 /opt/ttr-nx2 >"$OUT/compileall.log" 2>&1 ||
+	{ cat "$OUT/compileall.log" >&2; exit 1; }
+
+# ---------- checks ----------
+step "checks: every installed package is in the lock"
+cp "$ROOT/rootfs/check_installed.py" "$ROOT/rootfs/requirements.lock" "$STAGE/tmp/"
+in_root $PY -I -B /tmp/check_installed.py /tmp/requirements.lock >"$OUT/python-packages.txt" ||
+	{ cat "$OUT/python-packages.txt" >&2; exit 1; }
+rm -f "$STAGE/tmp/check_installed.py" "$STAGE/tmp/requirements.lock"
+cp "$ROOT/rootfs/requirements.lock" "$OUT/requirements.lock"
+if ! cmp -s "$OUT/debian-packages.lock" "$ROOT/rootfs/debian-packages.lock"; then
+	if [ "${UPDATE_LOCK:-}" = 1 ]; then
+		cp "$OUT/debian-packages.lock" "$ROOT/rootfs/debian-packages.lock"
+		echo "rootfs: rootfs/debian-packages.lock updated"
+	else
+		echo "rootfs: the Debian packages differ from rootfs/debian-packages.lock:" >&2
+		diff "$ROOT/rootfs/debian-packages.lock" "$OUT/debian-packages.lock" >&2 || true
+		echo "rootfs: (UPDATE_LOCK=1 make rootfs to accept)" >&2
+		exit 1
+	fi
+fi
+
+# ---------- the image ----------
+step "rootfs.ext4"
+"$ROOT/tools/mkext4.sh" "$STAGE" "$OUT/rootfs.ext4" "$FS_LABEL" "$FS_UUID" "$FS_HASH_SEED" \
+	"$SOURCE_DATE_EPOCH" "$OUT/files.txt"
+size=$(stat -c %s "$OUT/rootfs.ext4")
+used=$(du -sk --apparent-size "$STAGE" | cut -f1)
+{
+	echo "image: $size bytes ($((size >> 20)) MiB), files $((used >> 10)) MiB"
+	for d in opt/python/lib/python3.12 opt/python/lib/python3.12/site-packages opt/python/bin usr/lib usr/share opt/ttr-nx2; do
+		printf '  %-42s %6s KiB\n' "/$d" "$(du -sk --apparent-size "$STAGE/$d" | cut -f1)"
+	done
+	echo "sha256: $(sha256sum "$OUT/rootfs.ext4" | cut -d' ' -f1)"
+} | tee "$OUT/size.txt"
+[ "$size" -lt $((300 << 20)) ] || { echo "rootfs: over the 300 MB budget" >&2; exit 1; }
+rm -rf "$STAGE"

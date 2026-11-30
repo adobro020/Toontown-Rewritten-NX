@@ -1,0 +1,9 @@
+# The launcher's requirements.txt at the pinned commit (4.0), for the guest.
+# rootfs/lock.sh resolves these to rootfs/requirements.lock (versions as in
+# tests/requirements.txt, which the Mac and the bench use).
+bsdiff4==1.4.4
+cryptography==50.0.2
+keyring==25.7.0
+pwinput==1.0.3
+requests==2.34.2
+tqdm==4.70.1
