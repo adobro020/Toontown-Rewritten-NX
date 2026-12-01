@@ -1,0 +1,23 @@
+# The same login with touch only: every step is a tap on what is drawn.
+config notice-accepted
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
+guest {"type":"settings","stored_accounts":true,"encrypted":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+tap "Play as fixture-user"
+expect sent "command":"play" "account":1
+guest {"type":"prompt","id":1,"kind":"secret","purpose":"master_password","label":"Enter your master password","context":[],"max_length":256}
+expect screen master-password
+expect text "Type your master password. It unlocks the accounts saved on this console."
+snap master-password
+keyboard "Master-Key-77"
+tap "Type master password"
+expect keyboard password
+expect sent "id":1 "value":"Master-Key-77"
+guest {"type":"status","text":"Requesting login...","severity":"info","source":"launcher"}
+guest {"type":"handoff","id":2,"engine":"/mnt/game/TTREngine","cwd":"/mnt/game","exec":"/opt/box64/bin/box64","interpreter":{"threads":2}}
+expect screen handoff
+wait 16
+expect release
+release
+expect sent "id":2 "value":true

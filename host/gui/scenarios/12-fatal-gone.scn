@@ -1,0 +1,9 @@
+# The guest's end closing before the handoff is a stop too.
+config notice-accepted
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"ready"}
+guest-gone exit 1
+expect screen fatal
+expect text "The launcher has stopped (exit 1)."
+tap "Quit"
+expect quit

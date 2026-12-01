@@ -13,6 +13,11 @@
 // overlay, the debugging pipe, video, sound, the pad as a game controller),
 // the launcher and the updater, the menu, the profiler.
 //
+// Phase 6: the login UI (host/gui/, nx/gui_nx.c) runs on a thread of its own
+// and is the host side of the protocol for a test list program marked
+// "@ui"; it hands the screen over at the handoff, and this file then waits
+// for the list to end and leaves (C9).
+//
 // Added here: the host log with its redaction filter and stage markers
 // (host/platform/log.c, under sdmc:/switch/ttr-nx2/logs/), the bridge, the
 // host pipes, hostfs mounts of the app's own folders, a test list run in
@@ -52,6 +57,8 @@
 #include "cachetmp.h"
 #include "bridge.h"
 #include "log.h"
+#include "gq.h"
+#include "gui_nx.h"
 
 #ifndef TTR_COMMIT
 #define TTR_COMMIT "unknown"
@@ -1355,10 +1362,36 @@ static char *read_guest_text(const char *path)
 	return text;
 }
 
+// The login UI drives the program running now (its list entry says "@ui").
+static volatile int ui_active;
+// The UI's lines for the guest: written by a thread of their own, as a write
+// into LKL's pipe can wait for the kernel, and the UI never waits.
+static gq ui_out;
+
+static void ui_send(const char *line, size_t len, int secret)
+{
+	if (gq_push(&ui_out, line, len, secret ? GQ_SECRET : 0))
+		log_printf("ui: a line for the guest was lost (no memory)\n");
+}
+
+static void ui_sender(void *arg)
+{
+	gq_item *it;
+
+	(void)arg;
+	while ((it = gq_wait(&ui_out))) {
+		if (hostpipes_send(GX_FD_HOST_IN, it->text, it->len) || hostpipes_send(GX_FD_HOST_IN, "\n", 1))
+			log_printf("ui: the guest's end is closed: a line was not delivered\n");
+		gq_free(it);   // wipes it: an answer to a secret prompt goes here
+	}
+}
+
 static void pipe_line(const char *text)
 {
 	log_printf("fd%d: %s\n", GX_FD_HOST_OUT, text);
-	if (protodrive_active())
+	if (ui_active)
+		gui_nx_line(text);
+	else if (protodrive_active())
 		protodrive_line(text);
 }
 
@@ -1373,12 +1406,26 @@ static void drive_fail(const char *line)
 static int drive_finish(void)
 {
 	hostpipes_drain(1000000000ULL);
+	if (ui_active) {
+		// The UI's program: its verdict is the list's (exit 0 and the stub
+		// engine's PASS). Before a handoff the UI shows the stop.
+		gui_nx_gone("its program ended");
+		ui_active = 0;
+		return 0;
+	}
 	return protodrive_finish();
 }
 
 static void drive_start(const char *name, const char *script)
 {
-	char *text = read_guest_text(script);
+	char *text;
+
+	if (!strcmp(script, "ui")) {
+		log_printf("drive %s: the login UI is the host side\n", name);
+		ui_active = 1;
+		return;
+	}
+	text = read_guest_text(script);
 
 	if (!text || protodrive_start(name, text, drive_fail) < 0) {
 		log_printf("FAIL drive %s: no script at %s\n", name, script);
@@ -1408,6 +1455,7 @@ static void fail_run(const char *what) __attribute__((noreturn));
 static void fail_run(const char *what)
 {
 	log_printf("gx: %s: the tests cannot run\n", what);
+	gui_nx_gone(what);
 	status_failed = -2;
 	log_flush();
 	finished = 1;
@@ -1486,6 +1534,8 @@ static void run(void *arg)
 			fail_run("no descriptors for stdio");
 	if (hostpipes_start(pipe_line))
 		fail_run("no host pipes");
+	if (host_thread_start(ui_sender, NULL))
+		fail_run("no thread for the UI's lines");
 	// fd 3 stays open: the protocol driver answers on it.
 	hostpipes_close(0);
 
@@ -1523,8 +1573,9 @@ static void watchdog(void *arg)
 int main(int argc, char **argv)
 {
 	static Thread watchdog_thread;
-	PadState pad;
-	int shown = -1;
+	static char version[64];
+	gui_nx_config gui = { .send = ui_send, .version = version, .app_dir = APP_DIR };
+	int ui;
 
 	(void)argc;
 	(void)argv;
@@ -1534,20 +1585,17 @@ int main(int argc, char **argv)
 	mutexInit(&ended_lock);
 	// Before any thread: their stacks go anywhere in the stack region.
 	images_reserve();
-	consoleInit(NULL);
-	padConfigureInput(8, HidNpadStyleSet_NpadStandard);
-	padInitializeAny(&pad);
 	mkdir(APP_DIR, 0777);
 	mkdir(APP_DIR "/logs", 0777);
+	mkdir(APP_DIR "/data", 0777);
 	log_init(since_start);
-	if (log_open_file(LOG_PATH))
-		printf("cannot open %s\n", LOG_PATH);
-	log_printf("ttr-nx2 (unofficial) Phase 5 test build %s: %d cores (mask %#lx), host heap %lu MB, "
+	log_open_file(LOG_PATH);
+	log_printf("ttr-nx2 (unofficial) Phase 6 build %s: %d cores (mask %#lx), host heap %lu MB, "
 		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
-	printf("TTR NX2 (unofficial) - runtime tests\n%s\n\nRunning; the log is %s\n\n", TTR_COMMIT, LOG_PATH);
-	consoleUpdate(NULL);
+	gq_init(&ui_out);
+	gui_nx_prepare();
 	if (R_SUCCEEDED(threadCreate(&watchdog_thread, watchdog, NULL, NULL, 0x10000, GUEST_PRIO, -2))) {
 		svcSetThreadCoreMask(watchdog_thread.handle, -3, cores);
 		threadStart(&watchdog_thread);
@@ -1555,26 +1603,36 @@ int main(int argc, char **argv)
 	// Everything runs on created threads: on the main thread of a homebrew,
 	// threadGetSelf() is not what LKL needs (Chromium NX).
 	if (start_thread(run, NULL, MAIN_STACK))
-		printf("cannot start the runtime\n");
-	while (appletMainLoop()) {
-		padUpdate(&pad);
-		if (finished && shown != status_failed) {
-			shown = status_failed;
-			if (status_failed == -2)
-				printf("The tests could not run: see the log.\n");
-			else
-				printf("tests done: %d passed, %d failed, of %d\n", status_total - status_failed,
-				       status_failed, status_total);
-			printf("\nPress + to quit (the console goes back to the HOME menu).\n");
-		}
+		log_printf("gx: cannot start the runtime\n");
+	snprintf(version, sizeof(version), "0.6.0 (%.12s)", TTR_COMMIT);
+	ui = gui_nx_run(&gui);
+	if (ui == 1) {
+		// The game's turn: the UI is gone for good. The test list ends when
+		// the stub engine does; then back to the HOME menu (C9).
+		log_printf("gx: handed over; waiting for the list to end\n");
+		while (appletMainLoop() && !finished)
+			svcSleepThread(50000000ULL);
+		log_printf("gx: tests done: %d passed, %d failed, of %d\n", status_total - status_failed, status_failed,
+			   status_total);
+	} else if (ui < 0) {
+		// No display: say so on the text console (the GPU is not in use).
+		PadState pad;
+		consoleInit(NULL);
+		padConfigureInput(8, HidNpadStyleSet_NpadStandard);
+		padInitializeAny(&pad);
+		printf("TTR NX2 (unofficial) %s\n\nThe display could not start. The log is %s\n\n"
+		       "Press + to quit.\n", TTR_COMMIT, LOG_PATH);
 		consoleUpdate(NULL);
-		if (padGetButtonsDown(&pad) & HidNpadButton_Plus)
-			break;
-		svcSleepThread(50000000ULL);
+		while (appletMainLoop()) {
+			padUpdate(&pad);
+			if (padGetButtonsDown(&pad) & HidNpadButton_Plus)
+				break;
+			svcSleepThread(50000000ULL);
+		}
+		consoleExit(NULL);
 	}
 	log_printf("gx: quit\n");
 	log_flush();
-	consoleExit(NULL);
 	leave();
 	return 0;
 }

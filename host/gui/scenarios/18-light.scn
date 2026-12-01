@@ -1,0 +1,21 @@
+# Light theme versions of the screens most seen.
+config notice-accepted
+theme light
+expect screen starting
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
+guest {"type":"status","text":"nx2-adapter: fixture install folder emptied","severity":"info","source":"adapter"}
+wait 400
+snap starting-light
+guest {"type":"accounts","accounts":[]}
+guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+snap home-login-light
+press A
+guest {"type":"prompt","id":1,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
+snap prompt-username-light
+guest {"type":"result","command":"play","outcome":"failed"}
+expect text "The launcher did not say why."
+snap error-light
+tap "OK"
+tap "Settings"
+snap settings-light

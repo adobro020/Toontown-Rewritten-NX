@@ -332,3 +332,62 @@ What was relied on:
   probes its macOS backend through `ctypes.util.find_library`, which runs
   `ldconfig` and `ld` (refused on gx; harmless, but our tests and adapter
   choose the backend explicitly).
+
+### Phase 6 (2026-11-30)
+
+New upstreams, vendored into `host/gui/` (THIRD_PARTY.md), fetched once with
+`curl` from `raw.githubusercontent.com` at these commits:
+
+| Name | Upstream | Commit | Files (SHA-256) |
+|---|---|---|---|
+| stb | nothings/stb | `6b5799bae8a1fe3792691ef4b72ae26434c3e799` (HEAD on 2026-11-30) | `stb_truetype.h` `428cfe93…ec5f`, `stb_image_write.h` `5d89edc8…f9b`, `LICENSE` `eb36e45c…01af` |
+| QR Code generator | nayuki/QR-Code-generator | v1.8.0, `720f62bddb7226106071d4728c292cb1df519ceb` | `c/qrcodegen.c` `300eff07…3814`, `c/qrcodegen.h` `e82df4bf…b569` |
+| Atkinson Hyperlegible | google/fonts `ofl/atkinsonhyperlegible/` | `3be84ecb1cb6f259e6766badc72d86fcb28f5232` | `-Regular.ttf` `7fb917c8…7669`, `-Bold.ttf` `5a3b0c8c…b92f`, `OFL.txt` `f32d22b3…c143` |
+
+What the console build of the UI relies on (libounce and OunceVK
+20261117.1, as installed in `docker/ounce-devkit`; read in the image's
+headers):
+
+- **OunceVK installs under `portlibs/switch2/`** (`include/EGL`, `include/GLES3`,
+  `lib/libEGL.a` = `INPUT(-louncevk-gl -lstdc++ -lm)`, `libGLESv2.a`,
+  `libglapi.a`, `libdrm_nouveau.a`); devkitPro's own Mesa is in
+  `portlibs/switch/` and must come after it (libounce's `switch2_rules`
+  orders them so for Makefile builds; `runtime/build-nx.sh` now does too:
+  with `switch` first the link failed on `_glapi_tls_Context`).
+- **libounce `include/switch/applets/swkbd.h`**: `swkbdCreate`,
+  `swkbdConfigMakePresetPassword` / `…Default` (`…UserName` read and not
+  used: it disables `@`, `%` and `\`),
+  `swkbdConfigSetHeaderText`, `swkbdConfigSetGuideText`,
+  `swkbdConfigSetStringLenMax` (inline), `swkbdShow` (blocks; fails when the
+  user cancels), `swkbdClose`.
+- **`include/switch/services/hid.h`**: `hidInitializeTouchScreen`,
+  `hidGetTouchScreenStates` (`HidTouchState.x`, `.y`: the coordinate range on
+  Switch 2 is not documented there; see ADR 0013); `HidNpadButton_StickL*`
+  pseudo-buttons; `padConfigureInput`, `padInitializeDefault`, `padUpdate`,
+  `padGetButtonsDown`, `padGetButtons`.
+- **`include/switch/services/applet.h`**: `appletHook` with
+  `AppletHookType_OnOperationMode`, `_OnPerformanceMode`, `_OnResume`;
+  `appletGetOperationMode`; `appletGetDefaultDisplayResolution`.
+- **`include/switch/services/set.h`**: `setsysInitialize`,
+  `setsysGetColorSetId` (`ColorSetId_Light` 0, `ColorSetId_Dark` 1),
+  `setsysExit` (read only; the setter is never called, rule 6).
+- **`include/switch/services/fs.h`**: `fsFsGetFreeSpace`;
+  `fsdevGetDeviceFileSystem("sdmc")`.
+- **`nwindowGetDefault`, `nwindowSetDimensions`** before the EGL window
+  surface (Phase 1's probe made the surface without setting dimensions).
+- **newlib `mallinfo()`** (`uordblks`): the host heap in use, for the
+  handover's report (the NRO links `libounce_core`, newlib's allocator over
+  the heap `__libnx_initheap` keeps).
+- **The SDL2 portlib** (`switch-sdl2 2.28.5-4`, already in the devkitA64
+  base image): a window + GL context + swap program compiles and links with
+  libounce, `portlibs/switch/lib/libEGL.a`, `-lglapi -ldrm_nouveau` (16 MB
+  ELF). Its undefined symbols include `swkbdInline*` (no password mode),
+  `appletMainLoop`, `padUpdate`, `hidGetTouchScreenStates`. Not used (ADR
+  0013); not run on the console.
+- **stb_truetype**: `stbtt_InitFont`, `stbtt_ScaleForMappingEmToPixels`,
+  `stbtt_GetCodepointHMetrics`, `stbtt_GetCodepointBitmapBox`,
+  `stbtt_MakeCodepointBitmap`, `stbtt_GetFontVMetrics`; no kerning used.
+  **stb_image_write**: `stbi_write_png`, `stbi_write_force_png_filter = 0`
+  (rows filtered "none": the tests read them with zlib alone).
+  **qrcodegen**: `qrcodegen_encodeText` (ECC medium), `qrcodegen_getSize`,
+  `qrcodegen_getModule`.

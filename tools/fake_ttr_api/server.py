@@ -83,6 +83,23 @@ SCENARIOS: dict[str, list[tuple[str, dict[str, str]]]] = {
         ("queue", {"success": "false",
                    "banner": "Fake: the queue closed."}),
     ],
+    # The Phase 6 hardware session (docs/hardware/phase-06-checklist.md):
+    # one run of the login UI shows the wrong-password error, the security
+    # code prompt and the queue before the update and the handoff.
+    "tour": [
+        ("credentials", {"success": "false",
+                         "banner": "Fake: incorrect username or password."}),
+        ("credentials", {"success": "partial",
+                         "banner": "Fake: please enter an authenticator token.",
+                         "responseToken": "{t1}"}),
+        ("token", {"success": "delayed", "eta": "5", "position": "3",
+                   "queueToken": "{q1}"}),
+        ("queue", {"success": "delayed", "eta": "5", "position": "2",
+                   "queueToken": "{q1}"}),
+        ("queue", {"success": "delayed", "eta": "5", "position": "1",
+                   "queueToken": "{q1}"}),
+        ("queue", {"success": "true"}),
+    ],
 }
 
 
@@ -138,6 +155,7 @@ class FakeTTR:
         self.requests: list[Request] = []
         self.errors: list[str] = []
         self._step = 0
+        self._response_token: str | None = None   # the last one sent
         self._counts: dict[str, int] = {}
         self._lock = threading.Lock()
         self.bind = bind
@@ -249,6 +267,8 @@ class FakeTTR:
                 {"success": "false", "banner": f"fake: {problem}"}).encode()
         self._step += 1
         body = {k: v.format(**self.tokens) for k, v in response.items()}
+        if "responseToken" in body:
+            self._response_token = body["responseToken"]
         if body["success"] == "true":
             body.update(gameserver=GAMESERVER, cookie=self.cookie,
                         manifest=MANIFEST_PATH)
@@ -263,8 +283,7 @@ class FakeTTR:
             if keys != {"appToken", "authToken"}:
                 return f"expected appToken+authToken, got {sorted(keys)}"
             # The launcher must echo the most recent responseToken.
-            expected = self.tokens["t2"] if self._step >= 2 else self.tokens["t1"]
-            if form["authToken"] != expected:
+            if form["authToken"] != self._response_token:
                 return "authToken is not the last responseToken"
         elif kind == "queue":
             if keys != {"queueToken"}:

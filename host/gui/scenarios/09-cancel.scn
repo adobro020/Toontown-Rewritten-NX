@@ -1,0 +1,40 @@
+# Cancelling: the keyboard's cancel returns to the prompt screen and sends
+# nothing; B (or the Cancel button) cancels the prompt; the result
+# "cancelled" returns to where the command started.
+config notice-accepted
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+press A
+expect sent "command":"play"
+guest {"type":"prompt","id":1,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
+keyboard cancel
+press A
+expect keyboard username
+expect screen prompt
+expect focus "Type username"
+expect nothing-sent
+press B
+expect sent "id":1 "cancel":true
+guest {"type":"result","command":"play","outcome":"cancelled"}
+guest {"type":"ready"}
+expect screen home
+expect text "Cancelled. Nothing was changed."
+snap home-cancelled
+# The same by touch: the Cancel button, and B's hint in the footer.
+tap "Log in"
+expect sent "command":"play"
+guest {"type":"prompt","id":2,"kind":"secret","purpose":"password","label":"Enter password","context":[],"max_length":256}
+keyboard cancel
+tap "Type password"
+expect keyboard password
+expect nothing-sent
+tap "Cancel"
+expect sent "id":2 "cancel":true
+guest {"type":"result","command":"play","outcome":"cancelled"}
+guest {"type":"ready"}
+tap "Log in"
+expect sent "command":"play"
+guest {"type":"prompt","id":3,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
+tap "B Cancel"
+expect sent "id":3 "cancel":true

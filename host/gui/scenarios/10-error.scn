@@ -1,0 +1,36 @@
+# Error (screen 15): a failed command shows upstream's own lines verbatim
+# (a wrong password's banner; a network drop with upstream's retries); OK
+# returns home.
+config notice-accepted
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"status","text":"an adapter line from before the command","severity":"info","source":"adapter"}
+guest {"type":"ready"}
+press A
+expect sent "command":"play"
+guest {"type":"status","text":"Requesting login...","severity":"info","source":"launcher"}
+guest {"type":"status","text":"Fake: the username or password is incorrect.","severity":"info","source":"launcher"}
+guest {"type":"status","text":"Login failed!","severity":"info","source":"launcher"}
+guest {"type":"result","command":"play","outcome":"failed"}
+expect screen error
+expect focus "OK"
+expect text "Fake: the username or password is incorrect."
+expect text "Login failed!"
+expect no-text "an adapter line from before the command"
+snap error
+guest {"type":"ready"}
+press A
+expect screen home
+# A network drop: upstream's retries and its own message.
+press A
+expect sent "command":"play"
+guest {"type":"status","text":"Requesting login...","severity":"info","source":"launcher"}
+guest {"type":"status","text":"Retrying...","severity":"info","source":"launcher"}
+guest {"type":"status","text":"Retrying...","severity":"info","source":"launcher"}
+guest {"type":"status","text":"Could not connect to the Toontown Rewritten login server. Please check your internet connection.","severity":"info","source":"launcher"}
+guest {"type":"result","command":"play","outcome":"failed"}
+expect screen error
+expect text "Could not connect to the Toontown Rewritten login server."
+snap error-network
+press B
+expect screen home

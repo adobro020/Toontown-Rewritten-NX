@@ -280,3 +280,25 @@ left as gaps for the phases that need them (filed 2026-11-29):
   value, and the rest of the line was hidden (issue #23's kind). Labels drop
   the terminal's colon; the bench fails on any `[REDACTED]` in a host log
   of the adapter or of the guest's Python tests.
+
+## 10. Added in Phase 6 (the login UI)
+
+- **`@ui` in a test list** (`runlist.c`'s script word): the login UI
+  (`host/gui/nx/gui_nx.c`) is the host side of the protocol for that program
+  instead of `protodrive.c`. The pipe reader passes fd 4's lines to the UI's
+  inbound queue; the UI's lines go through an outbound queue to a sender
+  thread (`ui_sender`, an LKL host thread like the reader), because a write
+  into LKL's pipe can wait for the kernel and the UI must not.
+- **The UI runs on its own thread** with an 8 MB stack at priority 0x2C (the
+  guest's threads are 0x3B), and calls `appletMainLoop()` itself; the main
+  thread waits for it. After the handoff the UI is gone; the main thread
+  waits for the list to end, logs the result and leaves (C9), so the console
+  returns to the HOME menu by itself.
+- **No text console in this build** (`consoleInit` and the GPU cannot be used
+  at once): the text console comes up only if the display could not start.
+- **`fail_run`** also tells the UI, which shows "The launcher stopped".
+- The console's `/etc/console.txt` is now Phase 6's list
+  (`tests/gui/lists/console.txt`); Phase 5's scripted list is
+  `/etc/console-flow.txt`; the bench's rehearsal (`bench-drive.txt`) is
+  unchanged. The bench also runs the UI headless against the adapter under
+  gx (`tests/gui/test_flow.py` in `tests/bench/adapter.sh`).

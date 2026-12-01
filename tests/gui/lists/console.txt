@@ -1,0 +1,9 @@
+# Phase 6 console list (docs/hardware/phase-06-checklist.md): run by
+# ttr-nx2.nro from /etc/console.txt of rootfs.ext4 (runtime/ext/runlist.c).
+# The adapter, unmodified launcher inside, against the fake TTR API on the
+# Mac (make gui-console writes data/nx2-test/: the redirect and its CA).
+# "@ui": the login UI (host/gui) is the host side of the protocol; the
+# person at the console logs in with the controller or touch. The fixture's
+# game goes to cache/nx2-test/game (emptied first); the handoff starts the
+# stub engine by execve in the interpreter's place.
+adapter-ui @ui NX2_ENGINE_EXEC=/opt/ttr-nx2/tests/stub-engine NX2_GAME=/mnt/cache/nx2-test/game /opt/python/bin/python3.12 /opt/ttr-nx2/adapter/nx2_launcher.py --test-redirect /mnt/data/nx2-test/redirect.json

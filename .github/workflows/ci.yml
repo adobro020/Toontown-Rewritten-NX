@@ -60,6 +60,17 @@ jobs:
         run: make lint
       - name: Unit tests
         run: make test
+      # Phase 6: every screen of the login UI rendered headless (the golden
+      # images were compared in make test); the PNGs for the PR.
+      - name: Login UI screens
+        run: |
+          host/gui/build-mock.sh build/gui-ci
+          build/gui-ci/gui-scenario --out build/gui-ci/png --log build/gui-ci/scenarios.log host/gui/scenarios/*.scn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: login-ui-screens
+          path: build/gui-ci/png
+          if-no-files-found: error
       - name: Doctor (CI variant)
         run: make doctor CI=1
 
@@ -139,7 +150,7 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ttr-nx2-phase5
+          name: ttr-nx2-phase6
           path: |
             build/nx/ttr-nx2.nro
             build/nx/rootfs.ext4

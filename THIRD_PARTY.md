@@ -27,6 +27,23 @@ in a release zip.
 | glibc (`ld-linux-aarch64.so.1`, `libc.so.6`, `libm.so.6`) | Debian 12 snapshot 2026-11-20 | LGPL-2.1+ | 2.36 | yes (in the Phase 3 test `rootfs.ext4`) | copied from the bench image; source: Debian `glibc` 2.36 at the snapshot |
 | CA certificates | Debian 12 `ca-certificates` | MPL-2.0 (data) | bookworm | yes (test root) | `/etc/ca-certificates.crt` |
 
+## The login UI's vendored code and assets (Phase 6, `host/gui/`; shipped in `ttr-nx2.nro`)
+
+Fetched once at the pinned commits (SHA-256 in `docs/upstream-notes.md`),
+committed as they are, licences beside them. Asset audit: these two font
+files are the only assets; the UI has **no images and no sounds**. Every
+shape on screen (buttons, the button hints' circles with a letter, the
+spinner, bars, the QR code) is drawn by `host/gui/tk_*.c`. Nothing is
+derived from Nintendo, Disney or Toontown Rewritten artwork (rule 8).
+
+| Component | Upstream | Licence | Version | Where, and how |
+|---|---|---|---|---|
+| Atkinson Hyperlegible (Regular, Bold) | https://github.com/google/fonts `ofl/atkinsonhyperlegible/` (Braille Institute of America) | SIL OFL 1.1 (`host/gui/assets/fonts/OFL.txt`) | google/fonts `3be84ec` | `host/gui/assets/fonts/*.ttf`, unmodified; compiled into the NRO as arrays (`host/gui/tools/embed.py`). Not renamed and not modified, so the Reserved Font Name clause does not apply |
+| stb_truetype | https://github.com/nothings/stb | public domain or MIT (`host/gui/third_party/stb/LICENSE`) | `6b5799b` | `host/gui/third_party/stb/stb_truetype.h`, unmodified (`tk_stb.c` compiles it) |
+| stb_image_write | https://github.com/nothings/stb | public domain or MIT | `6b5799b` | `host/gui/third_party/stb/stb_image_write.h`, unmodified; the Mac mock and CI only (PNG screenshots): **not in the NRO** |
+| QR Code generator (C) | https://github.com/nayuki/QR-Code-generator | MIT (in the file header) | v1.8.0 (`720f62b`) | `host/gui/third_party/qrcodegen/qrcodegen.{c,h}`, unmodified |
+| SDL2 | Homebrew `sdl2` 2.32.8 on the Mac | Zlib | 2.32.8 | the Mac mock's window only (`host/gui/mock/mac_sdl.c`): **not shipped**, not in CI |
+
 ## In the guest's root, `rootfs.ext4` (Phase 4, `make rootfs`; shipped)
 
 Every version is pinned in `rootfs/` and checked by hash at build time.

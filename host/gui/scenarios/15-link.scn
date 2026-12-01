@@ -1,0 +1,12 @@
+# A link message (screen 14): the address as text and a QR code; Back
+# returns to the screen before it.
+config notice-accepted
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"ready"}
+guest {"type":"link","url":"https://www.toontownrewritten.com/play"}
+expect screen link
+expect text "https://www.toontownrewritten.com/play"
+expect text "There is no web browser here"
+snap link
+tap "Back"
+expect screen home

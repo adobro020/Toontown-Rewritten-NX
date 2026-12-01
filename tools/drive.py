@@ -23,8 +23,10 @@ Transports:
 As a program:
 
     drive.py run --transport T --script FILE [--scenario S]   one script
-    drive.py serve --advertise IP --stage DIR [--big-mb N]     the fake API and
-              the console's scripted flow (docs/hardware/phase-05-checklist.md)
+    drive.py serve --advertise IP --stage DIR [--big-mb N] [--scenario S]
+              [--refuse-first N]   the fake API and the console's scripted flow
+              (docs/hardware/phase-05-checklist.md), or the login UI's session
+              (phase-06-checklist.md: --scenario tour --refuse-first 3)
 
 Scripts (the same file is run here and by the C driver on the console,
 runtime/ext/protodrive.c):
@@ -38,8 +40,8 @@ runtime/ext/protodrive.c):
   cancel                          cancel the last prompt or handoff
   end                             the guest must exit (or EOF) next
 
-While an ``expect`` waits, status, progress, accounts, settings, ready and
-result messages that do not match are passed over; a prompt, handoff, fatal
+While an ``expect`` waits, status, progress, accounts, settings, ready,
+result, queue and plan messages that do not match are passed over; a prompt, handoff, fatal
 or engine message that does not match fails the script.
 
 Rule 5: nothing here talks to TTR. Rule 4: the transcript (driver.log) never
@@ -76,7 +78,8 @@ IMAGE = ROOT / "build" / "rootfs" / "rootfs.ext4"
 GUEST_PY = "/opt/python/bin/python3.12"
 GUEST_ADAPTER = "/opt/ttr-nx2/adapter/nx2_launcher.py"
 GUEST_STUB = "/opt/ttr-nx2/tests/stub-engine"
-PASSIVE = {"status", "progress", "accounts", "settings", "ready", "result", "hello", "link"}
+PASSIVE = {"status", "progress", "accounts", "settings", "ready", "result", "hello", "link",
+           "queue", "plan"}
 REDACTED = "[REDACTED]"
 
 
@@ -579,17 +582,18 @@ def serve(args: argparse.Namespace) -> int:
     test = stage / "data" / "nx2-test"
     test.mkdir(parents=True, exist_ok=True)
     fixture = big_fixture(args.big_mb, ROOT / "build" / "fixtures") if args.big_mb else GameFixture.build()
-    fake = FakeTTR(stage / "fake", "success", fixture=fixture, bind=(args.bind, args.port)).start()
+    fake = FakeTTR(stage / "fake", args.scenario, fixture=fixture, bind=(args.bind, args.port)).start()
     shutil.copyfile(fake.certs.ca_pem, test / "ca.pem")
     (test / "redirect.json").write_text(json.dumps({
         "ip": args.advertise, "port": fake.port, "ca": "/mnt/data/nx2-test/ca.pem",
-        "hosts": list(HOSTS), "refuse_first": 0, "sleep_scale": 1.0,
+        "hosts": list(HOSTS), "refuse_first": args.refuse_first, "sleep_scale": 1.0,
         "wipe_game": True}, indent=1))
     # Fake credentials, the same every run: they open nothing anywhere.
     (test / "adapter-flow.script").write_text(
         flow_script(fixture, "nx2-fixture-user", "nx2-fixture-Passw0rd", bool(args.big_mb)))
-    print(f"fake TTR API for the console's adapter flow: {args.bind}:{fake.port}, the console "
-          f"connects to {args.advertise}; big file {args.big_mb} MiB; files in {test}", flush=True)
+    print(f"fake TTR API for the console ({args.scenario}): {args.bind}:{fake.port}, the console "
+          f"connects to {args.advertise}; big file {args.big_mb} MiB; the first {args.refuse_first} "
+          f"connection(s) refused; files in {test}", flush=True)
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
@@ -628,6 +632,9 @@ def main() -> int:
     sv.add_argument("--bind", default="0.0.0.0")
     sv.add_argument("--port", type=int, default=28790)
     sv.add_argument("--big-mb", type=int, default=200)
+    sv.add_argument("--scenario", default="success", help="the fake API's scenario (tour: Phase 6)")
+    sv.add_argument("--refuse-first", type=int, default=0,
+                    help="connections the guest's redirect refuses first (network down)")
     sv.set_defaults(fn=serve)
     args = p.parse_args()
     return args.fn(args)

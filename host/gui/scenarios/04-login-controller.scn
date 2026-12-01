@@ -1,0 +1,88 @@
+# A whole login with the controller only: username (username keyboard),
+# password (password keyboard, never drawn), queue, update with plan and
+# progress, the handoff and the release. Messages: prompt (text, secret),
+# status, queue, plan, progress, handoff.
+config notice-accepted
+free-space 23456789012
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
+guest {"type":"accounts","accounts":[]}
+guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+expect focus "Log in"
+press A
+expect sent "type":"command" "command":"play"
+expect screen busy
+expect text "Logging in"
+guest {"type":"prompt","id":1,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
+expect screen prompt
+expect focus "Type username"
+expect text "Type the username of your game account."
+snap prompt-username
+keyboard "fixture-user"
+press A
+expect keyboard username
+expect sent "type":"answer" "id":1 "value":"fixture-user"
+expect screen busy
+guest {"type":"prompt","id":2,"kind":"secret","purpose":"password","label":"Enter password","context":[],"max_length":256}
+expect screen prompt
+expect text "Type the password for fixture-user."
+snap prompt-password
+keyboard "S3cret-Passw0rd!"
+press A
+expect keyboard password
+expect sent "type":"answer" "id":2 "value":"S3cret-Passw0rd!"
+expect no-text "S3cret"
+guest {"type":"status","text":"Requesting login...","severity":"info","source":"launcher"}
+expect screen busy
+expect text "Requesting login..."
+wait 400
+expect spinner on
+snap busy
+guest {"type":"queue","position":3,"eta":5}
+guest {"type":"status","text":"You are queued in position 3.","severity":"info","source":"launcher"}
+expect screen queue
+expect text "3"
+expect text "Estimated wait: about 5 seconds"
+snap queue
+guest {"type":"queue","position":1,"eta":90}
+expect text "Estimated wait: about 2 minutes"
+guest {"type":"queue","done":true}
+expect screen busy
+guest {"type":"plan","stage":"download","files":4}
+guest {"type":"progress","stage":"download","file":"phase_3.mf","done":0,"total":200000000,"label":"Downloading phase_3.mf"}
+expect screen update
+wait 250
+guest {"type":"progress","stage":"download","file":"phase_3.mf","done":21000000,"total":200000000,"label":"Downloading phase_3.mf"}
+wait 250
+guest {"type":"progress","stage":"download","file":"phase_3.mf","done":26250000,"total":200000000,"label":"Downloading phase_3.mf"}
+guest {"type":"progress","stage":"download","file":"libpanda.so","done":2000000,"total":2000000,"label":"Downloading libpanda.so"}
+guest {"type":"progress","stage":"download","file":"phase_3.mf","done":90250000,"total":200000000,"label":"Downloading phase_3.mf"}
+expect text "Downloading phase_3.mf"
+expect text "90.2 MB of 200.0 MB"
+expect text "All files: 1 of 4 downloaded"
+expect text "Free space on the SD card: 23.5 GB"
+expect no-text "Download speed: measuring"
+snap update
+# The workers interleave the stages (as on the console): the counts and the
+# speed survive a decompress event, and unpacking shows bytes, not a bar.
+guest {"type":"progress","stage":"decompress","file":"libpanda.so.1c2d3e4f5a.bz2","done":5200000,"total":2000000,"label":"Decompressing libpanda.so.1c2d3e4f5a.bz2"}
+expect text "Unpacking libpanda.so.1c2d3e4f5a.bz2"
+expect text "5.2 MB unpacked so far"
+expect text "All files: 1 of 4 downloaded"
+expect no-text "Download speed: measuring"
+snap update-unpacking
+guest {"type":"progress","stage":"download","file":"phase_3.mf","done":200000000,"total":200000000,"label":"Downloading phase_3.mf"}
+expect text "All files: 2 of 4 downloaded"
+guest {"type":"status","text":"Login successful!","severity":"info","source":"launcher"}
+guest {"type":"handoff","id":3,"engine":"/mnt/game/TTREngine","cwd":"/mnt/game","exec":"/opt/box64/bin/box64","interpreter":{"threads":2}}
+expect screen handoff
+snap handoff
+wait 16
+expect release
+press A
+expect nothing-sent
+release
+expect handoff-answered
+expect sent "type":"answer" "id":3 "value":true
+guest {"type":"engine","gameserver_set":true,"playvar_set":true}
+expect nothing-sent

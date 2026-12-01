@@ -1,0 +1,54 @@
+# Settings (screen 12) and what it opens: the storage toggle (set_setting),
+# the game log, storage use, the master password note, licences, about.
+config notice-accepted
+storage 4096 210644610 1048576 65536
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
+guest {"type":"settings","stored_accounts":true,"encrypted":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+tap "Settings"
+expect screen settings
+expect focus "Save accounts on this console"
+snap settings
+press A
+expect sent "command":"set_setting" "name":"use-stored-accounts" "value":false
+guest {"type":"settings","stored_accounts":false,"encrypted":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
+guest {"type":"result","command":"set_setting","outcome":"ok"}
+guest {"type":"ready"}
+expect screen settings
+tap "Keep the game's log"
+expect nothing-sent
+tap "Storage used"
+expect screen storage
+expect text "Game files (game): 210.6 MB"
+snap storage
+press B
+expect screen settings
+expect text "211.8 MB"
+tap "Master password"
+expect screen master-info
+expect text "Changing the master password is not available yet."
+snap master-info
+press A
+expect screen settings
+tap "Licences"
+expect screen licences
+expect text "SIL Open Font License 1.1"
+snap licences
+press UP
+press DOWN
+press DOWN
+press DOWN
+press DOWN
+expect text "THIRD_PARTY.md"
+snap licences-end
+press B
+expect screen settings
+tap "About this app"
+expect screen about
+expect text "https://github.com/adobro020/ttr-nx2"
+snap about
+press B
+expect screen settings
+press B
+expect screen home

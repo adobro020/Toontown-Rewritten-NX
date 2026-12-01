@@ -3,7 +3,8 @@
 #
 # Builds the console test build in docker/lkl-nx (the devkit plus a kernel
 # build's tools):
-#   build/nx/ttr-nx2.nro    gx with the console host (runtime/host/nx.c)
+#   build/nx/ttr-nx2.nro    gx with the console host (runtime/host/nx.c) and,
+#                           from Phase 6, the login UI (host/gui/, ADR 0013)
 #   build/nx/rootfs.ext4    the guest's root (rootfs/build.sh, `make rootfs`;
 #                           Phase 3 used the bench's test root), with
 #                           /etc/console.txt: what the NRO runs (Phase 4: the
@@ -28,6 +29,9 @@ export PATH=$DEVKITPRO/devkitA64/bin:$DEVKITPRO/tools/bin:$PATH
 CROSS=aarch64-none-elf-
 LIBNX=$DEVKITPRO/libounce
 PORTLIBS=$DEVKITPRO/portlibs/switch
+# OunceVK (EGL, GLES 3) installs here, and must come before devkitPro's own
+# Mesa in portlibs/switch (libounce's switch2_rules does the same).
+PORTLIBS2=$DEVKITPRO/portlibs/switch2
 [ -e "$LKL/lkl-nro.o" ] || { echo "build-nx: no $LKL/lkl-nro.o (make lkl-nx)" >&2; exit 1; }
 [ -e "$ROOT/build/rootfs/rootfs.ext4" ] || { echo "build-nx: no guest root (make rootfs)" >&2; exit 1; }
 
@@ -52,8 +56,9 @@ ARCH="$CPU -mtp=soft -fPIE"
 # 256 GB a launch put them 392 GB apart and nothing could run). gmem's page
 # table is one byte per page of it: 128 MB of the NRO's bss.
 CFLAGS="-g -O2 -ffunction-sections $ARCH -D__SWITCH__ -D__SWITCH2__ -DGX_ARENA_SIZE=(512UL<<30) \
-	-I$LIBNX/include -I$PORTLIBS/include -I$OUT/include -I$SRC/gx/nx -I$SRC/gx \
-	-I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform -iquote $OUT/lkl"
+	-I$LIBNX/include -I$PORTLIBS2/include -I$PORTLIBS/include -I$OUT/include -I$SRC/gx/nx -I$SRC/gx \
+	-I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform -I$ROOT/host/gui -I$ROOT/host/gui/nx \
+	-iquote $OUT/lkl"
 WARN_UP="-Wall"
 WARN_OURS="-Wall -Wextra -Werror -Wno-unused-parameter"
 
@@ -80,10 +85,21 @@ for f in runtime/ext/gexec.c runtime/ext/hostpipes.c runtime/ext/runlist.c runti
 	cc_one "$WARN_OURS" "$ROOT/$f"
 done
 cc_one "$WARN_OURS" "$ROOT/runtime/host/nx.c" "-DTTR_COMMIT=\"$COMMIT\""
+# The login UI (Phase 6). No floating-point contraction where pixels are
+# decided: the console draws exactly the Mac's golden images (ADR 0013).
+python3 "$ROOT/host/gui/tools/embed.py" "$OUT/obj/font_data.c" \
+	tk_font_regular="$ROOT/host/gui/assets/fonts/AtkinsonHyperlegible-Regular.ttf" \
+	tk_font_bold="$ROOT/host/gui/assets/fonts/AtkinsonHyperlegible-Bold.ttf"
+for f in gq.c json.c tk_canvas.c tk_text.c tk_widgets.c tk_qr.c ui.c ui_screens.c frametime.c nx/gui_nx.c; do
+	cc_one "$WARN_OURS -std=gnu11 -ffp-contract=off" "$ROOT/host/gui/$f"
+done
+cc_one "-w -ffp-contract=off" "$ROOT/host/gui/tk_stb.c"
+cc_one "-w -std=c99" "$ROOT/host/gui/third_party/qrcodegen/qrcodegen.c"
+cc_one "-w" "$OUT/obj/font_data.c"
 # shellcheck disable=SC2086
 ${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/ttr-nx2.map" -Wl,--wrap=lkl_syscall \
-	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS/lib" -lounce_core -lm -o "$OUT/ttr-nx2.elf"
-nacptool --create "TTR NX2 adapter tests (unofficial)" "TTR NX2 contributors" "0.5.0" "$OUT/ttr-nx2.nacp"
+	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" -lEGL -lounce_core -lm -o "$OUT/ttr-nx2.elf"
+nacptool --create "TTR NX2 (unofficial)" "TTR NX2 contributors" "0.6.0" "$OUT/ttr-nx2.nacp"
 # No icon: rule 8 (no artwork that is not the project's own).
 elf2nro "$OUT/ttr-nx2.elf" "$OUT/ttr-nx2.nro" --nacp="$OUT/ttr-nx2.nacp"
 cp "$ROOT/build/rootfs/rootfs.ext4" "$OUT/rootfs.ext4"

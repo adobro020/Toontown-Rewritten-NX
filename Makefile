@@ -28,7 +28,7 @@ HELLO_DIR := tests/toolchain/hello
         hello probe nro bench test test-nx2like rootfs deploy logs logserver \
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
         rootfs-lock fixture fake-api-console deploy-python \
-        adapter-console deploy-adapter
+        adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -47,6 +47,9 @@ help:
 	@echo "make guardrails    game-file / launcher-pin / secret checks over the tree"
 	@echo "make images        build all three containers"
 	@echo "make reference     clone read-only upstream sources into third_party/reference"
+	@echo "make gui-mac       the login UI on the Mac: build, render every screen (build/gui-mac/png)"
+	@echo "make gui-mac-run   the login UI in a window against the real adapter and the fake API"
+	@echo "make gui-golden    accept the rendered screens as host/gui/golden/ (after a deliberate change)"
 	@echo "make nro | bench | test-nx2like | rootfs  (later phases)"
 
 doctor:
@@ -157,6 +160,46 @@ deploy-adapter:
 	  $(CONSOLE_STAGE5)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE5)/data/nx2-test/adapter-flow.script:data/nx2-test/adapter-flow.script"
 
+# --- Phase 6: the login UI (host/gui/, docs/ui.md, ADR 0013) -------------------
+# The Mac mock: the headless runner and the window (SDL2, Homebrew), then
+# every scenario of host/gui/scenarios rendered to build/gui-mac/png/ and
+# compared with host/gui/golden/ (tests/gui, also in make test and CI).
+GUI_OUT := build/gui-mac
+gui-mac: venv
+	host/gui/build-mock.sh $(GUI_OUT) sdl
+	@mkdir -p $(GUI_OUT)/png && find $(GUI_OUT)/png -name '*.png' -delete
+	$(GUI_OUT)/gui-scenario --out $(GUI_OUT)/png --log $(GUI_OUT)/scenarios.log host/gui/scenarios/*.scn
+	$(VENV)/bin/python -m pytest -p no:cacheprovider -q tests/gui
+	@echo "gui-mac: $$(ls $(GUI_OUT)/png | wc -l | tr -d ' ') screens in $(GUI_OUT)/png"
+
+# The window against the real adapter (this Mac's Python) and the fake API.
+gui-mac-run: venv
+	host/gui/build-mock.sh $(GUI_OUT) sdl
+	$(VENV)/bin/python tools/gui_session.py --ui $(GUI_OUT)/ttr-nx2-gui $(if $(SCENARIO),--scenario $(SCENARIO))
+
+# The console (docs/hardware/phase-06-checklist.md): `make gui-console` in one
+# terminal (the fake TTR API on this Mac, scenario "tour" with the first three
+# connections refused, 200 MB fixture; SCENARIO=success REFUSE=0 for the
+# touch-only run), then `make deploy-gui` in another (the NRO, the root, the
+# redirect and its CA). Both only when the console's owner asked for the run.
+CONSOLE_STAGE6 := build/console-stage-06
+gui-console: venv
+	@[ -n "$(ADVERTISE)" ] || { echo "gui-console: no address; ADVERTISE=<this Mac's IP>" >&2; exit 1; }
+	$(VENV)/bin/python tools/drive.py serve --advertise $(ADVERTISE) --bind 0.0.0.0 --port 28790 \
+	  --stage $(CONSOLE_STAGE6) --big-mb $(or $(BIG_MB),200) --scenario $(or $(SCENARIO),tour) \
+	  --refuse-first $(or $(REFUSE),3)
+
+deploy-gui:
+	@[ -e $(CONSOLE_STAGE6)/data/nx2-test/redirect.json ] || \
+	  { echo "deploy-gui: start make gui-console first" >&2; exit 1; }
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE6)/data/nx2-test/redirect.json:data/nx2-test/redirect.json \
+	  $(CONSOLE_STAGE6)/data/nx2-test/ca.pem:data/nx2-test/ca.pem"
+
+gui-golden: venv
+	NX2_GUI_UPDATE=1 $(VENV)/bin/python -m pytest -p no:cacheprovider -q tests/gui/test_scenarios.py -k goldens
+	@git -C $(ROOT) status --short host/gui/golden
+
 # --- tests --------------------------------------------------------------------
 # Python 3.12 venv with the launcher's packages and pytest, pinned in
 # tests/requirements.txt. Rebuilt when that file changes.
@@ -172,7 +215,7 @@ venv: $(VENV)/.stamp
 # proof that the run left the launcher submodule untouched (rule 3).
 test: venv
 	$(VENV)/bin/python tools/check_sttrl_contract.py --pin
-	$(VENV)/bin/python -m pytest -p no:cacheprovider tests/unit tests/launcher tests/adapter
+	$(VENV)/bin/python -m pytest -p no:cacheprovider tests/unit tests/launcher tests/adapter tests/gui
 	@git -C third_party/Simple-TTR-Launcher status --porcelain | \
 	  { ! grep . ; } || { echo "test: launcher submodule is not clean" >&2; exit 1; }
 	@echo "test: third_party/Simple-TTR-Launcher clean after the run"
@@ -183,12 +226,13 @@ guardrails:
 
 lint:
 	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit \
-	  runtime/*.sh runtime/lkl/build.sh tests/bench/*.sh rootfs/*.sh
+	  runtime/*.sh runtime/lkl/build.sh tests/bench/*.sh rootfs/*.sh host/gui/build-mock.sh
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
 	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py \
 	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py \
-	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py
+	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py \
+	  tools/gui_session.py tests/gui/*.py host/gui/tools/embed.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 

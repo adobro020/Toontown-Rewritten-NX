@@ -13,9 +13,13 @@ builtin or the imported module), so nothing else in the interpreter changes:
   pwinput.pwinput         the function in the pwinput module
   helper.confirm, clear, quit_launcher, get_launcher_path
   launcher.subprocess     handoff + execve instead of Popen/run (C7)
-  launcher.requests       login answers' tokens and cookie become secrets
+  launcher.requests       login answers' tokens and cookie become secrets;
+                          a queued answer's position and eta become a
+                          queue event (Phase 6)
   patcher.tqdm            progress events
-  patcher.Patcher         a subclass whose worker count is capped
+  patcher.Patcher         a subclass whose worker count is capped, and
+                          which announces how many files it downloads (a
+                          plan event, Phase 6)
   encrypt.Encrypt.decrypt a decrypted password becomes a secret
   launcher.platform,      the game is always the Linux x86-64 build (run by
   patcher.sys             Box64), whatever the host: TTREngine, linux files
@@ -43,6 +47,14 @@ from nx2_protocol import Cancelled, Channel, clip
 ENGINE_NAME = "TTREngine"   # what launcher.py starts on Linux (linux_bin)
 UPSTREAM = ("helper", "launcher", "encrypt", "patcher")
 PROGRESS_EVERY = 0.25       # seconds between progress events of one bar
+
+
+def _number(value: Any) -> int | None:
+    """The API's numbers come as strings (api-doc login.md)."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 class HandoffRefused(BaseException):
@@ -298,10 +310,11 @@ class Shims:
         return mod
 
     # -- login answers -----------------------------------------------------------
-    @staticmethod
-    def _requests_module() -> types.ModuleType:
+    def _requests_module(self) -> types.ModuleType:
         import requests as real
         mod = types.ModuleType("requests", "launcher's requests: secrets registered")
+        shims = self
+        queued = [False]
 
         def post(*args: Any, **kwargs: Any) -> Any:
             data = kwargs.get("data")
@@ -317,6 +330,15 @@ class Shims:
             if isinstance(body, dict):
                 for key in ("cookie", "responseToken", "queueToken"):
                     nx2_secrets.register(body.get(key))
+                # The queue as numbers (Phase 6, docs/ui.md): upstream prints
+                # only the position, and the UI never parses text.
+                if body.get("success") == "delayed":
+                    queued[0] = True
+                    shims.ch.send({"type": "queue", "position": _number(body.get("position")),
+                                   "eta": _number(body.get("eta"))})
+                elif queued[0]:
+                    queued[0] = False
+                    shims.ch.send({"type": "queue", "done": True})
             return resp
 
         mod.post = post             # type: ignore[attr-defined]
@@ -397,6 +419,7 @@ class Shims:
         assert self.up is not None
         base = self.up.patcher.Patcher
         workers = self.cfg.workers
+        shims = self
 
         class Patcher(base):  # type: ignore[misc, valid-type]
             """Upstream's Patcher with its download pool capped: upstream uses
@@ -406,6 +429,16 @@ class Shims:
             def __init__(self, debug: bool = False) -> None:
                 super().__init__(debug)
                 self.cpus = min(self.cpus or workers, workers)
+
+            def _Patcher__download_worker(self, ttr_dir: Any, download_info: Any) -> Any:
+                # How many files this update downloads, before the first one
+                # starts (Phase 6: the UI's total progress).
+                try:
+                    files = len(download_info)
+                except TypeError:
+                    files = 0
+                shims.ch.send({"type": "plan", "stage": "download", "files": files})
+                return base._Patcher__download_worker(self, ttr_dir, download_info)
 
         Patcher.__qualname__ = Patcher.__name__ = "Patcher"
         Patcher.__module__ = "patcher"
