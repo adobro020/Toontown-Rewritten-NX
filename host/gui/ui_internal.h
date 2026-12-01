@@ -106,6 +106,7 @@ struct ui {
     int plan_files;
     struct {
         char name[96];
+        int unpack;             // the decompress stage's entry (else the download's)
         long long done, total;
         int finished;
     } files[UI_FILES];

@@ -321,60 +321,66 @@ static void copy_cut(char *dst, size_t cap, const char *src)
     dst[n] = 0;
 }
 
-static int file_slot(ui *u, const char *stage, const char *name)
+static int file_slot(ui *u, int unpack, const char *name)
 {
     for (int i = 0; i < u->nfiles; i++)
-        if (!strcmp(u->files[i].name, name) && !strcmp(u->stage, stage))
+        if (u->files[i].unpack == unpack && !strcmp(u->files[i].name, name))
             return i;
     if (u->nfiles == UI_FILES)
         return UI_FILES - 1;
     copy_cut(u->files[u->nfiles].name, sizeof(u->files[0].name), name);
+    u->files[u->nfiles].unpack = unpack;
     u->files[u->nfiles].done = u->files[u->nfiles].total = 0;
     u->files[u->nfiles].finished = 0;
     return u->nfiles++;
 }
 
+// Upstream's patcher runs up to four workers, each downloading a file and
+// then decompressing it, so the two stages' events interleave (Phase 6
+// console run): one table for the whole update, per stage and file. Only
+// downloads have a known end: upstream's decompress bar counts the bytes it
+// writes against the compressed size.
 static void on_progress(ui *u, const json_value *m)
 {
-    const char *stage = json_str(m, "stage", "download");
+    int unpack = !strcmp(json_str(m, "stage", "download"), "decompress");
     uint64_t t = now(u);
     int i;
 
-    if (strcmp(u->stage, stage)) {
-        // A new stage: its own file list.
-        snprintf(u->stage, sizeof(u->stage), "%s", stage);
-        u->nfiles = 0;
-        u->nsamples = 0;
-        u->speed = 0;
-    }
+    snprintf(u->stage, sizeof(u->stage), "%s", unpack ? "decompress" : "download");
     snprintf(u->file, sizeof(u->file), "%s", json_str(m, "file", ""));
     u->done = json_int(m, "done", 0);
     u->total = json_int(m, "total", 0);
-    i = file_slot(u, stage, u->file);
+    i = file_slot(u, unpack, u->file);
     u->files[i].done = u->done;
     u->files[i].total = u->total;
-    u->files[i].finished = u->total > 0 && u->done >= u->total;
-    // Speed over the last seconds of all files of this stage; a long gap
-    // (HOME, sleep) starts the measurement again.
-    long long bytes = 0;
-    for (int k = 0; k < u->nfiles; k++)
-        bytes += u->files[k].done;
-    if (u->nsamples && t - u->sample_ns[u->nsamples - 1] > 2000000000ULL)
-        u->nsamples = 0;
-    if (u->nsamples == 16) {
-        memmove(u->bytes_samples, u->bytes_samples + 1, sizeof(u->bytes_samples[0]) * 15);
-        memmove(u->sample_ns, u->sample_ns + 1, sizeof(u->sample_ns[0]) * 15);
-        u->nsamples--;
+    u->files[i].finished = !unpack && u->total > 0 && u->done >= u->total;
+    if (!unpack) {
+        // Speed: the downloads' bytes over the last seconds; a long gap
+        // (HOME, sleep) starts the measurement again.
+        long long bytes = 0;
+        for (int k = 0; k < u->nfiles; k++)
+            if (!u->files[k].unpack)
+                bytes += u->files[k].done;
+        if (u->nsamples && t - u->sample_ns[u->nsamples - 1] > 2000000000ULL) {
+            u->nsamples = 0;
+            u->speed = 0;
+        }
+        if (u->nsamples == 16) {
+            memmove(u->bytes_samples, u->bytes_samples + 1, sizeof(u->bytes_samples[0]) * 15);
+            memmove(u->sample_ns, u->sample_ns + 1, sizeof(u->sample_ns[0]) * 15);
+            u->nsamples--;
+        }
+        u->bytes_samples[u->nsamples] = bytes;
+        u->sample_ns[u->nsamples++] = t;
+        while (u->nsamples > 2 && t - u->sample_ns[0] > 4000000000ULL) {
+            memmove(u->bytes_samples, u->bytes_samples + 1,
+                    sizeof(u->bytes_samples[0]) * (size_t)(u->nsamples - 1));
+            memmove(u->sample_ns, u->sample_ns + 1, sizeof(u->sample_ns[0]) * (size_t)(u->nsamples - 1));
+            u->nsamples--;
+        }
+        if (u->nsamples >= 2 && t - u->sample_ns[0] >= 500000000ULL)
+            u->speed = (double)(bytes - u->bytes_samples[0]) * 1e9 / (double)(t - u->sample_ns[0]);
     }
-    u->bytes_samples[u->nsamples] = bytes;
-    u->sample_ns[u->nsamples++] = t;
-    while (u->nsamples > 2 && t - u->sample_ns[0] > 4000000000ULL) {
-        memmove(u->bytes_samples, u->bytes_samples + 1, sizeof(u->bytes_samples[0]) * (size_t)(u->nsamples - 1));
-        memmove(u->sample_ns, u->sample_ns + 1, sizeof(u->sample_ns[0]) * (size_t)(u->nsamples - 1));
-        u->nsamples--;
-    }
-    if (u->nsamples >= 2 && t - u->sample_ns[0] >= 500000000ULL)
-        u->speed = (double)(bytes - u->bytes_samples[0]) * 1e9 / (double)(t - u->sample_ns[0]);
     if (u->activity != SCR_UPDATE)
         u->free_space = u->host.free_space(u->host.ctx);
     u->activity = SCR_UPDATE;

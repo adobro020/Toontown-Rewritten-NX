@@ -13,7 +13,7 @@ guest {"type":"progress","stage":"download","file":"phase_4.mf","done":1000000,"
 wait 600
 guest {"type":"progress","stage":"download","file":"phase_4.mf","done":7000000,"total":50000000,"label":"Downloading phase_4.mf"}
 expect screen update
-expect text "Speed: 9.7 MB per second"
+expect text "Download speed: 9.7 MB per second"
 size 1280 720
 expect screen update
 expect text "7.0 MB of 50.0 MB"
@@ -25,7 +25,7 @@ expect spinner off
 wait 350
 expect spinner on
 guest {"type":"progress","stage":"download","file":"phase_4.mf","done":8000000,"total":50000000,"label":"Downloading phase_4.mf"}
-expect text "Speed: measuring"
+expect text "Download speed: measuring"
 press MINUS
 frame-text "16.7 ms"
 expect text "16.7 ms"

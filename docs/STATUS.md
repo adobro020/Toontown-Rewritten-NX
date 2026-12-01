@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-30 (Phase 6: done on macOS, CI's compilers and the bench; the console run is pending the owner, handheld only).
+Last updated: 2026-11-30 (Phase 6: console run A passed handheld; run B, sleep/wake and photos skipped by the owner; sign-off pending).
 
 ## Feasibility gates
 
@@ -25,7 +25,7 @@ Last updated: 2026-11-30 (Phase 6: done on macOS, CI's compilers and the bench; 
 | 3 | gx runtime | **done** (2026-11-29; handheld run passed, docked skipped by the owner) | see below; `docs/runtime-notes.md`; `docs/hardware/phase-03-20261129-handheld.md` |
 | 4 | Python guest (G4) | **done** (2026-11-30; console 9 of 9, handheld) | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
 | 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
-| 6 | Native login UI | **done on the Mac and the bench; hardware pending human** (handheld only, the owner's decision) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
+| 6 | Native login UI | **console run A passed** (2026-11-30, handheld); touch-only, sleep/wake and photos not run (the owner's decisions); sign-off pending | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
 | 7 | Box64 interpreter (G5) | not started | |
 | 8 | Display, audio, input | not started | |
 | 9 | First boot | not started | |
@@ -291,13 +291,13 @@ clang), "bench" docker/bench-arm64 (GCC 12, arm64), "x86-64" docker/ref-amd64
 | Each protocol message type has a UI test through the mock bridge asserting the screen | **done** | the guest's 14 types (`hello`, `accounts`, `settings`, `ready`, `prompt` of all four kinds, `status`, `progress`, `link`, `handoff`, `result` ok/failed/cancelled, `fatal`, `engine`, and the new `queue`, `plan`) each sent by a scenario that then asserts the screen, focus, text and every line the UI sent (`expect sent`); unknown types, non-JSON lines and another protocol version too. `test_every_message_type_has_a_scenario` keeps it so |
 | Automated check: no secret prompt answer in any UI log; the keyboard in password mode for every `secret` prompt | **done** | the runner fails any run where a `secret` prompt opens the keyboard in another mode (all runs, scenarios and end-to-end). `test_no_secret_in_the_ui_log`: every text typed into a password-mode keyboard (written to a side file by the runner) is searched in the UI's log plain and in base64: none; no `[REDACTED]` (the UI never even tried); 8+ secret prompts, each logged `(password mode)`. End to end (`tests/gui/test_flow.py`, real adapter): the typed password and code are searched in the UI's log, the adapter's log and every file under data/, cache/, logs/ and the install folder: none |
 | Asset audit in the PR | **done** (THIRD_PARTY.md) | one font (Atkinson Hyperlegible Regular and Bold, SIL OFL 1.1, google/fonts `3be84ec`, unmodified); **no images, no sounds**: every shape is drawn by `host/gui/tk_*.c`; vendored code stb_truetype / stb_image_write (public domain or MIT) and qrcodegen (MIT). Nothing from Nintendo, Disney or TTR |
-| Hardware: login to handoff, controller only | **pending human** | `docs/hardware/phase-06-checklist.md` run A. Rehearsed: headless UI + real adapter + fake API, D-pad/A/B only (`test_login_to_handoff[controller]`): PASS locally, and under gx on the bench, plain and nx2-like (`tests/gui/test_flow.py: 3 passed`, each mode) |
-| Hardware: the same, touch only | **pending human** | run B. Rehearsed: taps only (`[touch]`), same three places |
-| Hardware: token prompt, queue and each error dialog seen and photographed | **pending human** | run A (fake scenario `tour`: refused network, wrong password, security code, queue 3→2→1). Rehearsed end to end: `test_tour` |
-| Hardware: cancelling the software keyboard returns to the previous screen | **pending human** | run A step A06. Mock: `09-cancel.scn`, `test_tour` (keyboard cancel, nothing sent, the same prompt open) |
-| Hardware: p95 frame time under 20 ms during a 200 MB download, input responsive | **pending human** | the log's `ui: frame times on the update screen: … p95 …` line (frame-time counter, `host/gui/frametime.c`). Mac window: p50 16.7 ms, p95 17.1 ms (vsync; not the console's number) |
-| Hardware: sleep and wake during login returns to a usable screen | **pending human** | run A step A18 (`ui: resumed after … ms`). Mock: `16-lifecycle.scn` (a 20 s pause mid-update: same screen, the speed measured again) |
-| Hardware: the log shows the GL context destroyed and memory released before the stub engine starts | **pending human** | `STAGE ui-release`, `ui: GL context destroyed`, `ui: window surface destroyed`, `ui: released: … KB freed`, then the answer and the stub engine. Mock: `04-login-controller.scn` (`expect release` before `expect sent … value:true`; nothing sent before the release) |
+| Hardware: login to handoff, controller only | **passed, with touch mixed in** (2026-11-30, run A) | `TEST adapter-ui PASS (exit 0, 266606 ms)`, stub engine `TTR_GAMESERVER present, TTR_PLAYCOOKIE present`; mostly pad, but five taps were used, so the controller alone is shown only by the rehearsal. `docs/hardware/phase-06-20261130-handheld.md`. Before: `docs/hardware/phase-06-checklist.md` run A. Rehearsed: headless UI + real adapter + fake API, D-pad/A/B only (`test_login_to_handoff[controller]`): PASS locally, and under gx on the bench, plain and nx2-like (`tests/gui/test_flow.py: 3 passed`, each mode) |
+| Hardware: the same, touch only | **not run** (run B skipped by the owner) | run A's five taps each reached the widget meant (the touch range is 1280×720, as assumed). Before: run B. Rehearsed: taps only (`[touch]`), same three places |
+| Hardware: token prompt, queue and each error dialog seen and photographed | **seen; not photographed** (the owner's decision) | `ui: screen error` twice (could not connect; incorrect password), `ui: screen token`, `ui: screen queue` 3 → 2 → 1; the drawn content is the golden images. Before: run A (fake scenario `tour`: refused network, wrong password, security code, queue 3→2→1). Rehearsed end to end: `test_tour` |
+| Hardware: cancelling the software keyboard returns to the previous screen | **passed** (run A) | `ui: keyboard cancelled; prompt id=1 still open`, the same prompt answered after; again at the master password. Before: run A step A06. Mock: `09-cancel.scn`, `test_tour` (keyboard cancel, nothing sent, the same prompt open) |
+| Hardware: p95 frame time under 20 ms during a 200 MB download, input responsive | **passed** (run A) | `ui: frame times on the update screen: 4080 frames, p50 16.7 ms, p95 17.2 ms, max 19.1 ms`. Before: the log's `ui: frame times on the update screen: … p95 …` line (frame-time counter, `host/gui/frametime.c`). Mac window: p50 16.7 ms, p95 17.1 ms (vsync; not the console's number) |
+| Hardware: sleep and wake during login returns to a usable screen | **not run** (the owner's decision) | no `ui: resumed` in the log. Before: run A step A18 (`ui: resumed after … ms`). Mock: `16-lifecycle.scn` (a 20 s pause mid-update: same screen, the speed measured again) |
+| Hardware: the log shows the GL context destroyed and memory released before the stub engine starts | **passed** (run A) | `STAGE ui-release`, `GL context destroyed`, `window surface destroyed`, `179855 KB freed`, then the answer, then the execve and the stub engine, in that order. Before: `STAGE ui-release`, `ui: GL context destroyed`, `ui: window surface destroyed`, `ui: released: … KB freed`, then the answer and the stub engine. Mock: `04-login-controller.scn` (`expect release` before `expect sent … value:true`; nothing sent before the release) |
 | The human signs off the checklist | **pending human** | `docs/hardware/phase-06-checklist.md`, sign-off table |
 
 Deliverables: `host/gui/` (toolkit, screens, console backend `nx/gui_nx.c`,
@@ -336,9 +336,13 @@ Deviations from the phase prompt, with reasons:
   (the game folder may hold thousands of files).
 - **Two protocol additions** (`queue`, `plan`) instead of parsing upstream's
   "You are queued in position N." and guessing the file count.
-- The touch screen's coordinate range on Switch 2 is not known: the UI
+- The touch screen's coordinate range on Switch 2 was not known: the UI
   assumes 1280×720 and switches to 1920×1080 at the first coordinate beyond
-  it, logging the first raw points; run B settles it.
+  it. Run A's five taps were all within 1280×720 and hit what was meant.
+- **After the console run**: the update screen's counting (finding 2 of the
+  run) fixed in the UI only; goldens regenerated and still byte-identical
+  across the three compilers; not on the console.
+- **Run B, sleep/wake and photos skipped** (the owner's decisions, 2026-11-30).
 
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
@@ -554,14 +558,16 @@ firmware change.
     at 4.5 MiB/s (the game's files compress; Phase 4's 7.1 MiB/s stands for
     them), and the download pool of 4 is untested with a full install's
     thousands of files (Phase 9).
-26. **Phase 6 console run (pending, handheld only by your decision of
-    2026-11-30).** `docs/hardware/phase-06-checklist.md`: two runs (A:
-    controller, scenario "tour"; B: touch), about 30 minutes, photos per
-    screen. Uploads need your OK each time (about 165 MB, then two small
-    files).
+26. **Phase 6 console run (done, 2026-11-30, handheld).** Run A passed
+    (build `4362c11`); run B (touch only), sleep and wake, and the photos were
+    skipped by your decision: those criteria stay "not run". The checklist's
+    sign-off table is yours to fill (or to waive). You may delete
+    `cache/nx2-test/` (about 200 MB) and `data/nx2-test/` from the card.
+    `docs/hardware/phase-06-20261130-handheld.md`.
 27. **Follow-up issues found in Phase 6 (to file, your call).** (a) Changing
     the master password: an adapter command that verifies the old one,
     decrypts in memory and re-encrypts with upstream's `Encrypt`, writing
     launcher.json once (ADR 0012 forbids upstream's route through clear
-    text); (b) the touch screen's coordinate range on Switch 2, to pin once
-    run B's log is in.
+    text). (b) The touch range is settled (1280×720, run A); no issue needed.
+    (c) The update screen's counting, found in run A, is fixed after the run
+    and not yet run on the console: worth a check in Phase 9's first install.

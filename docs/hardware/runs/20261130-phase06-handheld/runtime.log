@@ -1,0 +1,614 @@
+[    0.001] ttr-nx2 (unofficial) Phase 6 build 4362c11977b8: 6 cores (mask 0x3f), host heap 2048 MB, kernel 256M
+[    0.002] STAGE kernel begin
+[    0.004] ui: default display 1920x1080 (rc 0x0), handheld mode: framebuffer 1920x1080
+[    0.005] STAGE ui-egl begin
+[    0.007] gx: network device 0, resolver from the console's settings
+[    0.031] [    0.008597] lkl_pci lkl_pci: probe with driver lkl_pci failed with error -1
+[    0.169] [    0.146524] Warning: unable to open an initial console.
+[    0.172] STAGE kernel end rc=0
+[    0.179] STAGE root begin
+[    0.191] STAGE ui-egl end rc=0
+[    0.194] ui: GL OpenGL ES 3.2 Mesa 26.2.2 (git-06d7dbdf83), zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.196] STAGE ui-shaders begin
+[    0.198] STAGE root end rc=0
+[    0.209] STAGE ui-shaders end rc=0
+[    0.214] gx: /switch/ttr-nx2/data on /mnt/data: mounted
+[    0.216] gx: /switch/ttr-nx2/game on /mnt/game: mounted
+[    0.219] ui: console colour setting dark (rc 0x0)
+[    0.221] gx: /switch/ttr-nx2/cache on /mnt/cache: mounted
+[    0.224] ui: screen notice
+[    0.229] STAGE cache-tmp begin
+[    0.230] ui: 1920x1080, dark theme, notice to be shown
+[    0.234] STAGE cache-tmp end rc=0
+[    0.237] gx: /mnt/cache/tmp emptied: 0 file(s), 0 bytes
+[    0.242] STAGE ui-first-frame begin
+[    0.244] gx: layout: programs and libraries at 283 GB, data at 376-504 GB, window 220 GB (arena 512 GB)
+[    0.246] gx: data at 0x5e03e00000, 127 GB of addresses, 6879 MB of memory; programs and libraries at 0x46da000000, 408 MB of addresses, 512 MB of memory; heap 2049 MB
+[    0.247] STAGE ui-first-frame end rc=0
+[    0.249] gx: budgets before the first program: kernel blocks 202 (at most 202 of 8000), code mappings 0 (at most 0), image pool 512 MB free of 512, process memory 6879 MB free
+[    0.255] TEST adapter-ui begin: /opt/python/bin/python3.12 with script ui
+[    0.256] STAGE adapter-ui begin
+[    0.259] drive adapter-ui: the login UI is the host side
+[    0.259] gx: 1 programs in /etc/console.txt
+[    0.297] gx: mmap of 9 MB of file 6 at 0x7c0000 (prot 5, flags 0x10): 17 ms
+[    0.299] gx: code of /opt/python/bin/python3.12 at 0x46da7d0000-0x46db0ee000 (file offset 0x7c0000)
+[    0.305] gx: 9 MB of code patched in 6 ms
+[    0.319] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x46db402000-0x46db429000 (file offset 0)
+[    0.324] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x46db460000-0x46db481000 (file offset 0)
+[    0.326] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x46db490000-0x46db4b1000 (file offset 0)
+[    0.328] gx: code of /lib/aarch64-linux-gnu/libutil.so.1 at 0x46db4c0000-0x46db4e1000 (file offset 0)
+[    0.334] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x46db4f0000-0x46db591000 (file offset 0)
+[    0.336] gx: code of /lib/aarch64-linux-gnu/librt.so.1 at 0x46db5a0000-0x46db5c1000 (file offset 0)
+[    0.339] gx: code of /lib/aarch64-linux-gnu/libgcc_s.so.1 at 0x46db5d0000-0x46db601000 (file offset 0)
+[    0.345] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x46db610000-0x46db7bf000 (file offset 0)
+[    0.480] gx: fresh memory is not cleared: cleared here
+[    1.079] [2] nx2-adapter: adapter 0.6.0, protocol 1, debug build, TEST REDIRECT ON: --test-redirect /mnt/data/nx2-test/redirect.json
+[    1.082] fd4: {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
+[    1.085] ui: <- hello protocol 1, adapter 0.6.0, debug build, test redirect on
+[    1.129] gx: mmap of 10 MB of file 6 at 0 (prot 1, flags 0x812): 19 ms
+[    1.145] gx: code of /opt/python/lib/python3.12/site-packages/cryptography/hazmat/bindings/_rust.abi3.so at 0x46dc0e0000-0x46dc712000 (file offset 0xe0000)
+[    1.167] gx: code of /opt/python/lib/python3.12/site-packages/_cffi_backend.cpython-312-aarch64-linux-gnu.so at 0x46dba10000-0x46dba84000 (file offset 0)
+[    1.887] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/cd.cpython-312-aarch64-linux-gnu.so at 0x46dbc10000-0x46dbc27000 (file offset 0x10000)
+[    1.892] gx: code of /opt/python/lib/python3.12/site-packages/charset_normalizer/md.cpython-312-aarch64-linux-gnu.so at 0x46dbaa0000-0x46dbaca000 (file offset 0x10000)
+[    2.029] gx: code of /opt/python/lib/python3.12/site-packages/bsdiff4/core.cpython-312-aarch64-linux-gnu.so at 0x46dbb50000-0x46dbb52000 (file offset 0x10000)
+[    2.113] [2] nx2-adapter: test redirect: 4 TTR host names -> <mac-address>:28790, CA /mnt/data/nx2-test/ca.pem, refuse first 3, waits x1, /mnt/cache/nx2-test/game emptied
+[    2.117] fd4: {"type":"accounts","accounts":[]}
+[    2.118] fd4: {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/cache/nx2-test/game","accounts":0,"writable":["use-stored-accounts"]}
+[    2.120] fd4: {"type":"ready"}
+[    5.233] ui: frames 304 (notice): frame ms p50 16.7 p95 16.9 max 25.9; redraws 4, draw ms p95 9.7
+[   10.002] gx: after 10 s
+[   10.003] gx: budgets now: kernel blocks 392 (at most 392 of 8000), code mappings 17 (at most 17), image pool 472 MB free of 512, process memory 6848 MB free
+[   10.234] ui: frames 300 (notice): frame ms p50 16.7 p95 16.8 max 17.1; redraws 0, draw ms p95 9.7
+[   13.373] ui: notice accepted
+[   13.374] ui: screen home
+[   15.235] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.5; redraws 1, draw ms p95 9.7
+[   20.005] gx: after 20 s
+[   20.007] gx: budgets now: kernel blocks 392 (at most 392 of 8000), code mappings 17 (at most 17), image pool 472 MB free of 512, process memory 6848 MB free
+[   20.237] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.2; redraws 2, draw ms p95 9.7
+[   25.238] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.0; redraws 0, draw ms p95 9.7
+[   30.009] gx: after 30 s
+[   30.010] gx: budgets now: kernel blocks 392 (at most 392 of 8000), code mappings 17 (at most 17), image pool 472 MB free of 512, process memory 6848 MB free
+[   30.239] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 16.8; redraws 0, draw ms p95 9.7
+[   35.241] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 16.9; redraws 3, draw ms p95 9.7
+[   35.591] ui: -> command play
+[   35.592] ui: screen busy
+[   35.600] [2] nx2-adapter: command play
+[   35.601] fd4: {"type":"prompt","kind":"text","purpose":"username","label":"Enter username","max_length":256,"context":[],"id":1}
+[   35.608] ui: <- prompt id=1 kind=text purpose=username
+[   35.609] ui: screen prompt
+[   37.575] ui: keyboard for prompt id=1 (username mode)
+[   37.576] STAGE ui-keyboard begin
+[   40.012] gx: after 40 s
+[   40.014] gx: budgets now: kernel blocks 394 (at most 394 of 8000), code mappings 17 (at most 17), image pool 472 MB free of 512, process memory 6848 MB free
+[   49.869] STAGE ui-keyboard end rc=23897
+[   49.899] ui: keyboard cancelled; prompt id=1 still open
+[   49.907] ui: frames 141 (prompt): frame ms p50 16.7 p95 16.9 max 17.5; redraws 3, draw ms p95 9.7
+[   50.016] gx: after 50 s
+[   50.017] gx: budgets now: kernel blocks 392 (at most 394 of 8000), code mappings 17 (at most 17), image pool 472 MB free of 512, process memory 6848 MB free
+[   54.922] ui: frames 307 (prompt): frame ms p50 16.6 p95 16.8 max 20.1; redraws 0, draw ms p95 9.7
+[   56.521] ui: touch raw 327,581
+[   56.621] ui: keyboard for prompt id=1 (username mode)
+[   56.623] STAGE ui-keyboard begin
+[   60.019] gx: after 60 s
+[   60.020] gx: budgets now: kernel blocks 394 (at most 394 of 8000), code mappings 17 (at most 17), image pool 472 MB free of 512, process memory 6848 MB free
+[   60.170] STAGE ui-keyboard end rc=0
+[   60.199] ui: -> answer id=1 (text, 4 bytes)
+[   60.200] ui: screen busy
+[   60.206] fd4: {"type":"prompt","kind":"secret","purpose":"password","label":"Enter password","max_length":256,"context":[],"id":2}
+[   60.209] ui: frames 103 (busy): frame ms p50 16.7 p95 16.8 max 17.2; redraws 2, draw ms p95 9.7
+[   60.211] ui: <- prompt id=2 kind=secret purpose=password
+[   60.213] ui: screen prompt
+[   62.660] ui: touch raw 340,585
+[   62.760] ui: keyboard for prompt id=2 (password mode)
+[   62.761] STAGE ui-keyboard begin
+[   69.788] STAGE ui-keyboard end rc=0
+[   69.817] ui: -> answer id=2 (secret)
+[   69.818] ui: screen busy
+[   69.828] ui: frames 160 (busy): frame ms p50 16.6 p95 16.7 max 17.1; redraws 3, draw ms p95 9.7
+[   69.850] gx: code of /usr/lib/libnx2host.so at 0x46dbb90000-0x46dbbb1000 (file offset 0)
+[   69.852] fd4: {"type":"status","severity":"info","source":"launcher","text":"Requesting login..."}
+[   69.853] [2] nx2-adapter: status info: Requesting login...
+[   69.864] fd4: {"type":"status","severity":"info","source":"launcher","text":"Retrying..."}
+[   69.865] [2] nx2-adapter: status info: Retrying...
+[   70.022] gx: after 70 s
+[   70.024] gx: budgets now: kernel blocks 399 (at most 399 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[   74.829] ui: frames 306 (busy): frame ms p50 16.6 p95 16.9 max 17.6; redraws 39, draw ms p95 7.4
+[   74.869] fd4: {"type":"status","severity":"info","source":"launcher","text":"Retrying..."}
+[   74.871] [2] nx2-adapter: status info: Retrying...
+[   79.844] ui: frames 301 (busy): frame ms p50 16.7 p95 16.9 max 18.0; redraws 40, draw ms p95 6.9
+[   79.874] fd4: {"type":"status","severity":"info","source":"launcher","text":"Retrying..."}
+[   79.876] [2] nx2-adapter: status info: Retrying...
+[   80.026] gx: after 80 s
+[   80.028] gx: budgets now: kernel blocks 399 (at most 399 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[   84.845] ui: frames 300 (busy): frame ms p50 16.7 p95 16.9 max 17.6; redraws 40, draw ms p95 6.5
+[   84.878] fd4: {"type":"status","severity":"info","source":"launcher","text":"Could not connect to the Toontown Rewritten login server. Please check your internet connection as well as https://toon.town/status"}
+[   84.879] [2] nx2-adapter: status info: Could not connect to the Toontown Rewritten login server. Please check your internet connection as well as https://toon.town/status
+[   84.881] fd4: {"type":"status","severity":"info","source":"launcher","text":"Login failed!"}
+[   84.882] [2] nx2-adapter: status info: Login failed!
+[   84.883] fd4: {"type":"accounts","accounts":[]}
+[   84.884] fd4: {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/cache/nx2-test/game","accounts":0,"writable":["use-stored-accounts"]}
+[   84.885] fd4: {"type":"result","command":"play","outcome":"failed"}
+[   84.886] fd4: {"type":"ready"}
+[   84.896] ui: <- result play failed
+[   84.897] ui: screen error
+[   89.862] ui: frames 301 (error): frame ms p50 16.7 p95 16.8 max 17.6; redraws 2, draw ms p95 6.5
+[   90.030] gx: after 90 s
+[   90.031] gx: budgets now: kernel blocks 399 (at most 399 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[   91.262] ui: touch raw 185,587
+[   91.345] ui: screen home
+[   94.862] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.5; redraws 2, draw ms p95 6.4
+[   99.864] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.1; redraws 0, draw ms p95 6.4
+[  100.033] gx: after 100 s
+[  100.035] gx: budgets now: kernel blocks 399 (at most 399 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  102.448] ui: touch raw 267,236
+[  102.548] ui: -> command play
+[  102.549] ui: screen busy
+[  102.557] [2] nx2-adapter: command play
+[  102.558] fd4: {"type":"prompt","kind":"text","purpose":"username","label":"Enter username","max_length":256,"context":[],"id":3}
+[  102.565] ui: <- prompt id=3 kind=text purpose=username
+[  102.566] ui: screen prompt
+[  103.365] ui: touch raw 295,585
+[  103.449] ui: keyboard for prompt id=3 (username mode)
+[  103.450] STAGE ui-keyboard begin
+[  106.009] STAGE ui-keyboard end rc=0
+[  106.038] ui: -> answer id=3 (text, 4 bytes)
+[  106.039] ui: screen busy
+[  106.041] fd4: {"type":"prompt","kind":"secret","purpose":"password","label":"Enter password","max_length":256,"context":[],"id":4}
+[  106.048] ui: frames 216 (busy): frame ms p50 16.7 p95 16.8 max 17.5; redraws 5, draw ms p95 6.5
+[  106.051] ui: <- prompt id=4 kind=secret purpose=password
+[  106.052] ui: screen prompt
+[  107.042] ui: keyboard for prompt id=4 (password mode)
+[  107.043] STAGE ui-keyboard begin
+[  110.037] gx: after 110 s
+[  110.038] gx: budgets now: kernel blocks 401 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  118.050] STAGE ui-keyboard end rc=0
+[  118.079] ui: -> answer id=4 (secret)
+[  118.079] ui: screen busy
+[  118.085] fd4: {"type":"status","severity":"info","source":"launcher","text":"Requesting login..."}
+[  118.089] [2] nx2-adapter: status info: Requesting login...
+[  118.091] ui: frames 66 (busy): frame ms p50 16.5 p95 16.6 max 16.8; redraws 3, draw ms p95 6.5
+[  118.244] fd4: {"type":"status","severity":"info","source":"launcher","text":"Fake: incorrect username or password."}
+[  118.245] [2] nx2-adapter: status info: Fake: incorrect username or password.
+[  118.246] fd4: {"type":"status","severity":"info","source":"launcher","text":"Login failed!"}
+[  118.247] [2] nx2-adapter: status info: Login failed!
+[  118.249] fd4: {"type":"accounts","accounts":[]}
+[  118.250] fd4: {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/cache/nx2-test/game","accounts":0,"writable":["use-stored-accounts"]}
+[  118.251] fd4: {"type":"result","command":"play","outcome":"failed"}
+[  118.252] fd4: {"type":"ready"}
+[  118.259] ui: <- result play failed
+[  118.260] ui: screen error
+[  120.040] gx: after 120 s
+[  120.042] gx: budgets now: kernel blocks 399 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  123.102] ui: frames 307 (error): frame ms p50 16.6 p95 16.8 max 17.1; redraws 2, draw ms p95 6.5
+[  124.669] ui: screen home
+[  128.102] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.5; redraws 2, draw ms p95 6.5
+[  130.044] gx: after 130 s
+[  130.046] gx: budgets now: kernel blocks 399 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  133.104] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.1; redraws 0, draw ms p95 6.5
+[  138.105] ui: frames 300 (home): frame ms p50 16.7 p95 16.8 max 17.0; redraws 0, draw ms p95 6.5
+[  140.048] gx: after 140 s
+[  140.050] gx: budgets now: kernel blocks 399 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  141.639] ui: -> command add_account
+[  141.640] ui: screen busy
+[  141.647] [2] nx2-adapter: command add_account
+[  141.649] fd4: {"type":"status","severity":"info","source":"launcher","text":"You can use a master password to encrypt your stored accounts.\nYou can turn this feature off (and decrypt your passwords) by going to \"Launcher settings\" in the Main Menu."}
+[  141.650] [2] nx2-adapter: status info: You can use a master password to encrypt your stored accounts.
+[  141.651] [2] You can turn this feature off (and decrypt your passwords) by going to "Launcher settings" in the Main Menu.
+[  141.652] fd4: {"type":"prompt","kind":"secret","purpose":"new_master_password","label":"Create a master password","max_length":256,"context":["You can use a master password to encrypt your stored accounts.\nYou can turn this feature off (and decrypt your passwords) by going to \"Launcher settings\" in the Main Menu."],"id":5}
+[  141.656] ui: <- prompt id=5 kind=secret purpose=new_master_password
+[  141.657] ui: screen master-password
+[  143.106] ui: frames 300 (master-password): frame ms p50 16.7 p95 16.8 max 17.5; redraws 3, draw ms p95 6.5
+[  148.108] ui: frames 300 (master-password): frame ms p50 16.7 p95 16.8 max 16.8; redraws 0, draw ms p95 6.5
+[  150.052] gx: after 150 s
+[  150.053] gx: budgets now: kernel blocks 399 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  152.309] ui: keyboard for prompt id=5 (password mode)
+[  152.310] STAGE ui-keyboard begin
+[  159.052] STAGE ui-keyboard end rc=23897
+[  159.081] ui: keyboard cancelled; prompt id=5 still open
+[  159.090] ui: frames 253 (master-password): frame ms p50 16.7 p95 16.8 max 16.9; redraws 2, draw ms p95 6.9
+[  159.541] ui: -> answer id=5 cancel
+[  159.542] ui: screen busy
+[  159.543] [2] nx2-adapter: cancelled at new_master_password in add_account
+[  159.545] fd4: {"type":"accounts","accounts":[]}
+[  159.549] fd4: {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/cache/nx2-test/game","accounts":0,"writable":["use-stored-accounts"]}
+[  159.551] fd4: {"type":"result","command":"add_account","outcome":"cancelled"}
+[  159.552] fd4: {"type":"ready"}
+[  159.558] ui: <- result add_account cancelled
+[  159.559] ui: screen home
+[  160.055] gx: after 160 s
+[  160.057] gx: budgets now: kernel blocks 399 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  160.450] ui: -> command play
+[  160.451] ui: screen busy
+[  160.457] [2] nx2-adapter: command play
+[  160.459] fd4: {"type":"prompt","kind":"text","purpose":"username","label":"Enter username","max_length":256,"context":[],"id":6}
+[  160.467] ui: <- prompt id=6 kind=text purpose=username
+[  160.468] ui: screen prompt
+[  161.511] ui: keyboard for prompt id=6 (username mode)
+[  161.512] STAGE ui-keyboard begin
+[  163.653] STAGE ui-keyboard end rc=0
+[  163.681] ui: -> answer id=6 (text, 3 bytes)
+[  163.682] ui: screen busy
+[  163.684] fd4: {"type":"prompt","kind":"secret","purpose":"password","label":"Enter password","max_length":256,"context":[],"id":7}
+[  163.693] ui: <- prompt id=7 kind=secret purpose=password
+[  163.695] ui: screen prompt
+[  164.091] ui: frames 181 (prompt): frame ms p50 16.6 p95 16.8 max 19.0; redraws 9, draw ms p95 6.9
+[  164.504] ui: keyboard for prompt id=7 (password mode)
+[  164.505] STAGE ui-keyboard begin
+[  166.646] STAGE ui-keyboard end rc=0
+[  166.674] ui: -> answer id=7 (secret)
+[  166.675] ui: screen busy
+[  166.676] fd4: {"type":"status","severity":"info","source":"launcher","text":"Requesting login..."}
+[  166.678] [2] nx2-adapter: status info: Requesting login...
+[  166.774] fd4: {"type":"status","severity":"info","source":"launcher","text":"Fake: please enter an authenticator token."}
+[  166.776] [2] nx2-adapter: status info: Fake: please enter an authenticator token.
+[  166.777] fd4: {"type":"prompt","kind":"secret","purpose":"token","label":"Enter token","max_length":256,"context":["Requesting login...","Fake: please enter an authenticator token."],"id":8}
+[  166.788] ui: <- prompt id=8 kind=secret purpose=token
+[  166.789] ui: screen token
+[  169.103] ui: frames 177 (token): frame ms p50 16.6 p95 16.7 max 17.2; redraws 4, draw ms p95 7.1
+[  170.059] gx: after 170 s
+[  170.061] gx: budgets now: kernel blocks 399 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  174.114] ui: frames 301 (token): frame ms p50 16.7 p95 16.8 max 16.9; redraws 0, draw ms p95 7.1
+[  179.115] ui: frames 300 (token): frame ms p50 16.7 p95 16.8 max 17.1; redraws 0, draw ms p95 7.1
+[  179.482] ui: keyboard for prompt id=8 (password mode)
+[  179.484] STAGE ui-keyboard begin
+[  180.063] gx: after 180 s
+[  180.064] gx: budgets now: kernel blocks 401 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  182.723] STAGE ui-keyboard end rc=0
+[  182.752] ui: -> answer id=8 (secret)
+[  182.752] ui: screen busy
+[  182.852] fd4: {"type":"queue","position":3,"eta":5}
+[  182.853] [2] nx2-adapter: status info: You are queued in position 3.
+[  182.854] fd4: {"type":"status","severity":"info","source":"launcher","text":"You are queued in position 3."}
+[  182.867] ui: screen queue
+[  184.124] ui: frames 110 (queue): frame ms p50 16.6 p95 17.0 max 19.1; redraws 12, draw ms p95 7.1
+[  187.971] fd4: {"type":"queue","position":2,"eta":5}
+[  187.972] [2] nx2-adapter: status info: You are queued in position 2.
+[  187.973] fd4: {"type":"status","severity":"info","source":"launcher","text":"You are queued in position 2."}
+[  189.129] ui: frames 301 (queue): frame ms p50 16.7 p95 16.9 max 17.3; redraws 39, draw ms p95 6.5
+[  190.066] gx: after 190 s
+[  190.067] gx: budgets now: kernel blocks 399 (at most 401 of 8000), code mappings 18 (at most 19), image pool 472 MB free of 512, process memory 6847 MB free
+[  193.090] fd4: {"type":"queue","position":1,"eta":5}
+[  193.091] [2] nx2-adapter: status info: You are queued in position 1.
+[  193.092] fd4: {"type":"status","severity":"info","source":"launcher","text":"You are queued in position 1."}
+[  194.129] ui: frames 300 (queue): frame ms p50 16.7 p95 16.9 max 17.3; redraws 39, draw ms p95 6.4
+[  198.212] fd4: {"type":"queue","done":true}
+[  198.230] ui: screen busy
+[  198.286] fd4: {"type":"plan","stage":"download","files":4}
+[  198.297] ui: <- plan 4 file(s) to download
+[  198.358] fd4: {"type":"progress","stage":"download","file":"TTREngine","done":0,"total":64,"label":"Downloading TTREngine"}
+[  198.359] fd4: {"type":"progress","stage":"download","file":"TTREngine","done":64,"total":64,"label":"Downloading TTREngine"}
+[  198.361] fd4: {"type":"progress","stage":"download","file":"TTREngine","done":64,"total":64,"label":"Downloading TTREngine"}
+[  198.365] ui: screen update
+[  198.373] fd4: {"type":"progress","stage":"download","file":"resources_b.bin","done":0,"total":50760,"label":"Downloading resources_b.bin"}
+[  198.377] fd4: {"type":"progress","stage":"decompress","file":"TTREngine.29bf93db6d.bz2","done":0,"total":64,"label":"Decompressing TTREngine.29bf93db6d.bz2"}
+[  198.386] fd4: {"type":"progress","stage":"download","file":"resources_b.bin","done":50760,"total":50760,"label":"Downloading resources_b.bin"}
+[  198.389] fd4: {"type":"progress","stage":"download","file":"resources_b.bin","done":50760,"total":50760,"label":"Downloading resources_b.bin"}
+[  198.392] fd4: {"type":"progress","stage":"decompress","file":"TTREngine.29bf93db6d.bz2","done":27,"total":64,"label":"Decompressing TTREngine.29bf93db6d.bz2"}
+[  198.395] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":0,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  198.403] fd4: {"type":"progress","stage":"decompress","file":"resources_b.bin.46aee4d4e3.bz2","done":0,"total":50760,"label":"Decompressing resources_b.bin.46aee4d4e3.bz2"}
+[  198.420] fd4: {"type":"progress","stage":"download","file":"resources_a.bin","done":0,"total":100134,"label":"Downloading resources_a.bin"}
+[  198.425] fd4: {"type":"progress","stage":"decompress","file":"resources_b.bin.46aee4d4e3.bz2","done":50176,"total":50760,"label":"Decompressing resources_b.bin.46aee4d4e3.bz2"}
+[  198.447] fd4: {"type":"progress","stage":"download","file":"resources_a.bin","done":100134,"total":100134,"label":"Downloading resources_a.bin"}
+[  198.452] fd4: {"type":"progress","stage":"download","file":"resources_a.bin","done":100134,"total":100134,"label":"Downloading resources_a.bin"}
+[  198.456] fd4: {"type":"progress","stage":"decompress","file":"resources_a.bin.6c5168b862.bz2","done":0,"total":100134,"label":"Decompressing resources_a.bin.6c5168b862.bz2"}
+[  198.479] fd4: {"type":"progress","stage":"decompress","file":"resources_a.bin.6c5168b862.bz2","done":99328,"total":100134,"label":"Decompressing resources_a.bin.6c5168b862.bz2"}
+[  198.643] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":3407872,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  198.894] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":7733248,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  199.142] ui: frames 300 (update): frame ms p50 16.7 p95 17.2 max 18.5; redraws 43, draw ms p95 6.3
+[  199.147] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":11141120,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  199.405] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":14483456,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  199.659] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":17367040,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  199.909] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":20185088,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  200.069] gx: after 200 s
+[  200.071] gx: budgets now: kernel blocks 451 (at most 451 of 8000), code mappings 18 (at most 19), image pool 459 MB free of 512, process memory 6842 MB free
+[  200.171] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":23134208,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  200.424] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":26279936,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  200.690] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":29425664,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  200.946] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":32309248,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  201.200] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":34668544,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  201.456] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":37421056,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  201.710] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":40173568,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  201.963] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":43057152,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  202.214] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":45875200,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  202.466] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":48627712,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  202.717] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":51314688,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  202.975] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":54198272,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  203.230] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":56950784,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  203.491] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":59834368,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  203.743] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":62652416,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  204.007] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":65273856,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  204.157] ui: frames 300 (update): frame ms p50 16.7 p95 17.7 max 18.7; redraws 20, draw ms p95 6.3
+[  204.262] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":68222976,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  204.515] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":71041024,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  204.768] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":73924608,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  205.025] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":76611584,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  205.277] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":79560704,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  205.528] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":82313216,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  205.786] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":85131264,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  206.036] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":88080384,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  206.288] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":90898432,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  206.538] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":93913088,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  206.790] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":96796672,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  207.049] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":99680256,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  207.307] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":102432768,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  207.560] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":105185280,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  207.811] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":108199936,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  208.076] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":111214592,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  208.329] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":114294784,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  208.580] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":116981760,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  208.835] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":119865344,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  209.099] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":122748928,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  209.158] ui: frames 299 (update): frame ms p50 16.7 p95 17.6 max 18.1; redraws 20, draw ms p95 6.2
+[  209.360] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":125632512,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  209.619] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":128712704,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  209.871] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":131596288,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  210.073] gx: after 210 s
+[  210.077] gx: budgets now: kernel blocks 453 (at most 453 of 8000), code mappings 18 (at most 19), image pool 459 MB free of 512, process memory 6842 MB free
+[  210.128] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":134479872,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  210.383] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":137428992,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  210.633] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":140312576,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  210.885] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":143261696,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  211.136] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":145489920,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  211.387] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":148111360,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  211.638] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":150798336,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  211.888] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":153878528,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  212.140] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":156762112,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  212.390] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":159580160,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  212.642] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":162660352,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  212.897] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":165478400,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  213.159] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":168099840,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  213.414] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":171245568,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  213.670] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":174129152,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  213.920] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":176947200,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  214.160] ui: frames 300 (update): frame ms p50 16.6 p95 17.6 max 19.1; redraws 19, draw ms p95 6.1
+[  214.182] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":179765248,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  214.440] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":182779904,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  214.693] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":185663488,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  214.946] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":188547072,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  215.202] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":191430656,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  215.453] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":194248704,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  215.709] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":197132288,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  215.962] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":199753728,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  216.213] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":202571776,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  216.466] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":205324288,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  216.722] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":208142336,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  216.942] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":210644610,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  216.943] fd4: {"type":"progress","stage":"download","file":"nx2-big.bin","done":210644610,"total":210644610,"label":"Downloading nx2-big.bin"}
+[  217.365] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":0,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  217.662] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":917504,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  217.919] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":2228224,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  218.266] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":3604480,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  218.520] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":4915200,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  218.777] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":6291456,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  219.069] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":7208960,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  219.169] ui: frames 301 (update): frame ms p50 16.6 p95 17.4 max 19.0; redraws 22, draw ms p95 6.1
+[  219.324] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":8519680,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  219.577] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":9830400,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  219.877] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":10813440,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  220.080] gx: after 220 s
+[  220.081] gx: budgets now: kernel blocks 451 (at most 453 of 8000), code mappings 18 (at most 19), image pool 459 MB free of 512, process memory 6839 MB free
+[  220.131] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":12189696,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  220.470] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":13500416,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  220.724] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":14876672,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  221.064] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":16252928,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  221.321] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":17629184,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  221.663] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":18939904,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  221.918] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":20250624,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  222.171] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":21561344,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  222.467] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":22544384,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  222.719] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":23855104,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  222.973] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":25165824,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  223.274] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":26148864,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  223.528] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":27459584,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  223.783] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":28770304,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  224.078] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":29753344,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  224.183] ui: frames 301 (update): frame ms p50 16.7 p95 17.1 max 17.4; redraws 21, draw ms p95 6.1
+[  224.330] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":31064064,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  224.585] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":32374784,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  224.879] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":33357824,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  225.135] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":34734080,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  225.480] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":36044800,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  225.737] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":37421056,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  226.088] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":38731776,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  226.339] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":40042496,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  226.692] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":41418752,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  226.943] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":42729472,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  227.290] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":44105728,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  227.546] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":45547520,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  227.896] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":46858240,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  228.148] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":48103424,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  228.403] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":49414144,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  228.719] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":50462720,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  228.975] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":51838976,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  229.183] ui: frames 300 (update): frame ms p50 16.7 p95 17.0 max 17.3; redraws 22, draw ms p95 5.9
+[  229.226] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":53084160,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  229.527] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":54001664,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  229.779] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":55312384,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  230.032] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":56557568,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  230.085] gx: after 230 s
+[  230.086] gx: budgets now: kernel blocks 453 (at most 453 of 8000), code mappings 18 (at most 19), image pool 459 MB free of 512, process memory 6839 MB free
+[  230.353] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":57606144,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  230.605] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":58851328,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  230.861] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":60162048,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  231.182] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":61210624,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  231.433] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":62455808,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  231.684] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":63700992,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  232.016] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":64815104,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  232.274] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":66125824,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  232.631] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":67502080,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  232.883] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":68812800,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  233.137] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":70123520,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  233.445] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":71106560,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  233.698] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":72351744,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  233.949] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":73596928,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  234.183] ui: frames 300 (update): frame ms p50 16.7 p95 17.0 max 17.3; redraws 22, draw ms p95 5.9
+[  234.272] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":74711040,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  234.527] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":76021760,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  234.781] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":77266944,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  235.097] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":78315520,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  235.348] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":79560704,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  235.603] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":80871424,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  235.920] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":81920000,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  236.176] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":83230720,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  236.429] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":84541440,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  236.739] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":85524480,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  236.991] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":86835200,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  237.243] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":88145920,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  237.542] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":89128960,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  237.792] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":90439680,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  238.047] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":91750400,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  238.356] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":92733440,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  238.608] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":94044160,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  238.958] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":95420416,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  239.183] ui: frames 300 (update): frame ms p50 16.7 p95 17.0 max 17.1; redraws 20, draw ms p95 5.8
+[  239.209] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":96731136,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  239.460] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":97976320,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  239.774] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":99024896,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  240.029] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":100335616,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  240.089] gx: after 240 s
+[  240.090] gx: budgets now: kernel blocks 451 (at most 453 of 8000), code mappings 18 (at most 19), image pool 459 MB free of 512, process memory 6839 MB free
+[  240.287] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":101646336,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  240.594] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":102629376,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  240.850] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":103940096,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  241.104] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":105250816,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  241.414] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":106233856,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  241.666] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":107479040,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  241.923] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":108724224,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  242.255] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":109838336,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  242.512] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":111083520,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  242.767] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":112394240,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  243.080] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":113442816,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  243.337] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":114753536,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  243.591] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":115998720,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  243.905] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":117047296,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  244.162] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":118358016,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  244.185] ui: frames 300 (update): frame ms p50 16.7 p95 16.9 max 17.2; redraws 20, draw ms p95 5.8
+[  244.419] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":119668736,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  244.726] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":120651776,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  244.981] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":121962496,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  245.238] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":123273216,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  245.541] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":124256256,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  245.795] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":125501440,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  246.051] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":126812160,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  246.366] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":127860736,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  246.617] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":129105920,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  246.871] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":130416640,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  247.175] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":131399680,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  247.431] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":132710400,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  247.688] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":134021120,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  247.994] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":135004160,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  248.248] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":136314880,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  248.505] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":137625600,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  248.807] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":138608640,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  249.064] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":139919360,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  249.187] ui: frames 300 (update): frame ms p50 16.7 p95 17.0 max 17.1; redraws 18, draw ms p95 5.8
+[  249.320] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":141230080,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  249.630] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":142213120,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  249.887] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":143523840,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  250.092] gx: after 250 s
+[  250.094] gx: budgets now: kernel blocks 451 (at most 453 of 8000), code mappings 18 (at most 19), image pool 459 MB free of 512, process memory 6839 MB free
+[  250.141] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":144834560,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  250.449] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":145817600,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  250.705] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":147128320,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  250.957] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":148439040,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  251.260] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":149422080,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  251.512] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":150732800,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  251.765] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":152043520,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  252.079] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":153026560,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  252.329] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":154206208,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  252.580] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":155451392,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  252.918] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":156631040,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  253.177] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":157941760,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  253.429] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":159186944,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  253.751] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":160235520,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  254.009] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":161546240,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  254.189] ui: frames 300 (update): frame ms p50 16.7 p95 17.0 max 17.3; redraws 20, draw ms p95 5.7
+[  254.259] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":162791424,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  254.576] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":163840000,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  254.832] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":165150720,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  255.083] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":166395904,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  255.398] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":167444480,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  255.652] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":168689664,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  255.905] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":170000384,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  256.215] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":171048960,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  256.473] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":172359680,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  256.730] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":173670400,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  257.034] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":174653440,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  257.287] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":175964160,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  257.542] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":177274880,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  257.845] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":178257920,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  258.099] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":179568640,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  258.352] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":180879360,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  258.650] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":181796864,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  258.906] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":183107584,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  259.158] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":184418304,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  259.190] ui: frames 300 (update): frame ms p50 16.7 p95 17.0 max 17.1; redraws 19, draw ms p95 5.7
+[  259.464] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":185401344,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  259.721] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":186712064,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  259.976] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":188022784,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  260.096] gx: after 260 s
+[  260.098] gx: budgets now: kernel blocks 453 (at most 453 of 8000), code mappings 18 (at most 19), image pool 459 MB free of 512, process memory 6839 MB free
+[  260.281] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":189005824,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  260.532] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":190316544,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  260.785] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":191627264,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  261.091] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":192610304,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  261.343] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":193921024,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  261.685] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":195297280,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  261.938] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":196608000,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  262.189] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":197853184,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  262.501] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":198901760,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  262.758] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":200343552,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  263.106] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":201654272,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  263.361] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":202964992,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  263.617] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":204275712,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  263.918] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":205258752,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  264.172] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":206569472,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  264.193] ui: frames 300 (update): frame ms p50 16.7 p95 17.0 max 17.2; redraws 20, draw ms p95 5.7
+[  264.425] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":207880192,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  264.729] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":208797696,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  264.843] fd4: {"type":"progress","stage":"decompress","file":"nx2-big.bin.f17299453b.bz2","done":209715200,"total":210644610,"label":"Decompressing nx2-big.bin.f17299453b.bz2"}
+[  266.404] [2] nx2-adapter: status info: Login successful!
+[  266.405] fd4: {"type":"status","severity":"info","source":"launcher","text":"Login successful!"}
+[  266.410] fd4: {"type":"handoff","engine":"/mnt/cache/nx2-test/game/TTREngine","cwd":"/mnt/cache/nx2-test/game","exec":"/opt/ttr-nx2/tests/stub-engine","interpreter":{"threads":2,"committed":101597184,"blocks":451,"code":18},"id":9}
+[  266.416] ui: <- handoff id=9: starting the game
+[  266.417] ui: screen handoff
+[  266.449] ui: frame times over the run: 12971 frames, p50 16.7 ms, p95 17.0 ms, max 25.9 ms
+[  266.450] ui: frame times on the update screen: 4080 frames, p50 16.7 ms, p95 17.2 ms, max 19.1 ms
+[  266.451] STAGE ui-release begin
+[  266.515] ui: GL context destroyed
+[  266.566] ui: window surface destroyed
+[  266.738] STAGE ui-release end rc=0
+[  266.741] ui: released: fonts (283 KB of glyphs), framebuffers (16200 KB), texture, GL context, window surface; host heap in use 1012135 KB -> 832279 KB (179855 KB freed)
+[  266.742] ui: -> answer id=9 (go ahead): the game starts
+[  266.744] [2] nx2-adapter: handoff: execve /opt/ttr-nx2/tests/stub-engine /mnt/cache/nx2-test/game/TTREngine in /mnt/cache/nx2-test/game; interpreter {'threads': 2, 'committed': 101597184, 'blocks': 451, 'code': 18}
+[  266.745] gx: handed over; waiting for the list to end
+[  266.746] gx: execve /opt/ttr-nx2/tests/stub-engine: argc 2, envc 19, 661 bytes of strings
+[  266.747] STAGE execve stop-threads begin
+[  266.749] STAGE execve stop-threads end rc=0
+[  266.751] STAGE execve release begin
+[  266.810] gx: execve: 0 descriptors closed on exec, 95792 KB of guest memory given back, 3424 KB still committed
+[  266.810] STAGE execve release end rc=856
+[  266.812] STAGE execve load begin
+[  266.814] gx: code of /opt/ttr-nx2/tests/stub-engine at 0x46da000000-0x46da002000 (file offset 0)
+[  266.819] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x46da031000-0x46da058000 (file offset 0)
+[  266.821] STAGE execve load end rc=0
+[  266.823] gx: code of /usr/lib/libnx2host.so at 0x46da090000-0x46da0b1000 (file offset 0)
+[  266.843] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x46da0c0000-0x46da26f000 (file offset 0)
+[  266.848] fd4: {"type":"engine","gameserver_set":true,"playvar_set":true,"cwd":"/mnt/cache/nx2-test/game","argc":2,"argv0":"/opt/ttr-nx2/tests/stub-engine","argv1":"/mnt/cache/nx2-test/game/TTREngine","runtime":{"threads":1,"committed":14200832}}
+[  266.849] [1] stub-engine: TTR_GAMESERVER present, TTR_PLAYCOOKIE present
+[  266.850] [1] stub-engine: working directory /mnt/cache/nx2-test/game (the install directory)
+[  266.851] [1] stub-engine: 2 arguments: /opt/ttr-nx2/tests/stub-engine /mnt/cache/nx2-test/game/TTREngine
+[  266.852] [1] stub-engine: runtime: 1 guest thread(s), 13868 KB committed
+[  266.853] [1] PASS
+[  266.855] gx: budgets after the program: kernel blocks 196 (at most 453 of 8000), code mappings 7 (at most 19), image pool 509 MB free of 512, process memory 6871 MB free
+[  266.860] STAGE adapter-ui end rc=0
+[  266.862] TEST adapter-ui PASS (exit 0, 266606 ms)
+[  266.862] tests done: 1 passed, 0 failed, of 1
+[  266.863] gx: mapped files: 48 MB read in 116 ms, 38 ms patching code (0 ms of it opening and closing 4 veneer pools)
+[  266.865] gx: reads of the virtual counter made reads of the physical one: 2
+[  266.866] gx: guest memory: 96 MB committed at most, 13 MB at exit, 95460 MB of addresses, 0 pieces of shared memory at most
+[  266.867] gx: memory let go: 0 MB of code given back, 0 MB of data given back, 7 MB kept (7 MB of it accessible)
+[  266.868] gx: exit 0
+[  266.869] STAGE finished begin
+[  266.896] gx: tests done: 1 passed, 0 failed, of 1
+[  266.896] gx: quit

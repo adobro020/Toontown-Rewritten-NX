@@ -552,33 +552,38 @@ static void update(ui *u, tk_canvas *c)
 {
     char a[64], b[64], line[256];
     int x = S(MARGIN), y = S(TOP), w = content_w(u), px = S(TK_PX_BODY), bh = S(32);
-    int finished = 0, decompress = !strcmp(u->stage, "decompress");
+    int downloaded = 0, unpack = !strcmp(u->stage, "decompress");
 
     for (int i = 0; i < u->nfiles; i++)
-        finished += u->files[i].finished;
-    snprintf(line, sizeof(line), "%s %s", decompress ? "Unpacking" : "Downloading", u->file);
+        downloaded += !u->files[i].unpack && u->files[i].finished;
+    snprintf(line, sizeof(line), "%s %s", unpack ? "Unpacking" : "Downloading", u->file);
     tk_text(c, TK_BOLD, px, x, y, line, (int)strlen(line), T->text);
-    tk_progress(c, &u->style, x, y + S(56), w, bh, (double)u->done, (double)u->total);
     ui_format_bytes(u->done, a, sizeof(a));
-    ui_format_bytes(u->total, b, sizeof(b));
-    snprintf(line, sizeof(line), "%s of %s", a, b);
+    if (unpack) {
+        // Upstream gives no end for unpacking (its total is the compressed
+        // size): the bytes so far, and no bar.
+        snprintf(line, sizeof(line), "%s unpacked so far", a);
+    } else {
+        tk_progress(c, &u->style, x, y + S(56), w, bh, (double)u->done, (double)u->total);
+        ui_format_bytes(u->total, b, sizeof(b));
+        snprintf(line, sizeof(line), "%s of %s", a, b);
+    }
     tk_text(c, TK_REGULAR, px, x, y + S(104), line, (int)strlen(line), T->text);
 
     y += S(200);
     if (u->plan_files > 0)
-        snprintf(line, sizeof(line), "All files: %d of %d %s", finished, u->plan_files,
-                 decompress ? "unpacked" : "downloaded");
+        snprintf(line, sizeof(line), "All files: %d of %d downloaded", downloaded, u->plan_files);
     else
-        snprintf(line, sizeof(line), "Files %s so far: %d", decompress ? "unpacked" : "downloaded", finished);
+        snprintf(line, sizeof(line), "Files downloaded so far: %d", downloaded);
     tk_text(c, TK_BOLD, px, x, y, line, (int)strlen(line), T->text);
-    tk_progress(c, &u->style, x, y + S(56), w, bh, (double)finished, (double)u->plan_files);
+    tk_progress(c, &u->style, x, y + S(56), w, bh, (double)downloaded, (double)u->plan_files);
 
     y += S(152);
     if (u->speed > 0) {
         ui_format_bytes((long long)u->speed, a, sizeof(a));
-        snprintf(line, sizeof(line), "Speed: %s per second", a);
+        snprintf(line, sizeof(line), "Download speed: %s per second", a);
     } else {
-        snprintf(line, sizeof(line), "Speed: measuring");
+        snprintf(line, sizeof(line), "Download speed: measuring");
     }
     tk_text(c, TK_REGULAR, px, x, y, line, (int)strlen(line), T->text);
     ui_format_bytes(u->free_space, a, sizeof(a));

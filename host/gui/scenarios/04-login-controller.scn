@@ -61,11 +61,18 @@ expect text "Downloading phase_3.mf"
 expect text "90.2 MB of 200.0 MB"
 expect text "All files: 1 of 4 downloaded"
 expect text "Free space on the SD card: 23.5 GB"
-expect no-text "Speed: measuring"
+expect no-text "Download speed: measuring"
 snap update
-guest {"type":"progress","stage":"decompress","file":"phase_3.mf","done":50000000,"total":210000000,"label":"Decompressing phase_3.mf"}
-expect text "Unpacking phase_3.mf"
+# The workers interleave the stages (as on the console): the counts and the
+# speed survive a decompress event, and unpacking shows bytes, not a bar.
+guest {"type":"progress","stage":"decompress","file":"libpanda.so.1c2d3e4f5a.bz2","done":5200000,"total":2000000,"label":"Decompressing libpanda.so.1c2d3e4f5a.bz2"}
+expect text "Unpacking libpanda.so.1c2d3e4f5a.bz2"
+expect text "5.2 MB unpacked so far"
+expect text "All files: 1 of 4 downloaded"
+expect no-text "Download speed: measuring"
 snap update-unpacking
+guest {"type":"progress","stage":"download","file":"phase_3.mf","done":200000000,"total":200000000,"label":"Downloading phase_3.mf"}
+expect text "All files: 2 of 4 downloaded"
 guest {"type":"status","text":"Login successful!","severity":"info","source":"launcher"}
 guest {"type":"handoff","id":3,"engine":"/mnt/game/TTREngine","cwd":"/mnt/game","exec":"/opt/box64/bin/box64","interpreter":{"threads":2}}
 expect screen handoff
