@@ -564,10 +564,11 @@ firmware change.
     checklist off on 2026-11-30. You may delete
     `cache/nx2-test/` (about 200 MB) and `data/nx2-test/` from the card.
     `docs/hardware/phase-06-20261130-handheld.md`.
-27. **Follow-up issues found in Phase 6 (to file, your call).** (a) Changing
-    the master password: an adapter command that verifies the old one,
-    decrypts in memory and re-encrypts with upstream's `Encrypt`, writing
-    launcher.json once (ADR 0012 forbids upstream's route through clear
-    text). (b) The touch range is settled (1280×720, run A); no issue needed.
-    (c) The update screen's counting, found in run A, is fixed after the run
-    and not yet run on the console: worth a check in Phase 9's first install.
+27. **Follow-up issues found in Phase 6 (decided, 2026-11-30: filed).**
+    (a) Changing the master password: an adapter command that verifies the
+    old one, decrypts in memory and re-encrypts with upstream's `Encrypt`,
+    writing launcher.json once (ADR 0012 forbids upstream's route through
+    clear text), adobro020/ttr-nx2#26. (b) The touch range is settled
+    (1280×720, run A); no issue needed. (c) The update screen's counting,
+    found in run A, is fixed after the run and not yet run on the console:
+    a check in Phase 9's first install, adobro020/ttr-nx2#27.
