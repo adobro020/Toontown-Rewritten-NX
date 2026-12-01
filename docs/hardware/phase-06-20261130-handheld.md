@@ -66,3 +66,5 @@ address replaced by `<mac-address>`; SHA-256 of the unmasked extract
 
 Not checked on hardware (the owner's decisions): touch only, sleep and wake,
 docked, photos.
+
+**Signed off by the console's owner, 2026-11-30**, with those not run.

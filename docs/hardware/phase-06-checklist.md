@@ -174,7 +174,7 @@ the touch screen's coordinate range.
 
 | | |
 |---|---|
-| Runs done (A, B) | |
-| Build (commit) | |
-| Anything odd | |
-| Signed off by the console's owner (name, date) | |
+| Runs done (A, B) | A only (2026-11-30, handheld); B, sleep/wake and photos skipped by the owner |
+| Build (commit) | `4362c11977b8` |
+| Anything odd | the update screen's counting (fixed after the run, `a1327ba`; not run on the console) |
+| Signed off by the console's owner (name, date) | signed off by the console's owner, 2026-11-30, as recorded in `docs/hardware/phase-06-20261130-handheld.md` |

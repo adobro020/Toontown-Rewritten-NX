@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-30 (Phase 6: console run A passed handheld; run B, sleep/wake and photos skipped by the owner; sign-off pending).
+Last updated: 2026-11-30 (Phase 6: done; console run A passed handheld and signed off by the owner; run B, sleep/wake and photos skipped by the owner).
 
 ## Feasibility gates
 
@@ -25,7 +25,7 @@ Last updated: 2026-11-30 (Phase 6: console run A passed handheld; run B, sleep/w
 | 3 | gx runtime | **done** (2026-11-29; handheld run passed, docked skipped by the owner) | see below; `docs/runtime-notes.md`; `docs/hardware/phase-03-20261129-handheld.md` |
 | 4 | Python guest (G4) | **done** (2026-11-30; console 9 of 9, handheld) | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
 | 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
-| 6 | Native login UI | **console run A passed** (2026-11-30, handheld); touch-only, sleep/wake and photos not run (the owner's decisions); sign-off pending | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
+| 6 | Native login UI | **done** (2026-11-30; console run A passed, handheld, signed off; touch-only, sleep/wake and photos not run by the owner's decisions) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
 | 7 | Box64 interpreter (G5) | not started | |
 | 8 | Display, audio, input | not started | |
 | 9 | First boot | not started | |
@@ -298,7 +298,7 @@ clang), "bench" docker/bench-arm64 (GCC 12, arm64), "x86-64" docker/ref-amd64
 | Hardware: p95 frame time under 20 ms during a 200 MB download, input responsive | **passed** (run A) | `ui: frame times on the update screen: 4080 frames, p50 16.7 ms, p95 17.2 ms, max 19.1 ms`. Before: the log's `ui: frame times on the update screen: … p95 …` line (frame-time counter, `host/gui/frametime.c`). Mac window: p50 16.7 ms, p95 17.1 ms (vsync; not the console's number) |
 | Hardware: sleep and wake during login returns to a usable screen | **not run** (the owner's decision) | no `ui: resumed` in the log. Before: run A step A18 (`ui: resumed after … ms`). Mock: `16-lifecycle.scn` (a 20 s pause mid-update: same screen, the speed measured again) |
 | Hardware: the log shows the GL context destroyed and memory released before the stub engine starts | **passed** (run A) | `STAGE ui-release`, `GL context destroyed`, `window surface destroyed`, `179855 KB freed`, then the answer, then the execve and the stub engine, in that order. Before: `STAGE ui-release`, `ui: GL context destroyed`, `ui: window surface destroyed`, `ui: released: … KB freed`, then the answer and the stub engine. Mock: `04-login-controller.scn` (`expect release` before `expect sent … value:true`; nothing sent before the release) |
-| The human signs off the checklist | **pending human** | `docs/hardware/phase-06-checklist.md`, sign-off table |
+| The human signs off the checklist | **done** (2026-11-30) | signed off by the console's owner with run B, sleep/wake and photos not run; `docs/hardware/phase-06-checklist.md` sign-off table | `docs/hardware/phase-06-checklist.md`, sign-off table |
 
 Deliverables: `host/gui/` (toolkit, screens, console backend `nx/gui_nx.c`,
 Mac mock `mock/`, 19 scenarios, 43 golden images, vendored code and font),
@@ -560,8 +560,8 @@ firmware change.
     thousands of files (Phase 9).
 26. **Phase 6 console run (done, 2026-11-30, handheld).** Run A passed
     (build `4362c11`); run B (touch only), sleep and wake, and the photos were
-    skipped by your decision: those criteria stay "not run". The checklist's
-    sign-off table is yours to fill (or to waive). You may delete
+    skipped by your decision: those criteria stay "not run". You signed the
+    checklist off on 2026-11-30. You may delete
     `cache/nx2-test/` (about 200 MB) and `data/nx2-test/` from the card.
     `docs/hardware/phase-06-20261130-handheld.md`.
 27. **Follow-up issues found in Phase 6 (to file, your call).** (a) Changing
