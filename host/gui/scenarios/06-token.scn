@@ -1,0 +1,25 @@
+# Security code (screen 6): the API's banner verbatim, a password-mode
+# keyboard, and the same prompt asked again with upstream's error.
+config notice-accepted
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
+guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+press A
+expect sent "command":"play"
+guest {"type":"status","text":"Fake: please enter an authenticator token.","severity":"info","source":"launcher"}
+guest {"type":"prompt","id":4,"kind":"secret","purpose":"token","label":"Enter token","context":["Fake: please enter an authenticator token."],"max_length":256}
+expect screen token
+expect text "From the launcher"
+expect text "Fake: please enter an authenticator token."
+expect focus "Type code"
+snap token
+keyboard "123456"
+press A
+expect keyboard password
+expect sent "id":4 "value":"123456"
+guest {"type":"prompt","id":5,"kind":"secret","purpose":"token","label":"Enter token","context":["Fake: please enter a ToonGuard code.","It was sent to your e-mail address."],"error":"Invalid choice. Try again.","max_length":256}
+expect text "Invalid choice. Try again."
+expect text "It was sent to your e-mail address."
+snap token-again
+theme light
+snap token-again-light

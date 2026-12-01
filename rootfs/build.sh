@@ -11,9 +11,10 @@
 #   /opt/ttr-nx2       our guest code (guest/adapter), the guest tests
 #                      (tests/guest/python), the stub engine (tests/stub-engine)
 #                      and the launcher's source, unmodified
-#   /etc/console.txt   the test list the console build runs (Phase 5's,
-#                      tests/adapter/lists); /etc/bench.txt and
-#                      /etc/bench-drive.txt the bench's
+#   /etc/console.txt   the test list the console build runs (Phase 6's:
+#                      the login UI drives the adapter, tests/gui/lists);
+#                      /etc/console-flow.txt Phase 5's scripted flow;
+#                      /etc/bench.txt and /etc/bench-drive.txt the bench's
 #
 # Run by `make rootfs`, as root in docker/bench-arm64 (mmdebstrap and chroot);
 # the results are given back to the user by the Makefile. Reproducible: the
@@ -181,11 +182,13 @@ printf 'nameserver 10.0.2.3\noptions single-request\n' >"$STAGE/etc/resolv.conf"
 printf 'root:x:0:0:root:/mnt/data/home:/bin/false\n' >"$STAGE/etc/passwd"
 printf 'root:x:0:\n' >"$STAGE/etc/group"
 echo ttr-nx2 >"$STAGE/etc/hostname"
-# The console runs Phase 5's list (the adapter's scripted flow); the bench
-# runs Phase 4's Python tests (bench.txt) and the rehearsal of the console's
-# list with the same driver (bench-drive.txt).
-cp "$ROOT/tests/adapter/lists/console.txt" "$ROOT/tests/adapter/lists/bench-drive.txt" \
-	"$ROOT/tests/guest/python/lists/bench.txt" "$STAGE/etc/"
+# The console runs Phase 6's list (the login UI drives the adapter); Phase
+# 5's scripted flow stays as console-flow.txt. The bench runs Phase 4's
+# Python tests (bench.txt) and the rehearsal of the scripted flow with the
+# console's C driver (bench-drive.txt).
+cp "$ROOT/tests/gui/lists/console.txt" "$STAGE/etc/console.txt"
+cp "$ROOT/tests/adapter/lists/console.txt" "$STAGE/etc/console-flow.txt"
+cp "$ROOT/tests/adapter/lists/bench-drive.txt" "$ROOT/tests/guest/python/lists/bench.txt" "$STAGE/etc/"
 # No machine id: nothing in the guest reads one.
 rm -f "$STAGE/etc/machine-id"
 

@@ -1,0 +1,61 @@
+# Choose an account (screen 7) and confirm (screen 8): rows answer their
+# value, Yes and No answer true and false, B cancels.
+config notice-accepted
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"},{"number":2,"username":"second-toon"}]}
+guest {"type":"settings","stored_accounts":true,"encrypted":true,"install_dir":"/mnt/game","accounts":2,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+press DOWN
+press RIGHT
+expect focus "Settings"
+press A
+expect screen settings
+press DOWN
+expect focus "Change a saved account's password"
+press A
+expect sent "command":"change_password"
+guest {"type":"status","text":"Which account do you wish to modify?","severity":"info","source":"launcher"}
+guest {"type":"prompt","id":1,"kind":"choice","purpose":"account","label":"Enter account number or 0 to cancel","context":["Which account do you wish to modify?"],"min":0,"max":2,"options":[{"value":1,"label":"fixture-user"},{"value":2,"label":"second-toon"}]}
+expect screen choice
+expect focus "fixture-user"
+snap choice
+press DOWN
+expect focus "second-toon"
+press A
+expect sent "id":1 "value":2
+guest {"type":"prompt","id":2,"kind":"secret","purpose":"new_password","label":"Enter new password","context":[],"max_length":256}
+expect text "Type the new password for this account."
+keyboard "N3w-Passw0rd"
+press A
+expect keyboard password
+expect sent "id":2
+guest {"type":"status","text":"Password has been changed.","severity":"info","source":"launcher"}
+guest {"type":"result","command":"change_password","outcome":"ok"}
+guest {"type":"ready"}
+expect screen settings
+expect text "Password has been changed."
+expect focus "Change a saved account's password"
+# A confirm, as the patcher asks for a missing folder.
+press DOWN
+expect focus "Remove a saved account"
+press A
+expect sent "command":"remove_account"
+guest {"type":"prompt","id":3,"kind":"confirm","purpose":"confirm_create_dir","label":"Enter 1 to confirm or 0 to cancel","context":["The path /mnt/game does not exist. Create it?"],"min":0,"max":1}
+expect screen confirm
+expect focus "Yes"
+expect text "The path /mnt/game does not exist. Create it?"
+snap confirm
+press RIGHT
+expect focus "No"
+press A
+expect sent "id":3 "value":false
+guest {"type":"prompt","id":4,"kind":"confirm","purpose":"confirm_create_dir","label":"Enter 1 to confirm or 0 to cancel","context":[],"min":0,"max":1}
+tap "Yes"
+expect sent "id":4 "value":true
+guest {"type":"prompt","id":5,"kind":"confirm","purpose":"confirm_create_dir","label":"Enter 1 to confirm or 0 to cancel","context":[],"min":0,"max":1}
+press B
+expect sent "id":5 "cancel":true
+guest {"type":"result","command":"remove_account","outcome":"cancelled"}
+guest {"type":"ready"}
+expect screen settings
+expect text "Cancelled. Nothing was changed."

@@ -7,9 +7,11 @@
 #   tests/bench/adapter.sh plain      the scenario suite (tests/adapter) with
 #   tests/bench/adapter.sh nx2like    the driver in this container and the
 #                                     adapter in the guest root under gx-bench
-#                                     -P; then the console's list (the C
-#                                     driver, runtime/ext/protodrive.c) with
-#                                     an 8 MB big file
+#                                     -P; the login UI's flows (Phase 6, the
+#                                     headless UI relayed to the adapter);
+#                                     then the scripted list (the C driver,
+#                                     runtime/ext/protodrive.c) with an 8 MB
+#                                     big file
 #
 # NX2_SMALL_FS: a small file system for the disk-full scenario (the Makefile
 # gives the container a 2 MB tmpfs). Logs: build/bench/logs/adapter-<mode>/.
@@ -40,6 +42,15 @@ tail -n 4 "$LOGS/pytest.txt"
 find "/tmp/adapter-$MODE" -name '*.log' -path '*/logs/*' | while read -r f; do
 	t=$(echo "$f" | sed -E "s|/tmp/adapter-$MODE/([^/]+)/run/logs/(.*)|\1-\2|")
 	cp "$f" "$LOGS/$t"
+done
+
+echo "== adapter $MODE: the login UI (tests/gui/test_flow.py), headless, adapter under gx-bench -P"
+(cd "$ROOT" && NX2_DRIVE_TRANSPORT=gx-$MODE python3.12 -m pytest -p no:cacheprovider \
+	--basetemp="/tmp/gui-$MODE" -q -rs tests/gui/test_flow.py) >"$LOGS/gui-flow.txt" 2>&1 || failed=1
+tail -n 2 "$LOGS/gui-flow.txt"
+find "/tmp/gui-$MODE" -name 'ui.log' | while read -r f; do
+	t=$(echo "$f" | sed -E "s|/tmp/gui-$MODE/([^/]+)/.*|\1|")
+	cp "$f" "$LOGS/gui-$t-ui.log"
 done
 
 echo "== adapter $MODE: the console's list with the C driver (/etc/bench-drive.txt)"

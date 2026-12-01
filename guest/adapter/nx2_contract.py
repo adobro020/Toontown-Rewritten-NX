@@ -84,6 +84,8 @@ FUNCTIONS: tuple[Function, ...] = (
              "set_setting use-stored-accounts"),
     Function("patcher", "Patcher.__init__", ("self", "debug=False"),
              "subclassed: worker count capped"),
+    Function("patcher", "Patcher.__download_worker", ("self", "ttr_dir", "download_info"),
+             "wrapped in the subclass: a plan event with the number of files (Phase 6)"),
     Function("encrypt", "Encrypt.decrypt",
              ("self", "master_password_encoded", "data", "salt", "hashing_params=None"),
              "wrapped: a decrypted password is a secret the moment it exists"),

@@ -16,7 +16,7 @@
 //   end                             the guest exits next
 //
 // While an expect waits, status, progress, accounts, settings, ready, result,
-// hello and link lines that do not match are passed over; any other line
+// hello, link, queue and plan lines that do not match are passed over; any other line
 // fails the script. After a failure (or "end") fd 3 is closed: the adapter
 // sees the host gone and exits instead of waiting for ever.
 //
@@ -48,7 +48,7 @@ static const char *prog_name = "?";
 static void (*on_fail)(const char *line);
 
 static const char *const passive[] = { "status", "progress", "accounts", "settings", "ready",
-				       "result", "hello", "link" };
+				       "result", "hello", "link", "queue", "plan" };
 
 static void fail(const char *fmt, const char *a, const char *b)
 {

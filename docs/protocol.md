@@ -1,7 +1,7 @@
 # Launcher protocol, version 1
 
-How the host (the native login UI from Phase 6; `tools/drive.py` and the
-console's scripted driver in tests) drives the launcher adapter
+How the host (the native login UI, `host/gui/`, from Phase 6; `tools/drive.py`
+and the console's scripted driver in tests) drives the launcher adapter
 (`guest/adapter/nx2_launcher.py`), which runs the unmodified Simple TTR
 Launcher. Everything the launcher would show or ask on a terminal crosses
 this protocol instead, and so does the game start.
@@ -33,6 +33,8 @@ this protocol instead, and so does the game start.
 | `prompt` | `id`, `kind`, `purpose`, `label`, `context`, kind's bounds, optional `error`, `options` | an answer is needed (below) |
 | `status` | `text`, `severity` (`info`/`warn`/`error`), `source` (`launcher`/`adapter`) | a line the launcher printed, with its wording, or the adapter's own |
 | `progress` | `stage` (`download`/`decompress`), `file`, `done`, `total`, `label` | patcher progress, at most every 0.25 s per file, plus the first and last |
+| `plan` | `stage` (`download`), `files` | the patcher is about to download this many files (adapter 0.6.0) |
+| `queue` | `position`, `eta` (integers, the API's values; `null` if absent), or `done: true` | the login API answered `delayed` (before upstream prints its position), or answered something else after being delayed (adapter 0.6.0) |
 | `link` | `url` | the launcher asked to open a web page (only its text menu does; not offered) |
 | `handoff` | `id`, `engine`, `cwd`, `exec`, `interpreter` (runtime counters) | the game is about to start; wait for the host's answer |
 | `result` | `command`, `outcome` (`ok`/`failed`/`cancelled`) | a command ended (a `play` that started the game never sends it) |
@@ -55,6 +57,9 @@ passed through verbatim**: a login banner reaches the host as the text of a
 | `choice` | `min`, `max`; `options` `[{value, label}]` when they are accounts | an integer in `[min, max]` |
 | `confirm` | `min` 0, `max` 1 | `true`/`false` (or 1/0) |
 
+`context` is a list of strings: the launcher's lines printed since the last
+prompt (the login UI also accepts one string).
+
 `purpose` is a stable key from `guest/adapter/nx2_contract.py` (the UI
 chooses its screen by it, never by `label`): `username`, `password`,
 `token` (2FA or ToonGuard), `new_password`, `master_password`,
@@ -63,7 +68,12 @@ chooses its screen by it, never by `label`): `username`, `password`,
 for a prompt not in the contract (the drift check prevents that). `label` is
 upstream's prompt text without its trailing colon. `context` holds the
 launcher's lines printed since the last prompt (for example the banner
-before a token prompt). An answer out of bounds is refused: the same prompt
+before a token prompt).
+
+`plan` and `queue` (adapter 0.6.0, Phase 6) carry as numbers what upstream
+prints as text or not at all, so the UI never parses a status line. The
+protocol stays version 1: they are new types, which a host that does not know
+them ignores (the scripted drivers pass them over while they wait). An answer out of bounds is refused: the same prompt
 comes again with `error` (upstream's "Invalid choice. Try again.").
 
 ## Host → guest
@@ -131,8 +141,8 @@ the flag. The flag is `--test-redirect <config>`; the adapter's first log
 line says which build it is and whether the redirect is on, off or ignored:
 
 ```
-nx2-adapter: adapter 0.5.0, protocol 1, debug build, TEST REDIRECT ON: --test-redirect /mnt/data/nx2-test/redirect.json
-nx2-adapter: adapter 0.5.0, protocol 1, release build, test redirect IGNORED (release build): --test-redirect …
+nx2-adapter: adapter 0.6.0, protocol 1, debug build, TEST REDIRECT ON: --test-redirect /mnt/data/nx2-test/redirect.json
+nx2-adapter: adapter 0.6.0, protocol 1, release build, test redirect IGNORED (release build): --test-redirect …
 ```
 
 `hello.test_redirect` says the same to the host. The config sends TTR's host

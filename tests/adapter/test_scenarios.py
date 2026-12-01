@@ -68,6 +68,10 @@ def test_success_fresh_install_and_handoff(run: Run) -> None:
     assert logins(run) == [{"username": user, "password": pw}]
     assert "Requesting login..." in d.statuses() and "Login successful!" in d.statuses()
     installed_ok(run, fixture)
+    # Phase 6: the patcher's plan (how many files) before the first download.
+    plans = d.of("plan")
+    linux = [f for f in fixture.files if "linux" in f.only]
+    assert plans == [{"type": "plan", "stage": "download", "files": len(linux)}], plans
     # Progress: every downloaded file reached its total.
     done = {(m["stage"], m["file"]): m for m in d.of("progress")}
     for f in fixture.files:
@@ -130,6 +134,11 @@ def test_queue_position_decreases(run: Run) -> None:
     handoff(d, run)
     queued = [s for s in d.statuses() if s.startswith("You are queued in position")]
     assert queued == [f"You are queued in position {n}." for n in (3, 2, 1)]
+    # Phase 6: the same as numbers (the UI never parses text), then "done"
+    # once the API stops queueing.
+    events = d.of("queue")
+    assert [(e.get("position"), e.get("eta")) for e in events[:3]] == [(3, 0), (2, 2), (1, 1)]
+    assert events[-1] == {"type": "queue", "done": True}
 
 
 def test_network_down_then_recovered(run: Run) -> None:
