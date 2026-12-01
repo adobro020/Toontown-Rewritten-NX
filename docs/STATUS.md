@@ -274,6 +274,13 @@ Deviations from the phase prompt, with reasons:
 ### Phase 6 acceptance
 
 Branch `phase-06/native-login-ui` (from `origin/main` `c05e079`; not pushed).
+Code commit `4362c11`. Console build from it (`make nro`, clean tree):
+`ttr-nx2.nro` SHA-256 `e6c4e1b3…c902` (25 MB: OunceVK's GL stack is linked
+in now; Phase 5's was 9 MB), `rootfs.ext4` `bf3a3829…4fe8`, the image both
+bench runs below used. `make test`: 146 passed (tests/gui 6, tests/adapter
+34). Bench (`make bench`, `make test-nx2like`): plain 15 + python 10 +
+adapter 34 + UI flows 3 + drive-list PASS; nx2-like 20 + 10 + 34 + 3 +
+drive-list PASS; leak scans 0; no `[REDACTED]` in any host log.
 Evidence from the branch's code; "local" is this Mac (macOS 27.2.1, Apple
 clang), "bench" docker/bench-arm64 (GCC 12, arm64), "x86-64" docker/ref-amd64
 (GCC 12, as CI's runner).
@@ -284,7 +291,7 @@ clang), "bench" docker/bench-arm64 (GCC 12, arm64), "x86-64" docker/ref-amd64
 | Each protocol message type has a UI test through the mock bridge asserting the screen | **done** | the guest's 14 types (`hello`, `accounts`, `settings`, `ready`, `prompt` of all four kinds, `status`, `progress`, `link`, `handoff`, `result` ok/failed/cancelled, `fatal`, `engine`, and the new `queue`, `plan`) each sent by a scenario that then asserts the screen, focus, text and every line the UI sent (`expect sent`); unknown types, non-JSON lines and another protocol version too. `test_every_message_type_has_a_scenario` keeps it so |
 | Automated check: no secret prompt answer in any UI log; the keyboard in password mode for every `secret` prompt | **done** | the runner fails any run where a `secret` prompt opens the keyboard in another mode (all runs, scenarios and end-to-end). `test_no_secret_in_the_ui_log`: every text typed into a password-mode keyboard (written to a side file by the runner) is searched in the UI's log plain and in base64: none; no `[REDACTED]` (the UI never even tried); 8+ secret prompts, each logged `(password mode)`. End to end (`tests/gui/test_flow.py`, real adapter): the typed password and code are searched in the UI's log, the adapter's log and every file under data/, cache/, logs/ and the install folder: none |
 | Asset audit in the PR | **done** (THIRD_PARTY.md) | one font (Atkinson Hyperlegible Regular and Bold, SIL OFL 1.1, google/fonts `3be84ec`, unmodified); **no images, no sounds**: every shape is drawn by `host/gui/tk_*.c`; vendored code stb_truetype / stb_image_write (public domain or MIT) and qrcodegen (MIT). Nothing from Nintendo, Disney or TTR |
-| Hardware: login to handoff, controller only | **pending human** | `docs/hardware/phase-06-checklist.md` run A. Rehearsed: headless UI + real adapter + fake API, D-pad/A/B only (`test_login_to_handoff[controller]`): local PASS; bench plain and nx2-like below |
+| Hardware: login to handoff, controller only | **pending human** | `docs/hardware/phase-06-checklist.md` run A. Rehearsed: headless UI + real adapter + fake API, D-pad/A/B only (`test_login_to_handoff[controller]`): PASS locally, and under gx on the bench, plain and nx2-like (`tests/gui/test_flow.py: 3 passed`, each mode) |
 | Hardware: the same, touch only | **pending human** | run B. Rehearsed: taps only (`[touch]`), same three places |
 | Hardware: token prompt, queue and each error dialog seen and photographed | **pending human** | run A (fake scenario `tour`: refused network, wrong password, security code, queue 3→2→1). Rehearsed end to end: `test_tour` |
 | Hardware: cancelling the software keyboard returns to the previous screen | **pending human** | run A step A06. Mock: `09-cancel.scn`, `test_tour` (keyboard cancel, nothing sent, the same prompt open) |
