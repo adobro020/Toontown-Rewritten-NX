@@ -391,3 +391,44 @@ headers):
   (rows filtered "none": the tests read them with zlib alone).
   **qrcodegen**: `qrcodegen_encodeText` (ECC medium), `qrcodegen_getSize`,
   `qrcodegen_getModule`.
+
+### Phase 7 (2026-12-01)
+
+No new upstreams; Box64 is the pinned `2f130fa` (v0.4.4), Chromium NX
+`8652bc7`. What the interpreter build on gx relies on (details with line
+numbers in `docs/box64-notes.md`):
+
+- **Box64 `CMakeLists.txt`**: `ARM_DYNAREC=OFF`, `NOLOADADDR=ON` (no
+  `-Ttext-segment`, line 1364; Debian's GCC then links a PIE);
+  `git rev-parse --short HEAD` run from the build folder for the banner
+  (line 1311: we set `GIT_DIR` to the patched tree); `tests/CMakeLists.txt`
+  (the suite's 34 tests, their environment and arguments).
+- **`docs/USAGE.md`** (the rc file's sections): "Configuration files"
+  (`/etc/box64.box64rc`, rc over environment), `BOX64_LOG`,
+  `BOX64_NOBANNER`, `BOX64_DYNAREC`, `BOX64_NOSIGSEGV`, `BOX64_NOSIGILL`,
+  `BOX64_LD_LIBRARY_PATH`; `BOX64_SYNC_ROUNDING`, `BOX64_AVX` (two tests).
+- **`docs/COMPILE.md`** line 391: the x86-64 libraries go in
+  `/usr/lib/box64-x86_64-linux-gnu` (also `core.c` `addLibPaths()` line 523).
+- **`src/os/sysinfo.c` `readCpuinfo()`**: `/proc/cpuinfo`, then
+  `popen("lscpu")`, which fails cleanly under gx (issue #11).
+- **`src/custommem.c`**: `loadProtectionFromMap()` reads `/proc/self/maps`
+  at start and after each library (`box64_mapclean`, reset in
+  `librarian.c` line 336); `box_mmap()`'s `MAP_32BIT` handling and its two
+  `MAP_FIXED` retries; `InternalMmap()` (`os/os_linux.c`) is a raw
+  `syscall(__NR_mmap)`.
+- **`src/tools/bridge.c` `NewBrick()`**: bridges RWX with `MAP_32BIT`
+  (0c27b82ff, for mono's near calls).
+- **`src/libtools/signals.c` `init_signal_helper()`**: SIGSEGV, SIGBUS,
+  SIGILL, SIGABRT handlers; nothing waits for a signal.
+- **`src/core.c` `initialize()`**: moves argv[1...] over argv[0] in one
+  copy (Linux's string layout assumed: gx patch 0013).
+- **Chromium NX `gx/gelf.c`, `gx/gmem.c`, `gx/gsys.c`**: argv strings were
+  pushed downward; `find_free_anonymous()` put small `PROT_NONE`
+  reservations in the image window (`LIBRARY_RESERVATION_MAX`, 64 MB);
+  `openat` passes `/proc` to LKL, whose `/proc/self/maps` is empty without
+  an MMU and whose `/proc/cpuinfo` has one processor. gx patches 0013-0015.
+- **`actions/download-artifact`** v8.0.2, commit
+  `9000827ccba6bdab643e8b6fd33ac0654aef8333` (`gh api
+  repos/actions/download-artifact/git/ref/tags/v8.0.2`), for CI's hand-over
+  of the x86-64 test programs.
+

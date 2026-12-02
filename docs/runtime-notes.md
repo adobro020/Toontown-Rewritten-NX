@@ -302,3 +302,63 @@ left as gaps for the phases that need them (filed 2026-11-29):
   `/etc/console-flow.txt`; the bench's rehearsal (`bench-drive.txt`) is
   unchanged. The bench also runs the UI headless against the adapter under
   gx (`tests/gui/test_flow.py` in `tests/bench/adapter.sh`).
+
+## 11. Added in Phase 7 (Box64, interpreter only)
+
+Box64 itself: `docs/box64-notes.md`. What the runtime changed for it, each
+with a bench test (`tests/bench/box64.sh`, `tests/guest/x86_64/`):
+
+- **Patch 0013: argv and envp strings in Linux's order.** `gx_load()`
+  pushed each string below the one before; Linux copies them upwards, one
+  after the other (file name at the top, then the environment, then the
+  arguments). Box64 moves argv[1...] over argv[0] with one copy from argv[1]
+  to the end of the last argument: it ran off the top of the stack.
+- **Patch 0014: a `PROT_NONE` reservation with `MAP_NORESERVE` is data.**
+  Small no-access reservations go with the native images (upstream's rule:
+  that is how ld.so reserves a library's span). Box64 reserves every x86-64
+  image's span that way, with `MAP_NORESERVE`, which ld.so never sets: the
+  x86 files now go in the data window, not the image pool (issue #13; on the
+  console the pool is 512 MB and TTREngine alone is 48 MB).
+- **Patch 0015: `/proc/self/maps` and `/proc/cpuinfo` made by gx.** The
+  kernel without an MMU had an empty map and one processor. The map is
+  written from gmem's page table when opened: the guest's mappings with
+  their protection (the break as `[heap]`), and as taken (`---p`)
+  everything the guest may not have: below and above the arena (`[gx
+  host]`), the hole (`[gx hole]`), the free part of the image window when
+  it is apart from the data's (`[gx images]`). Runs of equal pages are one
+  line; the console's hole (about 95 million pages) is walked a word at a
+  time. `/proc/cpuinfo` has one arm64 entry per processor announced by
+  `gx_set_cpus()` (BogoMIPS from `cntfrq_el0`, Features from `AT_HWCAP`).
+  Both are files of the memory file system, so reads, seeks and close are
+  the kernel's. Box64 reads the map at start and after every library; with
+  it, it knows there is nothing below 4 GB and no longer asks gx for any.
+- **The bench's arena from 4 GB up** (`runtime/host/bench.c`,
+  `BENCH_ARENA_HINT`). Left to the kernel, the 512 GB reservation went to
+  the top of the 48-bit space (0xf0f0...), where no console address ever
+  is (all below 2^39) and above x86-64's canonical user half (2^47).
+- **Constraint counters** (bench host): every run's log has `gx:
+  constraints at exit: asked for memory writable and executable N, code
+  among data N, shared memory N`, counted in both modes (nx2-like also
+  refuses or aborts). Phase 7's criterion is zeros in nx2-like.
+- **The console's test list may be chosen on the card**
+  (`runlist_choose()` in `runtime/ext/runlist.c`, both hosts):
+  `data/nx2-test/list.txt` naming `x86_64` runs `/etc/console-x86_64.txt`
+  instead of `/etc/console.txt`. Names are 1-32 of `[a-z0-9_-]`; anything
+  else is logged and the default runs (`tests/unit/c/test_runlist_choose.c`).
+  The bench takes `-L auto` for the same choice.
+- **Six processors on the bench** for Box64's tests (`-c 6`, as the console
+  announces its cores); the other suites keep the default of one.
+
+The Phase 3 gap table (§7), as Phase 7 leaves it:
+
+| Gap | Issue | State |
+|---|---|---|
+| G-1 Box64's RWX memory | #10 | **solved for the interpreter**: Box64 patch 0001 asks the host for no executable memory at all; nx2-like counts 0 requests in 49 runs. The recompiler's need (Phase 10) remains |
+| G-2 `sh -c lscpu` | #11 | **fails cleanly, no change**: `clone(CLONE_VM\|CLONE_VFORK)` → `-ENOSYS`, `popen()` returns NULL, Box64 falls back; one log line per start |
+| G-3 mount options read a whole page | #12 | not touched (Box64 mounts nothing) |
+| G-4 x86 file `MAP_FIXED` in the image window | #13 | **solved**: patch 0014 (Box64's reservations are data) |
+| G-5 `#!` scripts in `execve` | #14 | not touched (nothing needs them) |
+
+ptrace (STATUS question 6): through Box64 an x86-64 program's
+`ptrace(PTRACE_TRACEME)` returns **0**, a second call `EPERM` ("already
+traced"), as on Linux (`tests/guest/x86_64/ptrace.c`, both modes).
