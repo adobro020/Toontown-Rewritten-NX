@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Tue, 1 Dec 2026 18:41:41 -0500
+Subject: [PATCH] gmem: a reservation with MAP_NORESERVE is data, not a
+ library's place
+
+Why: a small anonymous mapping with no access goes to the window of images
+(upstream's rule: that is where ld.so reserves a library's span before it
+maps the library's code inside at fixed addresses). Box64 reserves the
+span of every x86-64 program and library the same way, then maps the file
+inside; those files are data (patch 0002), and in the window of images
+they used the image pool's memory, which is the console's scarcest
+(512 MB; TTREngine alone is 48 MB): issue #13. ld.so never asks for
+MAP_NORESERVE and Box64 always does, so such a reservation now goes with
+the data.
+---
+ gx/gmem.c | 14 ++++++++++----
+ 1 file changed, 10 insertions(+), 4 deletions(-)
+
+diff --git a/gx/gmem.c b/gx/gmem.c
+index 1428a4c..e56647f 100644
+--- a/gx/gmem.c
++++ b/gx/gmem.c
+@@ -205,7 +205,9 @@ static uint64_t find_free(uint64_t pages)
+  * gigabytes) otherwise map twice as much to cut an aligned piece out of it,
+  * which the arena may not have. Executable ones go with the images: a host
+  * may have code only there. */
+-static uint64_t find_free_anonymous(uint64_t size, int prot)
++#define GX_MAP_NORESERVE 0x4000
++
++static uint64_t find_free_anonymous(uint64_t size, int prot, int flags)
+ {
+ 	uint64_t align = GX_PAGE, addr;
+ 
+@@ -218,8 +220,12 @@ static uint64_t find_free_anonymous(uint64_t size, int prot)
+ 	 * ld.so puts a library (a file mapped with its code then goes inside
+ 	 * it, at a fixed address): with the images, while they have room.
+ 	 * The allocators' reservations are larger (V8's 4 GB, PartitionAlloc's
+-	 * pools, glibc's arenas of 128 MB) and data. */
+-	if (!(prot & PG_PROT) && size <= LIBRARY_RESERVATION_MAX &&
++	 * pools, glibc's arenas of 128 MB) and data. ld.so never asks for
++	 * MAP_NORESERVE; Box64 does, for the span of an x86-64 program or
++	 * library it then fills from the file at fixed addresses: that file is
++	 * data (never code here), and in the images it took the pool's memory,
++	 * 48 MB of it for TTREngine (issue #13). */
++	if (!(prot & PG_PROT) && size <= LIBRARY_RESERVATION_MAX && !(flags & GX_MAP_NORESERVE) &&
+ 	    (addr = find_free_aligned(size / GX_PAGE, align, GX_ARENA_IMAGES)))
+ 		return addr;
+ 	return find_free_aligned(size / GX_PAGE, align, GX_ARENA_DATA);
+@@ -1485,7 +1491,7 @@ static long do_mmap(uint64_t addr, uint64_t len, int prot, int flags, int fd, ui
+ 		}
+ 		unmap_range(addr, size);
+ 	} else {
+-		addr = anonymous ? find_free_anonymous(size, prot) : foreign ? find_free(size / GX_PAGE)
++		addr = anonymous ? find_free_anonymous(size, prot, flags) : foreign ? find_free(size / GX_PAGE)
+ 										   : new_image(size);
+ 		if (!addr)
+ 			return -GX_ENOMEM;

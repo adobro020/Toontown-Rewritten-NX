@@ -4,6 +4,8 @@
 // (runlist.c).
 #pragma once
 
+#include <stddef.h>
+
 // Parses the list (the text of the file). envp is the environment every
 // program gets; it must outlive the list. Returns the number of programs.
 int runlist_load(const char *text, char **envp);
@@ -21,5 +23,12 @@ char **runlist_envp(void);
 // start(name, script path) as each such program begins, finish() as it ends
 // (nonzero: the script did not reach its end, the program fails).
 void runlist_set_driver(void (*start)(const char *name, const char *script), int (*finish)(void));
+// Which list to run: the default (a path in the root image), or
+// /etc/console-<name>.txt when selector (the text of the card's
+// data/nx2-test/list.txt, or NULL) names one. A test run's choice (Phase 7:
+// "x86_64"); names are 1-32 of [a-z0-9_-], anything else is refused and
+// logged. Returns default_path or out.
+const char *runlist_choose(const char *default_path, const char *selector, char *out, size_t len);
+#define RUNLIST_SELECTOR "/mnt/data/nx2-test/list.txt"
 // Programs that did not pass (after the list is done).
 int runlist_failures(void);

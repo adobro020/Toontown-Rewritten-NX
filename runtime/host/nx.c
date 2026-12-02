@@ -81,6 +81,7 @@
 static Mutex mem_lock;
 static volatile int ran_out;         // memory was refused (for the log)
 static volatile int finished;        // the list is done: the main thread may leave
+static int ui_used;                  // a program of the list was the login UI's (@ui)
 static volatile int status_failed = -1, status_total;
 static u64 cores = 0x3f;
 static int core_list[64], core_count;
@@ -1180,6 +1181,15 @@ void host_exit(int code)
 	if (runlist_active()) {
 		runlist_exited(code);   // starts the next program in place, unless done
 		status_failed = runlist_failures();
+		if (!ui_used) {
+			// A list without the login UI (Phase 7's x86-64 tests):
+			// the UI waited on its first screen; it shows the result.
+			static char done[96];
+
+			snprintf(done, sizeof(done), "tests done: %d passed, %d failed, of %d",
+				 status_total - status_failed, status_failed, status_total);
+			gui_nx_gone(done);
+		}
 	}
 	hostpipes_finish();
 	gmem_report();
@@ -1423,6 +1433,7 @@ static void drive_start(const char *name, const char *script)
 	if (!strcmp(script, "ui")) {
 		log_printf("drive %s: the login UI is the host side\n", name);
 		ui_active = 1;
+		ui_used = 1;
 		return;
 	}
 	text = read_guest_text(script);
@@ -1476,7 +1487,8 @@ static void run(void *arg)
 	uint32_t dev = 0;
 	int ret, net_id = -1, disk_id = -1, argc;
 	char **argv, *list;
-	const char *first;
+	const char *first, *list_path;
+	static char list_path_buf[64];
 
 	(void)arg;
 	memcpy(guest_env, guestenv_default, sizeof(char *) * GUESTENV_COUNT);
@@ -1542,12 +1554,20 @@ static void run(void *arg)
 	if (gmem_init())
 		fail_run("no guest address space");
 	report_budgets("before the first program");
-	list = read_guest_text(TEST_LIST);
+	{
+		// A test run may name another list on the card (Phase 7's
+		// x86-64 tests); the image's /etc/console.txt otherwise.
+		char *selector = read_guest_text(RUNLIST_SELECTOR);
+
+		list_path = runlist_choose(TEST_LIST, selector, list_path_buf, sizeof(list_path_buf));
+		free(selector);
+	}
+	list = read_guest_text(list_path);
 	if (!list || (status_total = runlist_load(list, guest_env)) <= 0)
-		fail_run("no test list " TEST_LIST);
+		fail_run("no test list");
 	runlist_set_driver(drive_start, drive_finish);
 	first = runlist_first(&argc, &argv);
-	log_printf("gx: %d programs in %s\n", status_total, TEST_LIST);
+	log_printf("gx: %d programs in %s\n", status_total, list_path);
 	gx_exec(first, argc, argv, runlist_envp());
 	log_printf("gx: %s could not be started\n", first);
 	runlist_exited(127);
@@ -1590,7 +1610,7 @@ int main(int argc, char **argv)
 	mkdir(APP_DIR "/data", 0777);
 	log_init(since_start);
 	log_open_file(LOG_PATH);
-	log_printf("ttr-nx2 (unofficial) Phase 6 build %s: %d cores (mask %#lx), host heap %lu MB, "
+	log_printf("ttr-nx2 (unofficial) Phase 7 build %s: %d cores (mask %#lx), host heap %lu MB, "
 		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
@@ -1604,7 +1624,7 @@ int main(int argc, char **argv)
 	// threadGetSelf() is not what LKL needs (Chromium NX).
 	if (start_thread(run, NULL, MAIN_STACK))
 		log_printf("gx: cannot start the runtime\n");
-	snprintf(version, sizeof(version), "0.6.0 (%.12s)", TTR_COMMIT);
+	snprintf(version, sizeof(version), "0.7.0 (%.12s)", TTR_COMMIT);
 	ui = gui_nx_run(&gui);
 	if (ui == 1) {
 		// The game's turn: the UI is gone for good. The test list ends when

@@ -34,6 +34,7 @@
 //           stdout (tools/drive.py's gx transports; the log is then -l's)
 //   -l <file>  the log (default: standard error)
 //   -L <file>  run the programs of a list one after the other (runlist.c)
+//              (-L auto: the list the console would choose, runlist_choose())
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <dirent.h>
@@ -153,6 +154,11 @@ static void console_flush_all(void)
 
 // ---------- budgets and violations ----------
 
+// What was asked for that the console cannot give (C2, C3), counted in both
+// modes (Phase 7's criterion is that a run asks for none): memory writable
+// and executable at once, code among the data, shared memory.
+static unsigned long asked_wx, asked_code_in_data, asked_shared;
+
 static void report_budgets(const char *when)
 {
 	struct budget_peaks b;
@@ -164,6 +170,8 @@ static void report_budgets(const char *when)
 		   (unsigned long)(b.data >> 20), (unsigned long)(b.data_peak >> 20),
 		   (unsigned long)(b.images >> 20), (unsigned long)(b.images_peak >> 20),
 		   nx2like ? " [nx2-like]" : "");
+	log_printf("gx: constraints %s: asked for memory writable and executable %lu, code among data %lu, "
+		   "shared memory %lu\n", when, asked_wx, asked_code_in_data, asked_shared);
 }
 
 static const char *const constraint_text[] = {
@@ -189,6 +197,8 @@ void host_violation(int constraint, const char *what, uint64_t addr, uint64_t le
 {
 	static int said[10];
 
+	if (constraint == 2)
+		asked_wx++;
 	if (nx2like) {
 		log_printf("nx2like: C%d: %s at %#lx (+%#lx)\n", constraint, what, (unsigned long)addr,
 			   (unsigned long)len);
@@ -255,9 +265,18 @@ int host_reserved_hole(int index, void **addr, size_t *len)
 	return 1;
 }
 
+// Where the arena is asked for: from 4 GB up. Left to the kernel, a 512 GB
+// reservation lands at the top of the 48-bit space (0xf0f0... seen), where
+// no console address ever is (Switch 2's are all below 2^39), and above
+// x86-64's canonical user half (2^47): Box64's x86 programs (Phase 7) would
+// hold pointers no x86 CPU could. Nothing below 4 GB, as on the console,
+// where the guest's regions lie wherever the kernel put them.
+#define BENCH_ARENA_HINT (4UL << 30)
+
 void *host_reserve(size_t *len)
 {
-	void *p = mmap(NULL, *len, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+	void *p = mmap((void *)BENCH_ARENA_HINT, *len, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE,
+		       -1, 0);
 
 	reserved = p == MAP_FAILED ? NULL : p;
 	reserved_len = reserved ? *len : 0;
@@ -304,6 +323,8 @@ static int console_refuses(void *addr, size_t len, int prot, int committing)
 	struct budget_peaks b;
 	static int said_code;
 
+	if (w == BUDGET_DATA && (prot & PROT_EXEC))
+		asked_code_in_data++;
 	if (!nx2like)
 		return 0;
 	if (w == BUDGET_DATA && (prot & PROT_EXEC)) {
@@ -330,6 +351,7 @@ static int console_refuses(void *addr, size_t len, int prot, int committing)
 
 int host_commit(void *addr, size_t len, int prot)
 {
+	asked_wx += writable_and_executable(prot);
 	if (writable_and_executable(prot) || console_refuses(addr, len, prot, 1) || mprotect(addr, len, prot))
 		return -1;
 	budget_mapped((uint64_t)addr, len, 1, prot);
@@ -339,6 +361,7 @@ int host_commit(void *addr, size_t len, int prot)
 
 int host_protect(void *addr, size_t len, int prot)
 {
+	asked_wx += writable_and_executable(prot);
 	if (writable_and_executable(prot) || console_refuses(addr, len, prot, 0) || mprotect(addr, len, prot))
 		return -1;
 	if (nx2like && (prot & PROT_EXEC))
@@ -379,6 +402,7 @@ int host_shared_new(size_t len)
 {
 	int fd;
 
+	asked_shared++;
 	if (nx2like)
 		return -1;
 	fd = memfd_create("gx-shared", MFD_CLOEXEC);
@@ -1109,6 +1133,16 @@ int main(int argc, char **argv)
 	sigaction(SIGILL, &sa, NULL);
 	sigaction(SIGTRAP, &sa, NULL);
 
+	if (list_path && !strcmp(list_path, "auto")) {
+		// What the console does (runtime/host/nx.c): the card's
+		// data/nx2-test/list.txt may name the list, /etc/console.txt
+		// otherwise.
+		static char chosen[64];
+		char *selector = read_guest_text(RUNLIST_SELECTOR);
+
+		list_path = runlist_choose("/etc/console.txt", selector, chosen, sizeof(chosen));
+		free(selector);
+	}
 	if (list_path) {
 		char *text = read_guest_text(list_path);
 

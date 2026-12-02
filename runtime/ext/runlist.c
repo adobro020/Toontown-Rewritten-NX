@@ -198,6 +198,29 @@ void runlist_exited(int code)
 	current = -1;
 }
 
+const char *runlist_choose(const char *default_path, const char *selector, char *out, size_t len)
+{
+	size_t n;
+
+	if (!selector)
+		return default_path;
+	n = strcspn(selector, "\r\n");
+	for (size_t i = 0; i < n; i++)
+		if (!((selector[i] >= 'a' && selector[i] <= 'z') || (selector[i] >= '0' && selector[i] <= '9') ||
+		      selector[i] == '_' || selector[i] == '-'))
+			n = 0;
+	if (n < 1 || n > 32 || len < n + 32) {
+		host_log("gx: %s does not name a list (1-32 of a-z 0-9 _ -); running %s\n", RUNLIST_SELECTOR,
+			 default_path);
+		return default_path;
+	}
+	memcpy(out, "/etc/console-", 13);
+	memcpy(out + 13, selector, n);
+	memcpy(out + 13 + n, ".txt", 5);
+	host_log("gx: %s chose %s\n", RUNLIST_SELECTOR, out);
+	return out;
+}
+
 int runlist_failures(void)
 {
 	int failed = 0;

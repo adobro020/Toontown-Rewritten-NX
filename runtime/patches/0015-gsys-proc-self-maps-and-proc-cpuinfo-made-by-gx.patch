@@ -1,0 +1,271 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Tue, 1 Dec 2026 18:59:07 -0500
+Subject: [PATCH] gsys: /proc/self/maps and /proc/cpuinfo made by gx
+
+Why: the kernel library has no MMU and one processor of its own, so the
+guest read an empty /proc/self/maps and a /proc/cpuinfo of one entry.
+Box64 builds its picture of the address space from /proc/self/maps, at
+start and again after every library it loads, and later places memory
+with MAP_FIXED where it believes nothing is: with an empty file it
+believed everything free, including the host's memory and gx's own
+mappings of native libraries it never made itself. It counts processors
+from /proc/cpuinfo (one, so the x86 program was told one).
+
+/proc/self/maps (also thread-self and the pid's) is now written from
+gmem's page table: the guest's mappings with their protection (the break
+as "[heap]"), and as taken with no access everything the guest may not
+have: below and above the arena ("[gx host]"), the hole between the
+windows ("[gx hole]"), and the free part of the window of images when it
+lies apart from the data's ("[gx images]"). Runs of equal pages are one
+line; long runs are scanned a word at a time (the console's hole is about
+95 million pages). /proc/cpuinfo has one arm64 entry (processor,
+BogoMIPS from the counter's frequency, Features from AT_HWCAP) per
+processor gx_set_cpus() announced. Both are files of the memory file
+system made when opened, so reads, seeks and close are the kernel's.
+memfd_create shares the helper that makes such a file.
+---
+ gx/gmem.c | 90 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ gx/gsys.c | 99 +++++++++++++++++++++++++++++++++++++++++++++++--------
+ gx/gx.h   |  1 +
+ 3 files changed, 177 insertions(+), 13 deletions(-)
+
+diff --git a/gx/gmem.c b/gx/gmem.c
+index e56647f..f9e5eca 100644
+--- a/gx/gmem.c
++++ b/gx/gmem.c
+@@ -562,6 +562,96 @@ static int is_wx(uint8_t state)
+ 	return (state & (PG_USED | PG_SHARED | PG_COPY | PG_HOLE | PG_PROT)) == (PG_USED | WX_PROT);
+ }
+ 
++/*
++ * /proc/self/maps as the guest's address space is (gsys.c serves it; the
++ * kernel without an MMU has nothing to say there). Programs that place
++ * memory themselves read it to learn what is taken: Box64 reads it at
++ * start and after every library it loads, then picks addresses for
++ * MAP_FIXED from what it believes free. So everything the guest may not
++ * have is listed as taken, with no access: below and above the arena (the
++ * host's), the hole between the windows, and the free part of the window
++ * of images when it is apart from the data's (it is kept for code). The
++ * guest's own mappings follow their protection; the break is "[heap]".
++ * Runs of equal state are one line. Returns a malloc'd text, or NULL.
++ */
++static char *maps_line(char *buf, size_t *len, size_t *cap, uint64_t start, uint64_t end, int prot,
++		       const char *name)
++{
++	if (*cap - *len < 128) {
++		char *bigger = realloc(buf, *cap * 2);
++
++		if (!bigger) {
++			free(buf);
++			return NULL;
++		}
++		buf = bigger;
++		*cap *= 2;
++	}
++	*len += snprintf(buf + *len, *cap - *len, "%08lx-%08lx %c%c%cp 00000000 00:00 0%s%s\n",
++			 (unsigned long)start, (unsigned long)end, prot & GX_PROT_READ ? 'r' : '-',
++			 prot & GX_PROT_WRITE ? 'w' : '-', prot & GX_PROT_EXEC ? 'x' : '-',
++			 name ? "                          " : "", name ? name : "");
++	return buf;
++}
++
++char *gmem_maps_text(size_t *out_len)
++{
++	const uint64_t user_top = 0x7ffffffff000UL;   /* x86-64's and the bench's user half */
++	const uint64_t pattern = 0x0101010101010101UL;
++	uint64_t pages = arena_size / GX_PAGE, base = (uint64_t)arena;
++	int apart = window_lo[GX_ARENA_IMAGES] != window_lo[GX_ARENA_DATA] ||
++		    window_hi[GX_ARENA_IMAGES] != window_hi[GX_ARENA_DATA];
++	size_t len = 0, cap = 16384;
++	char *buf = malloc(cap);
++
++	if (!buf || !arena)
++		return free(buf), NULL;
++	host_lock_acquire(lock);
++	if (base > GX_PAGE)
++		buf = maps_line(buf, &len, &cap, GX_PAGE, base, 0, "[gx host]");
++	for (uint64_t p = 0; buf && p < pages;) {
++		uint8_t st = page_state[p] & (PG_USED | PG_HOLE | PG_PROT);
++		int in_images = apart && p >= window_lo[GX_ARENA_IMAGES] && p < window_hi[GX_ARENA_IMAGES];
++		uint64_t q = p + 1, stop = pages;
++
++		/* A run ends at a change of state or at a window's edge. */
++		if (apart && p < window_hi[GX_ARENA_IMAGES])
++			stop = p < window_lo[GX_ARENA_IMAGES] ? window_lo[GX_ARENA_IMAGES] : window_hi[GX_ARENA_IMAGES];
++		if (brk_start && p < page_of(brk_start) && stop > page_of(brk_start))
++			stop = page_of(brk_start);
++		if (brk_start && p >= page_of(brk_start) && p < page_of(brk_start + BRK_SIZE) &&
++		    stop > page_of(brk_start + BRK_SIZE))
++			stop = page_of(brk_start + BRK_SIZE);
++		/* Eight pages at a time through long runs (the hole is ~95
++		 * million): a word of bytes all equal to the first page's. */
++		uint64_t want = (uint64_t)page_state[p] * pattern;
++
++		while (q < stop) {
++			if (!(q & 7) && q + 8 <= stop && *(const uint64_t *)&page_state[q] == want) {
++				q += 8;
++				continue;
++			}
++			if ((page_state[q] & (PG_USED | PG_HOLE | PG_PROT)) != st)
++				break;
++			q++;
++		}
++		if (st & PG_HOLE)
++			buf = maps_line(buf, &len, &cap, base + p * GX_PAGE, base + q * GX_PAGE, 0, "[gx hole]");
++		else if (st & PG_USED)
++			buf = maps_line(buf, &len, &cap, base + p * GX_PAGE, base + q * GX_PAGE, st & PG_PROT,
++					brk_start && base + p * GX_PAGE >= brk_start &&
++					base + p * GX_PAGE < brk_start + BRK_SIZE ? "[heap]" : NULL);
++		else if (in_images)
++			buf = maps_line(buf, &len, &cap, base + p * GX_PAGE, base + q * GX_PAGE, 0, "[gx images]");
++		p = q;
++	}
++	host_lock_release(lock);
++	if (buf && base + arena_size < user_top)
++		buf = maps_line(buf, &len, &cap, base + arena_size, user_top, 0, "[gx host]");
++	*out_len = len;
++	return buf;
++}
++
+ /* What is known of the page at addr, for a host to say when a fault there is
+  * not understood: the bits of page_state[], or -1 outside the arena. */
+ int gmem_page_state(uint64_t addr)
+diff --git a/gx/gsys.c b/gx/gsys.c
+index 760255d..f400454 100644
+--- a/gx/gsys.c
++++ b/gx/gsys.c
+@@ -588,6 +588,85 @@ static long set_thread_priority(struct gx_thread *self, int tid, int policy, int
+ 
+ int gx_no_priorities;
+ 
++
++/* An unlinked file of the memory filesystem (what memfd_create gives). */
++static long anonymous_file(int cloexec)
++{
++	static int serial;
++	char path[64] = "/dev/shm/gx-memfd-";
++	int n = __atomic_add_fetch(&serial, 1, __ATOMIC_SEQ_CST), at = strlen(path);
++	long mfd;
++
++	for (int digit = 100000000; digit; digit /= 10)
++		path[at++] = '0' + n / digit % 10;
++	path[at] = 0;
++	mfd = lkl_sys_open(path, LKL_O_RDWR | LKL_O_CREAT | LKL_O_EXCL | (cloexec ? LKL_O_CLOEXEC : 0), 0600);
++	if (mfd >= 0)
++		lkl_sys_unlink(path);
++	return mfd;
++}
++
++static const char *const hwcap_names[32] = {
++	"fp", "asimd", "evtstrm", "aes", "pmull", "sha1", "sha2", "crc32", "atomics", "fphp", "asimdhp",
++	"cpuid", "asimdrdm", "jscvt", "fcma", "lrcpc", "dcpop", "sha3", "sm3", "sm4", "asimddp", "sha512",
++	"sve", "asimdfhm", "dit", "uscat", "ilrcpc", "flagm", "ssbs", "sb", "paca", "pacg",
++};
++
++/* /proc/cpuinfo as arm64 Linux writes it, one entry per processor the
++ * guest is told it has (gx_set_cpus): the kernel library has one processor
++ * of its own and lists that. Box64 counts the entries ("processor"). */
++static char *cpuinfo_text(size_t *len)
++{
++	size_t cap = 512 * (size_t)cpus + 64;
++	char *buf = malloc(cap), features[400] = "";
++	uint64_t hwcap = host_hwcap(0), freq;
++
++	if (!buf)
++		return NULL;
++	__asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
++	for (int b = 0; b < 32; b++)
++		if (hwcap & (1UL << b) && strlen(features) + strlen(hwcap_names[b]) + 2 < sizeof(features)) {
++			if (features[0])
++				strcat(features, " ");
++			strcat(features, hwcap_names[b]);
++		}
++	*len = 0;
++	for (int i = 0; i < cpus; i++)
++		*len += snprintf(buf + *len, cap - *len,
++				 "processor\t: %d\nBogoMIPS\t: %lu.%02lu\nFeatures\t: %s\nCPU architecture: 8\n\n", i,
++				 (unsigned long)(2 * freq / 1000000), (unsigned long)(2 * freq / 10000 % 100), features);
++	return buf;
++}
++
++/*
++ * Files of /proc that gx answers for the kernel, which has no MMU and one
++ * processor: the guest's memory map (gmem_maps_text) and the processors.
++ * Made when opened, read like any file. -ENOENT for any other path.
++ */
++static long open_synthesised(const char *path, long flags)
++{
++	char *text = NULL;
++	size_t len = 0;
++	long fd;
++
++	if (!strcmp(path, "/proc/self/maps") || !strcmp(path, "/proc/thread-self/maps") ||
++	    !strcmp(path, "/proc/100/maps"))
++		text = gmem_maps_text(&len);
++	else if (!strcmp(path, "/proc/cpuinfo"))
++		text = cpuinfo_text(&len);
++	else
++		return -GX_ENOENT;
++	if (!text)
++		return -GX_ENOMEM;
++	fd = anonymous_file(flags & 02000000 /* O_CLOEXEC */);
++	if (fd >= 0 && (lkl_sys_write(fd, text, len) != (long)len || lkl_sys_lseek(fd, 0, 0 /* SEEK_SET */))) {
++		lkl_sys_close(fd);
++		fd = -5;   /* EIO */
++	}
++	free(text);
++	return fd;
++}
++
+ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ {
+ 	long nr = f->x[8];
+@@ -741,21 +820,9 @@ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ 	case 279: {                        /* memfd_create */
+ 		/* The kernel has none without an MMU: an unlinked file of the
+ 		 * memory filesystem is the same thing. */
+-		static int serial;
+-		char path[64] = "/dev/shm/gx-memfd-";
+-		int n = __atomic_add_fetch(&serial, 1, __ATOMIC_SEQ_CST), at = strlen(path);
+-		long mfd;
+-
+ 		if (f->x[1] & ~0x1fUL)     /* programs test for memfd with bad flags */
+ 			return -GX_EINVAL;
+-		for (int digit = 100000000; digit; digit /= 10)
+-			path[at++] = '0' + n / digit % 10;
+-		path[at] = 0;
+-		mfd = lkl_sys_open(path, LKL_O_RDWR | LKL_O_CREAT | LKL_O_EXCL |
+-				   ((f->x[1] & 1) ? LKL_O_CLOEXEC : 0), 0600);
+-		if (mfd >= 0)
+-			lkl_sys_unlink(path);
+-		return mfd;
++		return anonymous_file(f->x[1] & 1);
+ 	}
+ 	case 46: {                         /* ftruncate */
+ 		/* The memory filesystem of a kernel without an MMU wants one
+@@ -857,6 +924,12 @@ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ 			return 0;
+ 		break;
+ 	case 56:                           /* openat */
++		if (gmem_accessible(f->x[1], 1, 0)) {
++			long synth = open_synthesised((const char *)f->x[1], f->x[2]);
++
++			if (synth != -GX_ENOENT)
++				return synth;
++		}
+ 		params[2] = translate_open_flags(params[2]);
+ 		break;
+ 	}
+diff --git a/gx/gx.h b/gx/gx.h
+index 368bb99..85f91a8 100644
+--- a/gx/gx.h
++++ b/gx/gx.h
+@@ -118,6 +118,7 @@ void gmem_report(void);
+  * is one to try again. See gmem.c on memory writable and executable. */
+ int gmem_fault(uint64_t addr, int exec);
+ int gmem_page_state(uint64_t addr);
++char *gmem_maps_text(size_t *len);
+ 
+ /* Rewrite mrs cntvct_el0 as mrs cntpct_el0 in loaded code (gmem.c): set on
+  * the Switch 2 (C4) and by a host that runs as it does. */
