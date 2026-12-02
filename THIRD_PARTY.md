@@ -9,7 +9,7 @@ in a release zip.
 | Component | Upstream | Licence | Version | Shipped | Use |
 |---|---|---|---|---|---|
 | Chromium NX (gx, LKL glue) | https://github.com/shodowlo/chromium-nx | GPL-2.0 | v0.2.0 | yes, from Phase 3 | in-process Linux runtime |
-| Box64 | https://github.com/ptitSeb/box64 | MIT | v0.4.4 | yes, from Phase 7 | x86-64 emulator for TTREngine |
+| Box64 | https://github.com/ptitSeb/box64 | MIT | v0.4.4 | yes, from Phase 7 (in `rootfs.ext4`, with our patch series `box64/patches/`) | x86-64 emulator for TTREngine |
 | Simple TTR Launcher | https://github.com/mike406/Simple-TTR-Launcher | MIT | 4.0 | yes, unmodified, from Phase 5 | login and patching |
 
 ## Linux, and files taken from upstreams into this repository (Phase 3)
@@ -69,6 +69,9 @@ Every version is pinned in `rootfs/` and checked by hash at build time.
 | tqdm | https://github.com/tqdm/tqdm | MPL-2.0 AND MIT | 4.70.1 | wheel |
 | urllib3 | https://github.com/urllib3/urllib3 | MIT | 2.8.0 | wheel |
 | Simple TTR Launcher | (above) | MIT | 4.0 (`af80b26`) | its `.py` files, `LICENSE` and `requirements.txt` copied unmodified to `/opt/ttr-nx2/launcher/` |
+| Box64 (Phase 7) | https://github.com/ptitSeb/box64 | MIT (`/usr/share/doc/box64/copyright`) | v0.4.4 (`2f130fa`) with `box64/patches/` | `/usr/bin/box64`: built from the submodule by `box64/build.sh` (generic ARM64, recompiler off, PIE), `strip --strip-all`; its build and patch list in `/usr/share/doc/box64/VERSION`; `/etc/box64.box64rc` is ours (`box64/box64rc`) |
+| x86-64 `libstdc++.so.6`, `libgcc_s.so.1` (Phase 7) | GCC 14 runtime, as bundled in Box64's `x64lib/` at v0.4.4 | GPL-3.0-or-later WITH GCC-exception-3.1 (the exception's text: `/usr/share/doc/libgcc-s1/copyright` in the image) | GLIBCXX_3.4.34 / GCC_14.0.0 | `/usr/lib/box64-x86_64-linux-gnu/`, copied from Box64's install. Box64's other bundled x86-64 libraries (old libssl, libcrypto, mbedtls, libpng12, libunwind) are not installed. **Open (Phase 12):** these are binaries under the GPL: a release must offer their corresponding source (GCC 14's), or take Debian's amd64 `libstdc++6`/`libgcc-s1` from the snapshot instead, whose source Debian keeps |
+| Our x86-64 test programs (Phase 7) | this repository (`tests/guest/x86_64/`) | GPL-2.0-only | — | `/opt/ttr-nx2/tests/x86_64/`, built in `docker/ref-amd64` (Debian 12 x86-64, GCC 12; the static one links Debian's glibc, LGPL-2.1+) |
 
 ## Build tools (containers, not shipped)
 

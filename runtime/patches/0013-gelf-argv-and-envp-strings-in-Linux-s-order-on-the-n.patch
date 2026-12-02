@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Tue, 1 Dec 2026 18:40:43 -0500
+Subject: [PATCH] gelf: argv and envp strings in Linux's order on the new stack
+
+Why: gx_load pushed every string below the one before, so argv[1] lay
+below argv[0] and the environment below the arguments. Linux's execve
+copies them upwards, one after the other (the file name at the very top,
+then the environment, then the arguments), and programs that edit their
+arguments in place rely on it: Box64 (Phase 7) moves argv[1...] over
+argv[0] with one copy from argv[1] to the end of the last argument, which
+ran off the top of the stack and faulted. AT_PLATFORM's string and
+AT_RANDOM's bytes now go below the strings, as Linux puts them.
+---
+ gx/gelf.c | 38 ++++++++++++++++++++++++++++++++------
+ 1 file changed, 32 insertions(+), 6 deletions(-)
+
+diff --git a/gx/gelf.c b/gx/gelf.c
+index d84ae08..976f16c 100644
+--- a/gx/gelf.c
++++ b/gx/gelf.c
+@@ -157,14 +157,40 @@ struct gx_frame *gx_load(const char *path, int argc, char **argv, char **envp)
+ 	 * host's source, not a constant. */
+ 	host_random(random_bytes, sizeof(random_bytes));
+ 	execfn = push_bytes(&top, path, strlen(path) + 1);
++	/* The argv strings, then the envp strings, one after the other upwards,
++	 * as Linux's execve copies them (the file name at the very top, then
++	 * the environment, then the arguments below it): programs that edit
++	 * their arguments in place rely on it. Box64 moves argv[1...] over
++	 * argv[0] in one copy from argv[1] to the end of the last argument;
++	 * with each string pushed below the one before, that copy ran off the
++	 * top of the stack. */
++	{
++		size_t total = 0;
++		char *p;
++
++		for (int i = 0; i < argc; i++)
++			total += strlen(argv[i]) + 1;
++		for (int i = 0; i < envc; i++)
++			total += strlen(envp[i]) + 1;
++		top -= total;
++		p = (char *)top;
++		for (int i = 0; i < argc; i++) {
++			size_t len = strlen(argv[i]) + 1;
++
++			strings[n++] = (uint64_t)memcpy(p, argv[i], len);
++			p += len;
++		}
++		strings[n++] = 0;
++		for (int i = 0; i < envc; i++) {
++			size_t len = strlen(envp[i]) + 1;
++
++			strings[n++] = (uint64_t)memcpy(p, envp[i], len);
++			p += len;
++		}
++		strings[n++] = 0;
++	}
+ 	platform = push_bytes(&top, "aarch64", 8);
+ 	random = push_bytes(&top, random_bytes, sizeof(random_bytes));
+-	for (int i = 0; i < argc; i++)
+-		strings[n++] = push_bytes(&top, argv[i], strlen(argv[i]) + 1);
+-	strings[n++] = 0;
+-	for (int i = 0; i < envc; i++)
+-		strings[n++] = push_bytes(&top, envp[i], strlen(envp[i]) + 1);
+-	strings[n++] = 0;
+ 
+ 	words = 1 + n + 2 * 18;
+ 	sp = (uint64_t *)((top - words * 8) & ~15UL);

@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-30 (Phase 6: done; console run A passed handheld and signed off by the owner; run B, sleep/wake and photos skipped by the owner).
+Last updated: 2026-12-02 (Phase 7: bench and nx2-like done, G5 passed on the bench; the handheld console run is pending the owner).
 
 ## Feasibility gates
 
@@ -10,7 +10,7 @@ Last updated: 2026-11-30 (Phase 6: done; console run A passed handheld and signe
 | G2 | Unmodified TTREngine runs under stock Box64 on ARM64 Linux? | Phase 2 | **passed** (2026-11-24): offline to the title screen; logged in by the human to the toon selection screen with dynarec and interpreter | offline (network off, placeholder cookie): window, GLX context, OpenAL, fonts, title screen at ~68 fps (llvmpipe) with the dynarec. Toon selection needs the human's login: `docs/recon/human-run.md`. `docs/recon/engine-91bff107.md` §3–4 |
 | G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | **passed with limits** (2026-11-29, handheld) | guest memory 8,512 MiB once the heap is given back; JIT regions up to 256 MB, range publish 0.024–0.55 ms, but only ~270 small scattered regions live; GL 4.6 Compatibility Profile with fixed-function when asked for explicitly; DNS + TCP 443 work; software keyboard in text and password modes. Kernel blocks refused at ~10,460 (2 MB system resource). Budgets below. `docs/hardware/probe-summary.md`, `docs/hardware/probe-20261129-handheld.json`. Docked and the destructive probes not run (owner's decision) |
 | G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | **passed** (2026-11-29, handheld) | console, build `da00f68669b5`: `tests done: 9 passed, 0 failed, of 9`: the launcher's 23 imports and its own 4 (1.905 s from start to "imports done"), TLS with the certificate checked and refused when it should be, Fernet and Argon2id with the launcher's parameters, the keyring backend, folder listings, eight downloads at once, the 100 MB patch work; 19 code mappings of 512. Two earlier attempts failed outside Python (the test's server; the arena), both fixed with tests. Bench: plain and nx2-like 10 of 10. `docs/hardware/phase-04-20261129-handheld.md` |
-| G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | open | — |
+| G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | **passed on the bench, plain and nx2-like (2026-12-02); console run pending the owner** | 15 x86-64 programs of ours (dynamic and static, threads and TLS, SSE/x87, allocator, sockets through the NAT, `dlopen` of an x86-64 library, C++ exceptions and `std::thread`, setjmp, clocks and rdtsc, files on `game/`, signal handlers, a benchmark) pass one process each and in one list; Box64's own suite 30 of 34 with the other 4 classified (fork, a delivered signal, two non-PIE programs); **no start-up step and no test needs a delivered signal**; nx2-like counts no request for memory writable and executable, code among data or shared memory. Two Box64 patches (policy), three gx patches (ordinary Linux). `docs/box64-notes.md`, `docs/perf/box64.md`, Phase 7 below |
 | G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | open | — |
 | G7 | Game playable at Phase 11 frame-rate targets? | Phase 11 | open | — |
 | G8 | Public release acceptable to the TTR team's rules? | before Phase 12 (human) | open (partly decided) | 2026-11-24: the human chose to make the **repository public** now. Whether a public *release* is acceptable to the TTR team is still open and still needed before Phase 12. |
@@ -26,7 +26,7 @@ Last updated: 2026-11-30 (Phase 6: done; console run A passed handheld and signe
 | 4 | Python guest (G4) | **done** (2026-11-30; console 9 of 9, handheld) | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
 | 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
 | 6 | Native login UI | **done** (2026-11-30; console run A passed, handheld, signed off; touch-only, sleep/wake and photos not run by the owner's decisions) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
-| 7 | Box64 interpreter (G5) | not started | |
+| 7 | Box64 interpreter (G5) | **bench done** (2026-12-02); handheld console run pending the owner | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-checklist.md` |
 | 8 | Display, audio, input | not started | |
 | 9 | First boot | not started | |
 | 10 | Staged-JIT dynarec (G6) | not started | |
@@ -344,6 +344,70 @@ Deviations from the phase prompt, with reasons:
   across the three compilers; not on the console.
 - **Run B, sleep/wake and photos skipped** (the owner's decisions, 2026-11-30).
 
+### Phase 7 acceptance
+
+Branch `phase-07/box64-interpreter` (from `origin/main` `af82a9a`; local
+commits, not pushed). Box64 v0.4.4 + `box64/patches/` (2 patches), banner
+`Box64 v0.4.4 5b67616`; gx series 15 patches (13-15 new). Root image
+`rootfs.ext4` SHA-256 `e9eeb74b19fe2255d0923fd83616dd242bc8eb97ed4e235842a436b95a7af037`
+(178 MiB), the same in two consecutive builds (`make box64-perf`, then
+`make bench`) and the one both suites below ran. Bench: Apple M4,
+docker/bench-arm64. Logs of the last run: `build/bench/logs/box64-nx2like/`
+(the plain ones are overwritten by the nx2-like run's `bench-build`; their
+summary is quoted from `make bench`'s output).
+
+| Criterion | State | Evidence |
+|---|---|---|
+| `make bench` and `make test-nx2like` pass every program in `tests/guest/x86_64/`; both summaries | **done** | `make bench` (2026-12-02): `plain: 15 passed, 0 failed`; `python plain: 10 passed, 0 failed`; `== adapter plain: 34 passed`; `box64 plain: 17 passed, 0 failed` (the 15 x86-64 programs one process each, `list (tests done: 15 passed, 0 failed, of 15)` chosen as the console chooses it, the suite). `make test-nx2like`: `nx2like: 20 passed, 0 failed`; `python nx2like: 10 passed, 0 failed`; `== adapter nx2like: 34 passed`; `box64 nx2like: 18 passed, 0 failed` (the same plus the constraints check). The programs: hello (dynamic, static-pie), sysinfo, threads (TLS, 8-way mutex contention, condition variable, barrier), fp (double, SSE, SSE2, SSSE3, MXCSR, x87), alloc (100,000 malloc/calloc/realloc/free, 64 MB mmap), jmp, time (clocks and rdtsc), signals (handlers installed, never called; no hang), ptrace, dlopen (an x86-64 library, callback, wrapped libm), cxx (exceptions through 21 frames, across threads, `std::thread`, `std::async`), files (4 MB on `/mnt/game`), sockets (loopback TCP and UDP; 1 MB through the NAT to the echo server: `sockets: 1 MB echoed by 10.0.2.2:… through the NAT`), bench |
+| Box64's suite: pass count in both modes; every non-pass classified, none unknown | **done** | both modes: `box64-suite: 30 passed, 4 expected non-passes (classified), of 34`. Expected: test09 fork (C7), test21 longjumpInSignals (a delivered SIGSEGV: C1/C8; nx2-like exit 101), test11 tlsData and test19 backtrace (non-PIE at 0x400000: the guest has no memory below 4 GB). Tests 05 and 08 match with line breaks taken out (the host log cuts lines at 1 KB). `docs/box64-notes.md` §9 |
+| nx2-like: no memory writable and executable, no shared memory (counters zero); memory-record and JIT-mapping peaks under budget | **done** | `PASS  constraints: in 49 runs, nothing writable and executable, no code among data, no shared memory` (each log's `gx: constraints at exit: asked for memory writable and executable 0, code among data 0, shared memory 0`); peaks over every run: kernel blocks 82 of 8,000, code mappings 10 of 512, image pool 43 MB, data 199 MB |
+| Our build on gx within 15% of stock Box64's interpreter on the same container | **done** | `make box64-perf` (median of 3): stock interpreter 406.7, ours on gx plain 403.5 (−0.8%), nx2-like 406.5 (−0.0%), ours on Linux 403.3; native 22,682, stock recompiler 16,221. `docs/perf/box64.md` |
+| Each patch in `box64/patches/` applies cleanly to the pinned tag and states its reason | **done** | `box64/series.sh check`: `series: 2 patches apply cleanly to v0.4.4` (refuses a patch without `Why:` and `Upstream:`); in `make series-check` and CI. Both "could be offered as it is" |
+| Hardware: the same list passes on the console; benchmark score recorded; G5 marked | **pending human** | `docs/hardware/phase-07-checklist.md` (handheld only, the owner's standing decision). G5 above: passed on the bench, console pending |
+
+Built and checked here: `make lint` (shellcheck of the new scripts, Python
+compile); unit tests (`tests/unit`: 74 passed, the list selector's C test
+among them); `make test` (147 passed, launcher submodule clean);
+`make guardrails` (ok). Console build: `make nro` at `589c9b4` (tree with
+the docs uncommitted, so its banner says `-dirty`): `ttr-nx2.nro`
+`7ecdbb96…52ab8` (25 MB), `rootfs.ext4` `e9eeb74b…7af037`; `nx.c`'s list
+choice compiles with devkitA64. Not run anywhere: the console host's new
+code (the list choice on the card, the result on the UI's stop screen):
+the handheld run is its first.
+
+Found and fixed on the way (bench first; `docs/runtime-notes.md` §11,
+`docs/box64-notes.md`):
+
+- gx pushed argv strings downward; Box64's argv shuffle ran off the stack
+  (gx patch 0013).
+- Box64's bridges asked RWX memory below 2 GB (Box64 patches 0001, 0002).
+- LKL's `/proc/self/maps` was empty and `/proc/cpuinfo` had one processor:
+  Box64 believed the address space free and the program saw one CPU (gx
+  patch 0015; the bench now announces six processors to Box64's tests).
+- x86-64 files went into the image pool (gx patch 0014, issue #13).
+- The bench's arena sat above 2^47, where no console address is (now from
+  4 GB up).
+
+Deviations from the phase prompt, with reasons:
+
+- **The console's "test menu" is a file**: `data/nx2-test/list.txt` naming
+  `x86_64` makes the app run `/etc/console-x86_64.txt` instead of the login
+  (`runlist_choose()`, unit-tested; the bench's `-L auto` takes the same
+  path). The login UI is the app's screen; a menu of test lists in it would
+  be test-only UI. While the list runs the UI shows its first screen, then
+  the list's result on its stop screen.
+- **The static test is `-static-pie`**: a non-PIE executable cannot get its
+  addresses below 4 GB (§4 of the notes); TTREngine is PIE (G1).
+- **Box64's suite output is compared from the host log** (gx sends fds 1
+  and 2 there), with line breaks ignored for the two tests whose lines pass
+  1 KB.
+- **The x86-64 programs are built in docker/ref-amd64 on an x86-64
+  machine**: on this Mac through Rosetta, in CI by a new x86-64 job whose
+  artifact the arm64 job takes (the arm64 runner cannot run the x86-64
+  container).
+- **No docked run** (the owner's standing decision): the checklist is
+  handheld only.
+
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
 Measured on the owner's console, handheld, firmware 23.0.1, kaiHEN
@@ -449,6 +513,14 @@ firmware change.
    errno; then the same through Box64 with an x86-64 test program (Phase 7
    once Box64 runs on gx). The result settles whether this question needs
    a decision.
+   *Phase 7 update (answered on the bench, 2026-12-02):* through Box64 an
+   x86-64 program's `ptrace(PTRACE_TRACEME)` returns **0**, plain and
+   nx2-like (`tests/guest/x86_64/ptrace.c`); a second call returns `EPERM`
+   ("already traced"), as on Linux. **No decision is needed**: the engine's
+   check passes as it does on an ordinary Linux machine, with nothing in gx
+   or Box64 answering for it. The console's answer comes with the Phase 7
+   run (`x64-ptrace` in the list). Mentioning the check in the G8
+   conversation with the TTR team stays your call.
 7. **Human run (done 2026-11-24).** Both modes reached the toon selection
    screen. The first attempt used `STRACE=1` and exited at the engine's
    `ptrace` check; logged-in runs now refuse strace. Still missing: your
@@ -564,10 +636,30 @@ firmware change.
     checklist off on 2026-11-30. You may delete
     `cache/nx2-test/` (about 200 MB) and `data/nx2-test/` from the card.
     `docs/hardware/phase-06-20261130-handheld.md`.
-27. **Follow-up issues found in Phase 6 (to file, your call).** (a) Changing
-    the master password: an adapter command that verifies the old one,
-    decrypts in memory and re-encrypts with upstream's `Encrypt`, writing
-    launcher.json once (ADR 0012 forbids upstream's route through clear
-    text). (b) The touch range is settled (1280×720, run A); no issue needed.
-    (c) The update screen's counting, found in run A, is fixed after the run
-    and not yet run on the console: worth a check in Phase 9's first install.
+27. **Follow-up issues found in Phase 6 (decided, 2026-11-30: filed).**
+    (a) Changing the master password: an adapter command that verifies the
+    old one, decrypts in memory and re-encrypts with upstream's `Encrypt`,
+    writing launcher.json once (ADR 0012 forbids upstream's route through
+    clear text), adobro020/ttr-nx2#26. (b) The touch range is settled
+    (1280×720, run A); no issue needed. (c) The update screen's counting,
+    found in run A, is fixed after the run and not yet run on the console:
+    a check in Phase 9's first install, adobro020/ttr-nx2#27.
+28. **Phase 7 console run (pending, your call).** Handheld only, about 15
+    minutes: `docs/hardware/phase-07-checklist.md` (`make nro`, `make
+    box64-console`, `make deploy-box64`; about 210 MB to upload). It
+    leaves `data/nx2-test/list.txt` on the card, which makes the app run
+    the x86-64 test list instead of the login: delete it afterwards (step
+    6). G5 is marked from that log.
+29. **Follow-ups found in Phase 7 (decided, 2026-12-02: filed).** (a) The engine's
+    bundled `libopenal.so.1` needs an x86-64 `libatomic.so.1`, which Box64
+    does not ship: Phase 9 adds Debian's amd64 `libatomic1` or a wrapper,
+    adobro020/ttr-nx2#29. (b) Box64's bundled x86-64 `libstdc++`/`libgcc_s`
+    are GPL binaries: a release must offer GCC 14's source or take Debian's
+    amd64 packages (whose source Debian keeps) instead; Phase 12, #30.
+    (c) gx ignores `mmap` hints (Linux uses a free hinted range): harmless
+    for Box64 (it accepts the address given, with a warning in plain mode),
+    #31 (low priority, no milestone). Issues #10
+    (RWX: solved for the interpreter; the recompiler's part stays for
+    Phase 10), #11 (lscpu: fails cleanly, nothing to change) and #13 (x86
+    files in the image window: solved by gx patch 0014) can be closed or
+    updated by this phase's PR.

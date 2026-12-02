@@ -99,7 +99,7 @@ cc_one "-w" "$OUT/obj/font_data.c"
 # shellcheck disable=SC2086
 ${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/ttr-nx2.map" -Wl,--wrap=lkl_syscall \
 	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" -lEGL -lounce_core -lm -o "$OUT/ttr-nx2.elf"
-nacptool --create "TTR NX2 (unofficial)" "TTR NX2 contributors" "0.6.0" "$OUT/ttr-nx2.nacp"
+nacptool --create "TTR NX2 (unofficial)" "TTR NX2 contributors" "0.7.0" "$OUT/ttr-nx2.nacp"
 # No icon: rule 8 (no artwork that is not the project's own).
 elf2nro "$OUT/ttr-nx2.elf" "$OUT/ttr-nx2.nro" --nacp="$OUT/ttr-nx2.nacp"
 cp "$ROOT/build/rootfs/rootfs.ext4" "$OUT/rootfs.ext4"

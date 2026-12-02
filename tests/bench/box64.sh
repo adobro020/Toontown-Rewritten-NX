@@ -1,0 +1,223 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Box64 on gx (Phase 7, gate G5), on the PC bench in docker/bench-arm64 after
+# `make bench-build rootfs`:
+#
+#   tests/bench/box64.sh plain      the x86-64 test programs of
+#   tests/bench/box64.sh nx2like    tests/guest/x86_64/lists/console.txt, one
+#                                   gx process each; then the same list in one
+#                                   process, chosen as the console chooses it
+#                                   (data/nx2-test/list.txt, gx-bench -L auto);
+#                                   then Box64's own test suite
+#                                   (third_party/box64/tests), every result
+#                                   classified
+#
+# The root is build/rootfs/rootfs.ext4 (the console's). data/, cache/ and
+# game/ are host folders mounted as on the console; an echo server in the
+# container stands for the Mac's (tools/echo_server.py), reached at 10.0.2.2
+# through gx's NAT. Six processors (-c 6), as the console announces.
+#
+# Checks beyond each program's PASS: in nx2-like mode the run asks for no
+# memory writable and executable, no code among data and no shared memory
+# (the host's counters are zero), and its kernel blocks and code mappings
+# stay under the console's budgets. Logs and a summary:
+# build/bench/logs/box64-<mode>/.
+set -uo pipefail
+
+MODE=${1:-plain}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+GX=$ROOT/build/bench/gx-bench
+IMG=$ROOT/build/rootfs/rootfs.ext4
+LIST=$ROOT/tests/guest/x86_64/lists/console.txt
+SUITE=$ROOT/third_party/box64/tests
+LOGS=$ROOT/build/bench/logs/box64-$MODE
+TIMEOUT=${TIMEOUT:-300}
+case $MODE in
+plain) X= ;;
+nx2like) X=-x ;;
+*) echo "box64.sh: plain or nx2like" >&2; exit 2 ;;
+esac
+for f in "$GX" "$IMG"; do
+	[ -e "$f" ] || { echo "box64.sh: no $f (make bench-build rootfs)" >&2; exit 2; }
+done
+rm -rf "$LOGS"
+mkdir -p "$LOGS"
+
+# Host folders in the container's own file system (hostfs over the Mac's
+# shared folder hung in Phase 3).
+work=$(mktemp -d)
+data=$work/data cache=$work/cache game=$work/game tests=$work/box64-tests
+mkdir -p "$data" "$cache" "$game" "$tests"
+cp "$SUITE"/test[0-9][0-9] "$tests/"
+python3 "$ROOT/tools/echo_server.py" --bind 0.0.0.0 --port 0 --advertise 10.0.2.2 --stage "$work" \
+	>"$LOGS/echo-server.log" 2>&1 &
+echo_pid=$!
+trap 'kill $echo_pid 2>/dev/null; wait $echo_pid 2>/dev/null; rm -rf "$work"' EXIT
+for _ in $(seq 100); do
+	[ -s "$data/nx2-test/echo.txt" ] && break
+	sleep 0.1
+done
+[ -s "$data/nx2-test/echo.txt" ] || { cat "$LOGS/echo-server.log" >&2; exit 2; }
+
+failed=0
+passed=0
+results=()
+note() { results+=("$1"); }
+gx() {   # gx <log> <gx-bench arguments...>
+	local log=$1
+	shift
+	# shellcheck disable=SC2086,SC2094
+	timeout "$TIMEOUT" "$GX" $X -n -c 6 -m "$data:/mnt/data" -m "$cache:/mnt/cache" -m "$game:/mnt/game" \
+		-l "$log" "$@" >>"$log" 2>&1
+}
+
+echo "== box64 $MODE: the x86-64 programs, one gx process each"
+while read -r name path args; do
+	case $name in '' | '#'*) continue ;; esac
+	log=$LOGS/$name.log
+	# shellcheck disable=SC2086
+	gx "$log" "$IMG" $path $args
+	code=$?
+	if [ "$code" = 0 ] && grep -q '\] PASS$' "$log" && ! grep -q '\] FAIL' "$log"; then
+		passed=$((passed + 1))
+		note "PASS  $name$(grep -q '\] SKIP ' "$log" && echo " (with a SKIP: $(grep -o 'SKIP .*' "$log" | head -1))")"
+	else
+		failed=$((failed + 1))
+		note "FAIL  $name (exit $code), see ${log#"$ROOT"/}"
+		grep '\] FAIL\|nx2like:\|gx: fault' "$log" | head -n 10 | sed 's/^/      /' >&2
+		tail -n 12 "$log" | sed 's/^/      /' >&2
+	fi
+done <"$LIST"
+note "      $(grep -o 'ptrace(PTRACE_TRACEME) = .*' "$LOGS/x64-ptrace.log" | head -1)"
+note "      $(grep -o 'bench: score .*' "$LOGS/x64-bench.log" | head -1) (native and stock Box64: make box64-perf)"
+note "      $(grep -o 'sockets: 1 MB echoed.*' "$LOGS/x64-sockets.log" | head -1)"
+
+echo "== box64 $MODE: the console's list in one process (data/nx2-test/list.txt says x86_64)"
+want=$(grep -cv '^\s*\(#\|$\)' "$LIST")
+echo x86_64 >"$data/nx2-test/list.txt"
+log=$LOGS/list.log
+gx "$log" -L auto "$IMG"
+code=$?
+rm -f "$data/nx2-test/list.txt"
+if [ "$code" = 0 ] && grep -q "tests done: $want passed, 0 failed, of $want" "$log" &&
+	grep -q 'chose /etc/console-x86_64.txt' "$log"; then
+	passed=$((passed + 1))
+	note "PASS  list ($(grep -o 'tests done: .*' "$log" | tail -1))"
+else
+	failed=$((failed + 1))
+	note "FAIL  list (exit $code), see ${log#"$ROOT"/}"
+	grep 'TEST .* FAIL\|tests done' "$log" | head -n 20 | sed 's/^/      /' >&2
+fi
+
+# Box64's own suite (third_party/box64/tests/CMakeLists.txt at v0.4.4): each
+# test's stdout against its reference. Under gx a guest's stdout goes to the
+# host log a line at a time (the "[1]" lines); the log cuts lines at 1 KB and
+# ends the last one with a newline, so a test whose output matches with its
+# line breaks taken out passes, said so. Expected non-passes, by cause (all
+# x86-64 programs Box64 runs here, TTREngine included, avoid them; Phase 2):
+#   fork   needs fork (C7: no processes)
+#   signal needs a signal delivered (C1, C8)
+#   exec   a non-PIE executable (ET_EXEC at 0x400000): the guest has no
+#          memory below 4 GB (the console's regions lie where the kernel put
+#          them); Box64 maps it elsewhere and it fails if it uses an absolute
+#          address (G1: TTREngine is PIE)
+echo "== box64 $MODE: Box64's own test suite"
+s_pass=0 s_expected=0 s_fail=0
+while read -r num name expect envs; do
+	case $num in '' | '#'*) continue ;; esac
+	log=$LOGS/suite-$num.log
+	args=() genv=(-m "$tests:/mnt/box64-tests")
+	# shellcheck disable=SC2086
+	for w in ${envs//;/ }; do
+		case $w in ARGS2=*) args+=("${w#ARGS2=}") ;; *=*) genv+=(-e "$w") ;; esac
+	done
+	gx "$log" "${genv[@]}" "$IMG" /usr/bin/box64 "/mnt/box64-tests/test$num" "${args[@]}"
+	code=$?
+	sed -n 's/^\[[ 0-9.]*\] \[1\] //p' "$log" >"$LOGS/suite-$num.out"
+	ref=$SUITE/ref$num.txt
+	if [ "$code" = 0 ] && cmp -s "$LOGS/suite-$num.out" "$ref"; then
+		result=pass
+	elif [ "$code" = 0 ] && cmp -s <(tr -d '\n' <"$LOGS/suite-$num.out") <(tr -d '\n' <"$ref"); then
+		result="pass (line breaks differ: the host log's)"
+	else
+		result="exit $code, output differs"
+	fi
+	case $result,$expect in
+	pass*,-) s_pass=$((s_pass + 1)); line=$result ;;
+	pass*,*) s_fail=$((s_fail + 1)); line="FAIL: passed but listed as expected $expect (update the list)" ;;
+	*,-) s_fail=$((s_fail + 1)); line="FAIL: $result (unknown: file an issue)" ;;
+	*) s_expected=$((s_expected + 1)); line="expected ($expect): $result" ;;
+	esac
+	printf '  test%s %-26s %s\n' "$num" "$name" "$line" >>"$LOGS/suite-summary.txt"
+done <<'EOF'
+# num name expected-non-pass(- if it must pass) env-and-args(;-separated)
+01 bootSyscall              -
+02 bootSyscallC             -
+03 printf                   -
+04 args                     -      ARGS2=yeah
+05 maths1                   -      ARGS2=7
+06 threadsStart             -
+07 trig                     -
+08 pi                       -
+09 fork                     fork
+10 cppThreads               -
+11 tlsData                  exec
+12 fpu                      -
+13 contexts                 -
+15 linkingIndirectNoversion -
+16 sse_asm                  -
+17 sse_intrinsics           -
+18 aes                      -
+19 backtrace                exec
+20 irelative_reloc          -
+21 longjumpInSignals        signal
+22 x87                      -
+23 pshufb                   -
+24 bswap                    -
+25 x87cache                 -
+26 feround                  -      BOX64_SYNC_ROUNDING=1
+27 sse4_2                   -
+28 shaext                   -
+29 lock                     -
+30 avx_intrinsics           -      BOX64_AVX=2
+31 fpu_rounding             -
+32 x87pc                    -
+33 Boundary                 -
+34 mmx                      -
+35 xsave_xrstor             -
+EOF
+cat "$LOGS/suite-summary.txt"
+total=$((s_pass + s_expected + s_fail))
+if [ "$s_fail" = 0 ]; then
+	passed=$((passed + 1))
+	note "PASS  box64-suite: $s_pass passed, $s_expected expected non-passes (classified), of $total"
+else
+	failed=$((failed + 1))
+	note "FAIL  box64-suite: $s_pass passed, $s_expected expected, $s_fail unexpected, of $total"
+fi
+
+# The console's constraints, from the host's counters at each program's end.
+if [ "$MODE" = nx2like ]; then
+	bad=$(grep -h 'gx: constraints ' "$LOGS"/*.log | grep -vc 'writable and executable 0, code among data 0, shared memory 0')
+	runs=$(grep -lh 'gx: constraints ' "$LOGS"/*.log | wc -l)
+	if [ "$bad" = 0 ] && [ "$runs" -gt 0 ]; then
+		passed=$((passed + 1))
+		note "PASS  constraints: in $runs runs, nothing writable and executable, no code among data, no shared memory"
+	else
+		failed=$((failed + 1))
+		note "FAIL  constraints: $bad report(s) of memory the console cannot give"
+	fi
+fi
+blocks=$(grep -ho 'kernel blocks [0-9]* (at most [0-9]*' "$LOGS"/*.log | sed 's/.*at most //' | sort -n | tail -1)
+code=$(grep -ho 'code mappings [0-9]* (at most [0-9]*' "$LOGS"/*.log | sed 's/.*at most //' | sort -n | tail -1)
+pool=$(grep -ho 'image pool [0-9]* MB (at most [0-9]*' "$LOGS"/*.log | sed 's/.*at most //' | sort -n | tail -1)
+data_mb=$(grep -ho 'data [0-9]* MB (at most [0-9]*' "$LOGS"/*.log | sed 's/.*at most //' | sort -n | tail -1)
+note "      peaks over every run: kernel blocks $blocks of 8000, code mappings $code of 512, image pool $pool MB, data $data_mb MB"
+
+{
+	echo "== box64 $MODE: summary"
+	printf '%s\n' "${results[@]}"
+	echo "box64 $MODE: $passed passed, $failed failed"
+} | tee "$LOGS/summary.txt"
+[ "$failed" = 0 ]

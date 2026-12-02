@@ -11,6 +11,12 @@
 #   /opt/ttr-nx2       our guest code (guest/adapter), the guest tests
 #                      (tests/guest/python), the stub engine (tests/stub-engine)
 #                      and the launcher's source, unmodified
+#   /usr/bin/box64     Box64 for aarch64, interpreter only, our patch series
+#                      (box64/, Phase 7), its rc file /etc/box64.box64rc and
+#                      the x86-64 libraries it emulates
+#                      (/usr/lib/box64-x86_64-linux-gnu); the x86-64 test
+#                      programs in /opt/ttr-nx2/tests/x86_64 (built by
+#                      `make x86-tests` in docker/ref-amd64)
 #   /etc/console.txt   the test list the console build runs (Phase 6's:
 #                      the login UI drives the adapter, tests/gui/lists);
 #                      /etc/console-flow.txt Phase 5's scripted flow;
@@ -163,6 +169,38 @@ cp "$ROOT/third_party/launcher.pin" "$STAGE/opt/ttr-nx2/launcher/COMMIT"
 echo /opt/ttr-nx2/adapter >"$STAGE$SITE/ttr-nx2.pth"
 cp "$ROOT/guest/adapter/sitecustomize.py" "$STAGE$SITE/sitecustomize.py"
 
+# ---------- Box64 (Phase 7) ----------
+step "Box64 (interpreter only, box64/patches) and the x86-64 tests"
+B64=$ROOT/box64/build
+X86=$ROOT/build/x86_64
+[ -x "$B64/gx/box64" ] || { echo "rootfs: no $B64/gx/box64 (make box64-gx)" >&2; exit 1; }
+[ -e "$X86/.stamp" ] || { echo "rootfs: no x86-64 tests in $X86 (make x86-tests)" >&2; exit 1; }
+mkdir -p "$STAGE/usr/bin" "$STAGE/usr/lib/box64-x86_64-linux-gnu" "$STAGE/usr/share/doc/box64" \
+	"$STAGE/opt/ttr-nx2/tests/x86_64"
+# Without its debugging sections and symbol table (the build's own copy
+# keeps them, for reading the bench's fault reports); its dynamic symbols,
+# which it looks itself up by, stay. The same bytes from the same build.
+strip --strip-all -o "$STAGE/usr/bin/box64" "$B64/gx/box64"
+cp "$ROOT/box64/box64rc" "$STAGE/etc/box64.box64rc"
+# Only the x86-64 libraries Box64 emulates that a program of ours needs:
+# libstdc++ and libgcc_s (its bundled GCC 14 builds, x64lib/ at v0.4.4).
+# Its old libssl, libcrypto, libpng12 and libunwind are left out.
+for l in libstdc++.so.6 libgcc_s.so.1; do
+	cp "$B64/stage/usr/lib/box64-x86_64-linux-gnu/$l" "$STAGE/usr/lib/box64-x86_64-linux-gnu/$l"
+done
+cp "$ROOT/third_party/box64/LICENSE" "$STAGE/usr/share/doc/box64/copyright"
+{
+	"$B64/gx/box64" --version | head -1
+	echo "patches (box64/patches):"
+	for p in "$ROOT"/box64/patches/*.patch; do echo "  ${p##*/}"; done
+	echo "x86-64 libraries in /usr/lib/box64-x86_64-linux-gnu: libstdc++.so.6 and libgcc_s.so.1"
+	echo "from Box64's x64lib/ (GCC 14 runtime: GPL-3.0-or-later WITH GCC-exception-3.1;"
+	echo "the exception's text: /usr/share/doc/libgcc-s1/copyright)."
+} >"$STAGE/usr/share/doc/box64/VERSION"
+# Modes set here: CI hands the programs over as an artifact, which keeps none.
+install -m 0755 "$X86"/* "$STAGE/opt/ttr-nx2/tests/x86_64/"
+cp "$ROOT/tests/guest/x86_64/lists/console.txt" "$STAGE/etc/console-x86_64.txt"
+
 # ---------- /etc and mount points ----------
 step "/etc, mount points, test lists"
 # gx and the hosts mount proc, sysfs and tmpfs on these, and the SD card's
@@ -227,7 +265,7 @@ size=$(stat -c %s "$OUT/rootfs.ext4")
 used=$(du -sk --apparent-size "$STAGE" | cut -f1)
 {
 	echo "image: $size bytes ($((size >> 20)) MiB), files $((used >> 10)) MiB"
-	for d in opt/python/lib/python3.12 opt/python/lib/python3.12/site-packages opt/python/bin usr/lib usr/share opt/ttr-nx2; do
+	for d in opt/python/lib/python3.12 opt/python/lib/python3.12/site-packages opt/python/bin usr/lib usr/share opt/ttr-nx2 usr/bin/box64 usr/lib/box64-x86_64-linux-gnu opt/ttr-nx2/tests/x86_64; do
 		printf '  %-42s %6s KiB\n' "/$d" "$(du -sk --apparent-size "$STAGE/$d" | cut -f1)"
 	done
 	echo "sha256: $(sha256sum "$OUT/rootfs.ext4" | cut -d' ' -f1)"

@@ -1,0 +1,34 @@
+# TTR NX2 (unofficial) - Box64's settings in the guest's root, installed as
+# /etc/box64.box64rc (Box64 reads it by default: third_party/box64/docs/
+# USAGE.md, "Configuration files"; it takes precedence over the
+# environment). Phase 7: the interpreter build on gx (docs/box64-notes.md).
+# Each setting says why, and which section of USAGE.md (at v0.4.4) it is.
+#
+# [*] applies to every x86-64 program (USAGE.md, "Shared Settings").
+
+[*]
+# Logs at level 1: Box64's start-up lines (the libraries it loads and
+# wraps, its CPU and counter) reach the host log. On the console a fault
+# ends the process without a word (C1); these lines are the breadcrumbs
+# that name how far a program got. Level 1 says nothing per call.
+# USAGE.md "BOX64_LOG".
+BOX64_LOG=1
+# No banner: the version line goes to every program's output, which the
+# tests compare. The version is in the image's manifest instead
+# (/usr/share/doc/box64/VERSION). USAGE.md "BOX64_NOBANNER".
+BOX64_NOBANNER=1
+# The recompiler off. This build has none (ARM_DYNAREC=OFF, Phase 7); said
+# here too so a later build with one (Phase 10) changes it on purpose.
+# USAGE.md "BOX64_DYNAREC".
+BOX64_DYNAREC=0
+# No SIGSEGV or SIGILL handling for the x86 program: gx delivers no signal
+# (C8) and a fault ends the process (C1), so handlers would never run.
+# Box64 then does not install the program's handlers for them either.
+# USAGE.md "BOX64_NOSIGSEGV", "BOX64_NOSIGILL".
+BOX64_NOSIGSEGV=1
+BOX64_NOSIGILL=1
+# The x86-64 libraries Box64 emulates rather than wraps (its own copies of
+# libstdc++ and libgcc_s, installed there by rootfs/build.sh). Box64 also
+# looks there by default; named so the path does not rest on that.
+# USAGE.md "BOX64_LD_LIBRARY_PATH".
+BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
