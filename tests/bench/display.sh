@@ -136,19 +136,30 @@ judge "audio-stream ($(grep -o 'audio: stream of .*' "$log" | head -1 | cut -c8-
 
 echo "== display $MODE: the mini game loop"
 log=$LOGS/mini-loop.log
-gx "$log" "$IMG" /usr/bin/box64 "$T/mini-loop" 8
+gx "$log" -e NX2_GL_CAPTURE=/mnt/data/frames/mini-loop -e NX2_GL_CAPTURE_FRAMES=3 "$IMG" /usr/bin/box64 "$T/mini-loop" 8
 code=$?
-judge "mini-loop" "$log" "$code"
-while read -r l; do note "      $l"; done < <(grep -o 'mini-loop: [0-9]* frames in .*\|mini-loop: [0-9]* GL calls per frame.*' "$log")
+extra=1
+if [ -s "$data/frames/mini-loop-3.png" ]; then
+	cp "$data/frames/mini-loop-3.png" "$LOGS/mini-loop-3.png"
+	[ -z "${GOLDEN_UPDATE:-}" ] ||
+		python3 "$ROOT/tests/bench/lib/frames.py" pack "$data/frames/mini-loop-3.png" "$GOLDEN/mini-loop.png"
+	python3 "$ROOT/tests/bench/lib/frames.py" compare "$data/frames/mini-loop-3.png" "$GOLDEN/mini-loop.png" >>"$log" 2>&1
+	extra=$?
+fi
+judge "mini-loop (frame 3 $(grep -o '[0-9]* of [0-9]* pixels' "$log" | head -1) off)" "$log" "$code" "$extra"
+while read -r l; do note "      $l"; done < <(grep -o 'mini-loop: [0-9]* frames in .*\|mini-loop: [0-9]* GL calls per frame.*\|mini-loop: work per frame.*' "$log")
 
 echo "== display $MODE: the display list in one process (/etc/bench-display.txt)"
 want=$(grep -cv '^\s*\(#\|$\)' "$ROOT/tests/guest/x86_64/lists/bench-display.txt")
 log=$LOGS/list.log
 gx "$log" -A "$work/list.raw" -L /etc/bench-display.txt "$IMG"
 code=$?
-if [ "$code" = 0 ] && grep -q "tests done: $want passed, 0 failed, of $want" "$log"; then
+python3 "$ROOT/tests/bench/lib/frames.py" compare "$data/frames/list-gl-scene-3.png" "$GOLDEN/gl-scene.png" \
+	>>"$log" 2>&1
+chk=$?
+if [ "$code" = 0 ] && [ "$chk" = 0 ] && grep -q "tests done: $want passed, 0 failed, of $want" "$log"; then
 	passed=$((passed + 1))
-	note "PASS  list ($(grep -o 'tests done: .*' "$log" | tail -1))"
+	note "PASS  list ($(grep -o 'tests done: .*' "$log" | tail -1); the second program's frame 3 captured and matching)"
 else
 	failed=$((failed + 1))
 	note "FAIL  list (exit $code), see ${log#"$ROOT"/}"

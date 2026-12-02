@@ -13,6 +13,8 @@
 // shim's own), or NULL.
 NX2GL_HIDDEN int nx2gl_bound(size_t *functions, size_t *missing);
 NX2GL_HIDDEN void *nx2gl_lookup(const char *name);
+// The names the host had no function for, space-separated (cut at 400 bytes).
+NX2GL_HIDDEN const char *nx2gl_missing_names(void);
 
 // capture.c: at each swap of the window, a PNG of the frame if asked for
 // (NX2_GL_CAPTURE=<path prefix>, NX2_GL_CAPTURE_FRAMES=<n>,<n>,...).

@@ -51,6 +51,12 @@ static const struct entry table[] = {
 
 static int bound;
 static size_t missing_count;
+static char missing_names[400];
+
+const char *nx2gl_missing_names(void)
+{
+	return missing_names;
+}
 
 // Before the constructors of what links this (they may call GL).
 __attribute__((constructor(101))) static void bind_slots(void)
@@ -65,8 +71,16 @@ __attribute__((constructor(101))) static void bind_slots(void)
 	for (size_t i = 0; i < ENTRIES; i++) {
 		void *fn = (void *)syscall(GX_SYS_HOST_SYMBOL, table[i].name);
 
-		if (!fn)
+		if (!fn) {
+			size_t len = strlen(missing_names), add = strlen(table[i].name);
+
+			if (len + add + 2 < sizeof(missing_names)) {
+				if (len)
+					missing_names[len++] = ' ';
+				memcpy(missing_names + len, table[i].name, add + 1);
+			}
 			missing_count++;
+		}
 		*table[i].slot = fn ? fn : (void *)missing;
 	}
 	bound = 1;

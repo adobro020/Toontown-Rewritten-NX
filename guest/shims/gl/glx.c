@@ -59,7 +59,7 @@ static struct {
 static unsigned long next_xid = FIRST_DRAWABLE;
 static struct nx2host_gl_info info;
 static int have_info;
-static uint64_t window_frames;
+static uint64_t window_frames;   // this program's swaps of the window
 
 void nx2gl_log(const char *fmt, ...)
 {
@@ -92,6 +92,8 @@ static int host_ok(void)
 			said = 1;
 			nx2gl_log("libGL (ttr-nx2 GLX shim): %zu GL functions from the host, %zu missing; screen %ux%u",
 				  n, missing, info.width, info.height);
+			if (missing)
+				nx2gl_log("libGL: the host has none of: %s", nx2gl_missing_names());
 		}
 	}
 	return have_info;
@@ -532,9 +534,12 @@ EXPORT void glXSwapBuffers(Display *dpy, GLXDrawable drawable)
 		return;
 	if (s == NX2HOST_GL_WINDOW && cur && cur_draw == drawable)
 		nx2gl_capture(window_frames + 1, w, h);
+	// This program's frames, counted here: the host's count goes on across
+	// the programs of a list in one process (the first console run captured
+	// only the list's first program).
 	if (nx2host_call(NX2HOST_GL, NX2HOST_GL_SWAP, &s, sizeof(s), &ans, sizeof(ans)) == 0 &&
 	    s == NX2HOST_GL_WINDOW)
-		window_frames = ans.frame;
+		window_frames++;
 }
 
 static int swap_interval(int interval)

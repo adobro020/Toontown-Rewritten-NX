@@ -10,7 +10,9 @@
 //     burst of glGetError, the cheapest GL call): the bridge's overhead per
 //     frame;
 //   - input latency: from the event leaving the X queue to the end of the
-//     swap that shows its effect.
+//     swap that shows its effect;
+//   - the work per frame before the swap (the interpreter's cost, which a
+//     v-synced frame rate hides).
 // usage: mini-loop [seconds]   (8 by default; the console's run: 60). A
 // change of the screen's size (dock, undock) resizes the viewport.
 #include <math.h>
@@ -38,7 +40,7 @@ int main(int argc, char **argv)
 {
 	struct x64gl g;
 	double seconds = argc > 1 ? atof(argv[1]) : 8, start, last, slowest = 0, per_call = 0;
-	double pending_input = 0, latency_sum = 0;
+	double pending_input = 0, latency_sum = 0, work_sum = 0, work_worst = 0, frame_start;
 	long frames = 0, call_sum = 0, inputs = 0;
 	static const GLfloat light[] = { 1, 2, 3, 0 };
 
@@ -57,6 +59,7 @@ int main(int argc, char **argv)
 		double now;
 
 		calls = 0;
+		frame_start = x64gl_now();
 		while (XPending(g.dpy)) {
 			XEvent ev;
 
@@ -76,11 +79,15 @@ int main(int argc, char **argv)
 		GL(glEnable(GL_LIGHTING));
 		GL(glEnable(GL_LIGHT0));
 		GL(glEnable(GL_COLOR_MATERIAL));
+		GL(glEnable(GL_NORMALIZE));   // the cubes are scaled: so would their normals be
 		GL(glMatrixMode(GL_PROJECTION));
 		GL(glLoadIdentity());
 		{
+			// A perspective of 90 degrees, near 0.5, far 50 (the first
+			// version had its far plane at 10, before the cubes at 12: the
+			// console drew a minute of empty frames).
 			float a = (float)g.width / (float)g.height;
-			GLfloat m[16] = { 1 / a, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1.02f, -1, 0, 0, -0.2f, 0 };
+			GLfloat m[16] = { 1 / a, 0, 0, 0, 0, 1, 0, 0, 0, 0, -50.5f / 49.5f, -1, 0, 0, -50.0f / 49.5f, 0 };
 
 			GL(glLoadMatrixf(m));
 		}
@@ -91,7 +98,7 @@ int main(int argc, char **argv)
 		GL(glEnableClientState(GL_NORMAL_ARRAY));
 		for (int i = 0; i < CUBES; i++) {
 			GL(glPushMatrix());
-			GL(glTranslatef((float)(i % 8) - 3.5f, (float)(i / 8) - 3.5f, -12));
+			GL(glTranslatef(((float)(i % 8) - 3.5f) * 1.2f, ((float)(i / 8) - 3.5f) * 0.9f, -6));
 			GL(glRotatef((float)frames * 2 + (float)i * 10, 0.3f, 1, 0.2f));
 			GL(glScalef(0.3f, 0.3f, 0.3f));
 			GL(glColor4f(0.3f + 0.1f * (float)(i % 7), 0.5f, 0.9f - 0.1f * (float)(i % 5), 1));
@@ -100,6 +107,12 @@ int main(int argc, char **argv)
 		}
 		GL(glDisableClientState(GL_NORMAL_ARRAY));
 		GL(glDisableClientState(GL_VERTEX_ARRAY));
+		// The frame's work before the swap: with v-sync the frame rate
+		// stops at the display's, this does not.
+		now = x64gl_now() - frame_start;
+		work_sum += now;
+		if (now > work_worst)
+			work_worst = now;
 		glXSwapBuffers(g.dpy, g.win);
 		now = x64gl_now();
 		if (pending_input) {
@@ -127,6 +140,8 @@ int main(int argc, char **argv)
 		       "of the frame)\n",
 		       calls_per_frame, per_call * 1e6, calls_per_frame * per_call * 1000,
 		       100.0 * calls_per_frame * per_call * fps);
+		printf("mini-loop: work per frame before the swap %.2f ms on average, %.2f ms at worst\n",
+		       work_sum / (double)frames * 1000, work_worst * 1000);
 		if (inputs)
 			printf("mini-loop: input latency (event read to frame shown) %.1f ms over %ld events\n",
 			       latency_sum / (double)inputs * 1000, inputs);
