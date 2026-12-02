@@ -654,11 +654,12 @@ firmware change.
 28. **Phase 7 console run (done, 2026-12-01, handheld).** 15 of 15, score
     88.2. Delete `data/nx2-test/list.txt` and `echo.txt` from the card if
     not done yet (the app runs the x86-64 list while `list.txt` is there).
-    Two findings to file, your call: (a) the end-of-run report appeared
-    twice, 5 s apart, after the list was done (harmless here, unexplained,
-    new with this build); (b) a 0.3 s sleep took 0.473 s on the console
-    (0.347 s on the bench), which matters for frame pacing and heartbeats
-    (question 10). `docs/hardware/phase-07-20261201-handheld.md`.
+    Two findings (decided, 2026-12-01: **not filed**, your decision; kept
+    in the verdict): (a) the end-of-run report appeared twice, 5 s apart,
+    after the list was done (harmless here, unexplained, new with this
+    build); (b) a 0.3 s sleep took 0.473 s on the console (0.347 s on the
+    bench), which matters for frame pacing and heartbeats (question 10).
+    `docs/hardware/phase-07-20261201-handheld.md`.
 29. **Follow-ups found in Phase 7 (decided, 2026-12-02: filed).** (a) The engine's
     bundled `libopenal.so.1` needs an x86-64 `libatomic.so.1`, which Box64
     does not ship: Phase 9 adds Debian's amd64 `libatomic1` or a wrapper,

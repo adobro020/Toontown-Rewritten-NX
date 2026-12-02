@@ -65,9 +65,10 @@ the bench's nx2-like run of the same list
    the process at the first call. Something on the console calls
    `host_exit()` a second time after the list is done, probably a guest
    thread or a path of gx's that ends 5 s after `exit_group`
-   (`GX_EXEC_STOP_NS` is 5 s). Harmless in this run. Not explained yet:
-   proposed as an issue, with a bench test first (a host that does not
-   leave at the first `host_exit()`, as the console does).
+   (`GX_EXEC_STOP_NS` is 5 s). Harmless in this run. Not explained yet;
+   not filed as an issue (the owner's decision, 2026-12-01). If it is
+   looked into, a bench test comes first: a host that does not leave at
+   the first `host_exit()`, as the console does.
 2. **A 0.3 s sleep took 0.473 s.** The `time` test sleeps 300 ms with
    `usleep` (Box64 → native glibc → `clock_nanosleep` → the kernel library)
    and measured 173 ms extra; the bench overshoots by 47 ms. The check
