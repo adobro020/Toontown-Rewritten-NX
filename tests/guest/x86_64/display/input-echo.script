@@ -1,0 +1,21 @@
+# TTR NX2 (unofficial) - the bench's input script for input-echo
+# (runtime/host/bench_av.c, -K): <ms from the program's first poll> <event>.
+# input-echo.expect lists what the program must receive, in order.
+200 key a down
+240 key a up
+300 key Shift_L down
+320 key a down
+340 key a up
+360 key Shift_L up
+420 pad A down
+460 pad A up
+500 stick L 0 1
+560 stick L 0 0
+620 motion 100 200
+660 button 1 down
+700 button 1 up
+740 rel 10 -5
+800 text hé!
+900 mode 1920 1080
+1000 pad Plus down
+1040 pad Plus up

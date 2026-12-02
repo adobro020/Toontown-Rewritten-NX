@@ -37,7 +37,8 @@ int main(void)
 		if (info.threads != 1 || !info.committed)
 			failures++;
 	}
-	if (nx2host_call(NX2HOST_GL, 7, NULL, 0, NULL, 0) != -ENOSYS) {
+	// 63: a function no namespace has (the gl namespace has 1-8 since Phase 8).
+	if (nx2host_call(NX2HOST_GL, 63, NULL, 0, NULL, 0) != -ENOSYS) {
 		printf("FAIL: an unknown function did not answer ENOSYS\n");
 		failures++;
 	}

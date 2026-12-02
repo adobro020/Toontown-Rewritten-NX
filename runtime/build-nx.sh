@@ -81,7 +81,8 @@ for f in iomem.c jmp_buf.c utils.c virtio.c virtio_net.c virtio_blk.c net.c fs.c
 done
 for f in runtime/ext/gexec.c runtime/ext/hostpipes.c runtime/ext/runlist.c runtime/ext/guestenv.c \
 	runtime/ext/protodrive.c runtime/ext/cachetmp.c \
-	host/bridge/registry.c host/platform/log.c; do
+	host/bridge/registry.c host/platform/log.c \
+	host/bridge/gl.c host/bridge/audio.c host/bridge/input.c runtime/host/nx_av.c; do
 	cc_one "$WARN_OURS" "$ROOT/$f"
 done
 cc_one "$WARN_OURS" "$ROOT/runtime/host/nx.c" "-DTTR_COMMIT=\"$COMMIT\""
@@ -99,7 +100,7 @@ cc_one "-w" "$OUT/obj/font_data.c"
 # shellcheck disable=SC2086
 ${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/ttr-nx2.map" -Wl,--wrap=lkl_syscall \
 	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" -lEGL -lounce_core -lm -o "$OUT/ttr-nx2.elf"
-nacptool --create "TTR NX2 (unofficial)" "TTR NX2 contributors" "0.7.0" "$OUT/ttr-nx2.nacp"
+nacptool --create "TTR NX2 (unofficial)" "TTR NX2 contributors" "0.8.0" "$OUT/ttr-nx2.nacp"
 # No icon: rule 8 (no artwork that is not the project's own).
 elf2nro "$OUT/ttr-nx2.elf" "$OUT/ttr-nx2.nro" --nacp="$OUT/ttr-nx2.nacp"
 cp "$ROOT/build/rootfs/rootfs.ext4" "$OUT/rootfs.ext4"

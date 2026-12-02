@@ -41,8 +41,14 @@ int bridge_register(uint32_t ns, uint32_t fn, uint32_t version, bridge_handler h
 // the old program held. Registered per namespace.
 int bridge_on_exec_register(uint32_t ns, void (*fn)(void));
 void bridge_on_exec(void);
-// For the host's host_symbol(): the bridge's one host function, by name.
+// For the host's host_symbol(): the bridge's one host function, by name, and
+// (with a resolver set by the GL service) the host's GL functions.
 void *bridge_symbol(const char *name);
+typedef void *(*bridge_resolver_fn)(const char *name);
+void bridge_set_resolver(bridge_resolver_fn fn);
+// Whether [p, p+len) is guest memory the guest may read (write: and write).
+// For handlers that take a guest address inside their request.
+int bridge_guest_memory(const void *p, size_t len, int write);
 // The function itself (exported for host_symbol and for tests).
 long nx2_bridge_call(uint32_t ns, uint32_t fn, const void *in, size_t in_len, void *out, size_t out_len);
 // Calls served so far, per namespace (for the log at exit).

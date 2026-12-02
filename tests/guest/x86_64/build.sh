@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# The x86-64 test programs of Phase 7 (tests/guest/x86_64), built in
+# The x86-64 test programs of Phases 7 and 8 (tests/guest/x86_64), built in
 # docker/ref-amd64 (Debian 12 x86-64, GCC 12) into the folder given:
 #   build.sh <out>        x86-64 programs and libx64plugin.so
 #   build.sh <out> arm64  bench-native (the benchmark for aarch64, the
@@ -42,4 +42,13 @@ cc -pthread -o "$OUT/signals" "$HERE/signals.c"
 cc -o "$OUT/ptrace" "$HERE/ptrace.c"
 cc -o "$OUT/sysinfo" "$HERE/sysinfo.c"
 cc -o "$OUT/bench" "$HERE/bench.c" -lm
+# Phase 8: display, input and audio, linked as the engine is (GLVND's
+# libOpenGL.so.0 and libGLX.so.0, libX11.so.6, libopenal.so.1).
+D=$HERE/display
+GLLIBS=(-lOpenGL -lGLX -lX11)
+for t in gl-triangle gl-scene gl-shader gl-rtt input-echo; do
+	cc -o "$OUT/$t" "$D/$t.c" "${GLLIBS[@]}" -lm
+done
+cc -o "$OUT/mini-loop" "$D/mini-loop.c" "${GLLIBS[@]}" -lm
+cc -o "$OUT/audio" "$D/audio.c" -lopenal -lm
 ls "$OUT"

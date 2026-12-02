@@ -28,7 +28,7 @@ mkdir -p "$OUT"/root/{proc,sys,dev,tmp,run,root,mnt}
 # Upstream's files keep upstream's warnings policy; ours are -Werror.
 WARN_UP="-Wall -Wextra -Wno-unused-parameter"
 WARN_OURS="-Wall -Wextra -Werror -Wno-unused-parameter"
-INC="-I$LKL/include -I$SRC/gx -I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform"
+INC="-I$LKL/include -I$SRC/gx -I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform -I$ROOT/host/gui"
 # The console's arena size (build-nx.sh): 512 GB of addresses.
 CFLAGS="-O2 -g -std=gnu11 -DGX_ARENA_SIZE=(512UL<<30) $INC"
 
@@ -46,12 +46,15 @@ for f in tramp.S gmem.c gelf.c gsys.c nat.c; do
 done
 for f in runtime/ext/gexec.c runtime/ext/budget.c runtime/ext/hostpipes.c runtime/ext/runlist.c runtime/ext/guestenv.c \
 	runtime/ext/protodrive.c runtime/ext/cachetmp.c \
-	host/bridge/registry.c host/platform/log.c runtime/host/bench.c; do
+	host/bridge/registry.c host/platform/log.c runtime/host/bench.c \
+	host/bridge/gl.c host/bridge/audio.c host/bridge/input.c runtime/host/bench_av.c \
+	host/gui/json.c host/gui/gq.c; do
 	cc_one "$WARN_OURS" "$ROOT/$f"
 done
 # The kernel's hostfs_user.c: the kernel's style, not ours.
 cc_one "-w" "$ROOT/runtime/host/hostfs_posix.c" -I"$LKL" -I"$ROOT/runtime/lkl/hostfs"
-$CC -o "$OUT/gx-bench" "${objs[@]}" "$LKL/liblkl.a" -lpthread -lrt -ldl
+# Phase 8: Mesa's EGL (libglvnd) for the guest's GL (bench_av.c).
+$CC -o "$OUT/gx-bench" "${objs[@]}" "$LKL/liblkl.a" -lEGL -lpthread -lrt -ldl
 ls -la "$OUT/gx-bench"
 
 echo "== guest programs"

@@ -432,3 +432,58 @@ numbers in `docs/box64-notes.md`):
   repos/actions/download-artifact/git/ref/tags/v8.0.2`), for CI's hand-over
   of the x86-64 test programs.
 
+
+### Phase 8 (2026-12-01)
+
+What the shims and the console's services rest on, read at these commits:
+
+- **Box64 v0.4.4 (`2f130fa`)**, `src/library_list.h`: `libOpenGL.so.0` and
+  `libGL.so.1` are both the `libgl` wrapper, which opens the native
+  `libGL.so.1` (`wrappedlibgl.c` `libglName`, `BOX64_LIBGL` overriding);
+  `libGLX.so.0` the `libglx` wrapper (native `libGLX.so.0`); `libX11.so.6`,
+  `libXext`, `libXrandr`, `libXcursor`, `libXi`, `libxcb`, `libXau`,
+  `libXdmcp`, `libXrender`, `libXfixes`, `libasound.so.2` and
+  `libopenal.so.1` are wrapped by name. `wrappedlibx11.c`: `CUSTOM_INIT`
+  dereferences `dlsym(lib, "_XLockMutex_fn")` and `"_XUnlockMutex_fn"`
+  (they must exist); `my_XOpenDisplay` reads the `Display`'s `free_funcs`,
+  `lock_fns`, `resource_alloc`, `synchandler`, `idlist_alloc`,
+  `savedsynchandler` (left NULL: nothing bridged); `my_XCreateWindow` reads
+  `resource_alloc`; `my_XCreateIC`/`XSetICValues`/`XSetIMValues`/
+  `XVaCreateNestedList` call the native function with the pairs as varargs.
+  `NEEDED_LIBS` of the X wrappers (`wrappedlibxext.c` line 390 and the
+  others): the libraries loaded beside them (so ours exist, empty).
+  `wrappedlibgl.c` `getGLProcAddress()`: the native `glXGetProcAddress` is
+  asked first, then Box64's signature table by name (with `ARB`, `EXT`).
+- **Chromium NX v0.2.0 (`8652bc7`)**: `gx/guest/hostlib.c` (the five-
+  instruction stub through `gx_hostcall`, spare stubs for
+  `eglGetProcAddress`), `gx/guest/asound.c` (the ALSA shim we widened),
+  `gx/tramp.S` `gx_hostcall` (x0-x8, v0-v7 and eight words of stack pass
+  through; the thread's host stack and `tpidr_el0`; `gx_hostcall_tracing`),
+  `gx/gsys.c` (`GX_SYS_HOST_SYMBOL`, `GX_SYS_HOSTCALL`, `hostcall_missing`).
+- **OpenAL Soft `openal-soft-1.19.1` (`6761218e51699f46bf25c377e65b3e9ea5e434b9`)**,
+  `Alc/backends/alsa.c`: `alsa_load()` refuses the backend if one of
+  `ALSA_FUNCS` is missing; `ALCplaybackAlsa_reset()` (memory-mapped access
+  first, then read-write; format and channel tests; `set_rate_near`;
+  buffer time before period time); `ALCplaybackAlsa_mixerNoMMapProc()`
+  (avail above periods × period resets; `snd_pcm_wait`; `snd_pcm_writei`
+  with `-EAGAIN`); `probe_devices()` (`snd_card_next`). Debian's
+  `libopenal1` 1:1.19.1-2 and `libsndio7.0` 1.9.0-0.3+b2: `readelf -d`
+  (`libsndio.so.7`: `BIND_NOW`, needs `libasound.so.2`), `nm -D` of the 47
+  ALSA functions it binds.
+- **libounce** (the devkit image `ttr-nx2/ounce-devkit:10ca52e25689`):
+  `switch2/services/nmouse.h` (`hidInitializeNmouse`,
+  `hidGetMergedNmouseHandle`, `hidGetNmouseStatesWithDelta`; flags bit 1:
+  the sensor tracked), `display/native_window.h`
+  (`nwindowSetModeDimensions`: separate handheld and docked sizes, applied
+  when `appletMainLoop` handles the operation-mode message;
+  `nwindowSetDimensions` not with buffers registered), `services/audout.h`
+  (`audoutAppendAudioOutBuffer`, `audoutWaitPlayFinish`), `services/hid.h`
+  (`HidKeyboardState`, `hidKeyboardStateGetKey`, `HidMouseState`,
+  `HidTouchScreenState`), `runtime/pad.h` (`padGetStickPos`).
+- **gl4es** (`https://github.com/ptitSeb/gl4es`,
+  `8b1a3da5d2331d0f88b70be25963182d46eed857`, 2026-11-11), for ADR 0015's
+  comparison only (not used): exported names (`AliasExport`, `gl4es_*`
+  definitions) and `src/gl/wrap/glstub.c` (functions that do nothing).
+- **Mesa 22.3.6 (Debian 12)** on the bench: `EGL_PLATFORM_SURFACELESS_MESA`
+  with llvmpipe gives "4.5 (Compatibility Profile)" for a 3.3
+  compatibility request.

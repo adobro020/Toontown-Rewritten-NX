@@ -29,7 +29,7 @@ HELLO_DIR := tests/toolchain/hello
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
         rootfs-lock fixture fake-api-console deploy-python \
         adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
-        box64-gx x86-tests box64-perf box64-console deploy-box64
+        box64-gx x86-tests box64-perf box64-console deploy-box64 deploy-display frames shim-coverage
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -231,13 +231,14 @@ guardrails:
 lint:
 	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit \
 	  runtime/*.sh runtime/lkl/build.sh tests/bench/*.sh rootfs/*.sh host/gui/build-mock.sh \
-	  box64/*.sh tests/guest/x86_64/build.sh
+	  box64/*.sh tests/guest/x86_64/build.sh guest/shims/build.sh
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
 	  tools/ref/*.py tools/logserver.py tools/probe_report.py tools/echo_server.py tests/bench/lib/*.py \
 	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py \
 	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py \
-	  tools/gui_session.py tests/gui/*.py host/gui/tools/embed.py
+	  tools/gui_session.py tests/gui/*.py host/gui/tools/embed.py guest/shims/gl/gen_list.py \
+	  tools/shim_coverage.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 
@@ -320,12 +321,15 @@ PY_ENV = -e HOME=/tmp $(if $(TTR_LIVE),-e TTR_LIVE=1)
 # disk-full scenario's small file system.
 ADAPTER_ENV = $(PY_ENV) --tmpfs /nx2-small:rw,size=2m,mode=1777 -e NX2_SMALL_FS=/nx2-small
 # Then Box64 (Phase 7): the x86-64 programs one per process, their list in
-# one process as the console runs it, and Box64's own test suite.
+# one process as the console runs it, and Box64's own test suite. Then the
+# display, input and audio shims (Phase 8): frames against golden images, the
+# scripted input, the sound read back.
 bench: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh plain
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh plain
 	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh plain
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64.sh plain
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/display.sh plain
 
 # The same under the console's constraints (ADR 0010), plus a deliberate
 # violation of each of C1-C4 and C6.
@@ -334,6 +338,7 @@ test-nx2like: bench-build rootfs
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh nx2like
 	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh nx2like
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64.sh nx2like
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/display.sh nx2like
 
 # The 100 MB patch fixture of the guest's tests (build/fixtures/).
 fixture:
@@ -374,7 +379,8 @@ box64-gx: image-bench
 
 # The x86-64 test programs, in docker/ref-amd64 (x86-64; on an arm64 machine
 # without x86-64 emulation, CI hands them over from its x86-64 job).
-X86_SRC := $(wildcard tests/guest/x86_64/*.c tests/guest/x86_64/*.cpp tests/guest/x86_64/*.h) \
+X86_SRC := $(wildcard tests/guest/x86_64/*.c tests/guest/x86_64/*.cpp tests/guest/x86_64/*.h \
+             tests/guest/x86_64/display/*.c tests/guest/x86_64/display/*.h) \
            tests/guest/x86_64/build.sh
 build/x86_64/.stamp: $(X86_SRC)
 	@$(MAKE) --no-print-directory image-ref
@@ -405,6 +411,30 @@ deploy-box64:
 	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE7)/data/nx2-test/list.txt:data/nx2-test/list.txt \
 	  $(CONSOLE_STAGE7)/data/nx2-test/echo.txt:data/nx2-test/echo.txt"
+
+# --- Phase 8 on the console (docs/hardware/phase-08-checklist.md) ------------
+# `make deploy-display`: the NRO, the root, and data/nx2-test/list.txt saying
+# "display" (the display list, no login). DISPLAY=1920x1080 or auto writes
+# that into data/display.json (1280x720 otherwise). `make frames` pulls the
+# frame captures afterwards. Uploads only when the console's owner asked.
+CONSOLE_STAGE8 := build/console-stage-08
+deploy-display:
+	@mkdir -p $(CONSOLE_STAGE8)/data/nx2-test
+	@echo display >$(CONSOLE_STAGE8)/data/nx2-test/list.txt
+	@printf '{"resolution": "%s"}\n' "$(or $(DISPLAY),1280x720)" >$(CONSOLE_STAGE8)/data/display.json
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE8)/data/nx2-test/list.txt:data/nx2-test/list.txt \
+	  $(CONSOLE_STAGE8)/data/display.json:data/display.json"
+
+frames:
+	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/pull-logs.sh data/nx2-test/frames
+
+# The symbol coverage report (tools/shim_coverage.py): every X11, GL, GLX and
+# audio import of the engine exported by what the guest gives Box64.
+shim-coverage: image-bench
+	$(DOCKER_RUN) $(BENCH_IMAGE) bash -c 'out=$$(mktemp -d) && guest/shims/build.sh $$out >/dev/null && \
+	  python3 tools/shim_coverage.py docs/recon/engine-91bff107-imports.txt $$out/usr/lib/aarch64-linux-gnu \
+	  /usr/lib/aarch64-linux-gnu/libopenal.so.1 /usr/lib/aarch64-linux-gnu/libsndio.so.7 guest/shims'
 
 # Re-resolve rootfs/requirements.lock (asks PyPI): when a pin moves.
 rootfs-lock: image-bench

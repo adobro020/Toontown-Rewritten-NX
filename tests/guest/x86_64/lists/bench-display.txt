@@ -1,0 +1,12 @@
+# Phase 8: the display and audio tests in one process on the bench, as the
+# console runs its list (contexts, streams and windows of one program must
+# not outlive it: the bridge lets go of them at each program's end). The
+# scripted input test runs on its own (tests/bench/display.sh): its script
+# starts at the first poll of input, which here would be the first program's.
+gl-triangle  /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-triangle
+gl-scene     /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-scene
+gl-shader    /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-shader
+gl-rtt       /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-rtt
+audio-tone   /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/audio tone
+mini-loop    /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/mini-loop 3
+audio-stream /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/audio stream 3
