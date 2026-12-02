@@ -150,6 +150,8 @@ void nx_av_poll_mode(void)
 // ---------- audio ----------
 static Thread audio_thread;
 static volatile int audio_stop;
+static int in_flight;                 // buffers audout holds
+static volatile uint64_t device_dry;  // times it held none (the host was late)
 
 static void audio_device(void *arg)
 {
@@ -183,16 +185,26 @@ static void audio_device(void *arg)
 		audio_service_mix(bufs[i].buffer, AUDIO_FRAMES);
 		audoutAppendAudioOutBuffer(&bufs[i]);
 	}
+	in_flight = AUDIO_BUFFERS;
 	while (!audio_stop) {
 		AudioOutBuffer *released = NULL;
 		u32 count = 0;
 
-		if (R_FAILED(audoutWaitPlayFinish(&released, &count, 100000000ULL)) || !released)
+		if (R_FAILED(audoutWaitPlayFinish(&released, &count, 100000000ULL)))
 			continue;
-		// One released at a time (libnx gives the first; the rest come
-		// on the next waits).
-		audio_service_mix(released->buffer, AUDIO_FRAMES);
-		audoutAppendAudioOutBuffer(released);
+		// A call gives back one buffer; one wake may stand for several:
+		// take every released one before waiting again.
+		while (released && count) {
+			if (--in_flight == 0)
+				device_dry++;   // audout played its last: a gap until this one is back
+			audio_service_mix(released->buffer, AUDIO_FRAMES);
+			audoutAppendAudioOutBuffer(released);
+			in_flight++;
+			released = NULL;
+			count = 0;
+			if (R_FAILED(audoutGetReleasedAudioOutBuffer(&released, &count)))
+				break;
+		}
 	}
 	audoutStopAudioOut();
 	audoutExit();
@@ -440,8 +452,8 @@ int nx_av_start(u64 cores)
 	} else {
 		log_printf("audio: no thread\n");
 	}
-	// 1 MB: the software keyboard's applet is driven from this thread.
-	if (R_SUCCEEDED(threadCreate(&input_thread, input_poll, NULL, NULL, 1 << 20, INPUT_PRIO, -2))) {
+	// 2 MB: the software keyboard's applet is driven from this thread.
+	if (R_SUCCEEDED(threadCreate(&input_thread, input_poll, NULL, NULL, 2 << 20, INPUT_PRIO, -2))) {
 		svcSetThreadCoreMask(input_thread.handle, -3, cores);
 		threadStart(&input_thread);
 	} else {
@@ -457,9 +469,9 @@ void nx_av_report(void)
 
 	audio_service_stats(&a);
 	input_service_stats(&polls, &events, &dropped);
-	log_printf("av: %llu frames shown; audio %llu frames played, %llu underruns (%llu frames of silence); "
-		   "input %llu polls, %llu events, %llu dropped\n",
+	log_printf("av: %llu frames shown; audio %llu frames played, %llu underruns (%llu frames of silence), "
+		   "audio out ran dry %llu times; input %llu polls, %llu events, %llu dropped\n",
 		   (unsigned long long)gl_frames(), (unsigned long long)a.played, (unsigned long long)a.underruns,
-		   (unsigned long long)a.silent, (unsigned long long)polls, (unsigned long long)events,
-		   (unsigned long long)dropped);
+		   (unsigned long long)a.silent, (unsigned long long)device_dry, (unsigned long long)polls,
+		   (unsigned long long)events, (unsigned long long)dropped);
 }

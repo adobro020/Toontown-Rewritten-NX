@@ -41,9 +41,9 @@ interpreter-only Box64):
 
 | | plain | nx2-like |
 |---|---|---|
-| frames per second (llvmpipe, a pbuffer; glFinish each frame) | 1,744 | 1,873 |
-| one GL call as the program sees it (2,000 `glGetError`) | 0.11 µs | 0.10 µs |
-| GL calls' share of a frame | 0.07 ms, 12 % | 0.06 ms, 11 % |
+| frames per second (llvmpipe, a pbuffer; glFinish each frame) | 2,438 | 2,371 |
+| one GL call as the program sees it (2,000 `glGetError`) | 0.10 µs | 0.10 µs |
+| GL calls' share of a frame | 0.06 ms, 14 % | 0.06 ms, 14 % |
 
 The console's interpreter-mode frame rate of the same loop is the baseline
 for Phase 10 (pending the hardware run; the console ran Box64's interpreter

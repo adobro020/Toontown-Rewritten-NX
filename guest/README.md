@@ -11,5 +11,16 @@ aarch64 Linux code that runs inside gx.
   - `nx2host.py` — the host bridge (`libnx2host.so`) through ctypes, without
     callbacks (C2).
   - Phase 5 adds the adapter that drives the unmodified launcher.
-- `shims/` — `libnx2host.so`, the guest half of the bridge (Phase 3); the
-  libX11, libGL and audio shims come in Phase 8.
+- `shims/` — `libnx2host.so`, the guest half of the bridge (Phase 3), and
+  Phase 8's libraries Box64 wraps in place of the native ones
+  (`shims/build.sh`; `docs/display-audio-input.md`):
+  - `x11/` — `libX11.so.6` (Xlib without a server: one screen, windows that
+    fill it, events from the host's input service) and the extension
+    libraries the engine opens (`libXrandr`, `libXcursor`, `libXi`,
+    `libXext`; empty `libxcb`, `libXau`, `libXdmcp`, `libXrender`,
+    `libXfixes` for Box64's wrappers);
+  - `gl/` — `libGL.so.1` (also `libGLX.so.0`, `libOpenGL.so.0`): GLX on the
+    host's EGL, every GL function a direct call to the host's (ADR 0015),
+    frame captures;
+  - `alsa/` — `libasound.so.2` for OpenAL Soft, to the host's audio out
+    (ADR 0016), and `alsoft.conf`.

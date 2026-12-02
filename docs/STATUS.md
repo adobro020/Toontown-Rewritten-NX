@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-01 (Phase 7: done; console 15 of 15 handheld, G5 passed; merged as `0d8d07b`).
+Last updated: 2026-12-01 (Phase 8: bench done, console run pending the owner; Phase 7: done, merged as `0d8d07b`).
 
 ## Feasibility gates
 
@@ -27,7 +27,7 @@ Last updated: 2026-12-01 (Phase 7: done; console 15 of 15 handheld, G5 passed; m
 | 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
 | 6 | Native login UI | **done** (2026-11-30; console run A passed, handheld, signed off; touch-only, sleep/wake and photos not run by the owner's decisions) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
 | 7 | Box64 interpreter (G5) | **done** (2026-12-01; console 15 of 15, handheld; merged in adobro020/ttr-nx2#28) | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-20261201-handheld.md` |
-| 8 | Display, audio, input | not started | |
+| 8 | Display, audio, input | **bench done** (2026-12-01); console run pending the owner (handheld checklist) | see below; `docs/display-audio-input.md`; `docs/controls.md`; ADRs 0015-0017; `docs/hardware/phase-08-checklist.md` |
 | 9 | First boot | not started | |
 | 10 | Staged-JIT dynarec (G6) | not started | |
 | 11 | Playable (G7) | not started | |
@@ -408,6 +408,67 @@ Deviations from the phase prompt, with reasons:
 - **No docked run** (the owner's standing decision): the checklist is
   handheld only.
 
+### Phase 8 acceptance
+
+Branch `phase-08/display-audio-input` (from `origin/main` `0d8d07b`, rebased
+on `8612467`). The guest's shims (`guest/shims/x11`, `gl`, `alsa`), the
+host's gl, audio and input services (`host/bridge/gl.c`, `audio.c`,
+`input.c`) with the bench's half (`runtime/host/bench_av.c`) and the
+console's (`runtime/host/nx_av.c`), Debian's OpenAL Soft 1.19.1 in the
+root, the x86-64 tests `tests/guest/x86_64/display/`, `tests/bench/display.sh`.
+Decisions: ADR 0015 (GL: forward to the host's compatibility context;
+gl4es lacks 51 of the engine's 260 GL entry points and stubs 4), ADR 0016
+(audio: stock OpenAL Soft over our ALSA shim), ADR 0017 (input, the
+controller profile, display modes; default bindings provisional).
+
+| Criterion | State | Evidence |
+|---|---|---|
+| Symbol coverage report: every X11, GLX, GL and audio import exported; the "unimplemented, logged" set listed and justified | **done** | `make shim-coverage` (and the first check of `display.sh plain`): libX11 179 of 179, libOpenGL 86 of 86, libGLX 14 of 14, the 174 `glXGetProcAddress` names 174 of 174, OpenAL Soft 26 of 26, and the 96 ALSA functions OpenAL Soft and libsndio need, 96 of 96. 18 X11 imports answer as a failure, logged once (X drawing, X fonts, `XGetImage`), each justified in `docs/display-audio-input.md` |
+| `make bench` and `make test-nx2like`: every graphics test's frame matches its golden image; the input echo receives every scripted event in order; the audio tests write the expected samples to the file sink | **done** | `display.sh plain`: `display plain: 10 passed, 0 failed`; `display.sh nx2like`: `display nx2like: 10 passed, 0 failed` (gl-triangle, gl-scene, gl-shader, gl-rtt: `0 of 921600 pixels off, match`; `input-echo: 23 events, ended by Escape`; `tone of 440.0 Hz for 0.999 s … as played`; `stream of 3.000 s, seconds at 300, 600, 900 Hz, longest silence inside 2 frames … as played`; the list in one process `7 passed`; constraints zero in every run; kernel blocks at most 77 of 8,000, code mappings at most 18 of 512). Whole suites (2026-12-01, the commit of this PR): `make bench`: `plain: 15 passed, 0 failed`; `python plain: 10 passed`; `adapter plain: 34 passed`; `box64 plain: 17 passed`; `display plain: 10 passed, 0 failed`. `make test-nx2like`: `nx2like: 20 passed`; `python nx2like: 10 passed`; `adapter nx2like: 34 passed`; `box64 nx2like: 18 passed`; `display nx2like: 10 passed, 0 failed`. Root image `1938dd13be58e2de916b9773bfdf2c372b56f4d89114f0d0a622488a4bea6fc0` (182 MiB), the same in every rebuild of the day |
+| No hostcall on the per-draw path takes a lock (review note in the PR); the mini game loop's hostcall overhead reported per frame | **done** | `docs/display-audio-input.md` "The per-draw path": a GL call is a five-instruction stub into `gx_hostcall` and the host's function, no lock, copy or bridge call. Mini loop (bench, plain / nx2-like, the final `make bench` / `make test-nx2like`): 2,438 / 2,371 fps, 593 GL calls per frame, 0.10 µs per call as the program sees it, 0.06 ms per frame (14 %) |
+| Hardware: each graphics test shows the expected picture (photo, frame capture) | **pending human** | `docs/hardware/phase-08-checklist.md` (handheld) |
+| Hardware: audio plays five minutes with zero underruns in the log | **pending human** | the checklist's step 4.5 |
+| Hardware: pad, touch, Joy-Con 2 mouse, USB keyboard, USB mouse each pass the echo test (or recorded as unavailable) | **pending human** | the checklist's step 4.3 |
+| Hardware: text typed on the software keyboard arrives as key events | **pending human** | the checklist's step 4.3.7 |
+| Hardware: dock and undock while the mini loop runs keeps rendering | **not run** (the owner's standing decision: handheld only) | the code is there (`data/display.json` `"auto"`, `nx_av_poll_mode()`); the bench's input echo checks the X side of a mode change |
+| The interpreter-mode frame rate of the mini loop recorded as Phase 10's baseline | **pending human** | the console's `mini-loop: … fps` line (the bench's above is not the baseline: a different CPU and llvmpipe) |
+
+Built and checked here (2026-12-01): `make lint`; `make test` (148 passed:
+the new C unit tests of the input and audio services among them; launcher
+clean); `make guardrails`; `make shim-coverage`; `make nro` (our files
+`-Werror` with devkitA64; `ttr-nx2.nro` 25.6 MB, `e2026748…`, built from
+the tree before its commit, so its banner says `-dirty`; `rootfs.ext4`
+`1938dd13…`). Not run anywhere:
+the console's half (`nx_av.c`: EGL on the window, audout, HID, Nmouse,
+the software keyboard), which the checklist runs first.
+
+Found and fixed on the way (bench first):
+
+- The ALSA shim reported 3,071 frames of buffer with 1,023-frame periods;
+  OpenAL Soft took that for an error and reset the device for ever (no
+  sound, the source never stopped). Times now round to frames and the
+  buffer is a whole number of periods.
+- Debian's `libsndio7.0` (OpenAL Soft's dependency) binds 47 ALSA functions
+  at load (`BIND_NOW`): all are in the shim, or OpenAL Soft would not load.
+- Box64's X11 wrapper dereferences `_XLockMutex_fn` and `_XUnlockMutex_fn`
+  at load, and loads `libxcb`, `libXau`, `libXdmcp` beside libX11: the shim
+  exports the two, and empty libraries stand for the others.
+- The Phase 3 bridge test asked the gl namespace's function 7 for an
+  ENOSYS; that is `NX2HOST_GL_SWAP` now (asks 63).
+
+Deviations from the phase prompt, with reasons:
+
+- **The default controller profile is provisional**: the game's own key
+  bindings are to be read from its options screen by the owner (decision
+  3; ADR 0017, question 30).
+- **The Panda3D rehearsal** (optional) is not done; the test programs cover
+  the GL, X11 and OpenAL paths the engine takes (`docs/display-audio-input.md`).
+- **No pointer is drawn yet** (ADR 0017): Phase 9's, with the engine.
+- **Input latency** is measured from the event leaving the X queue to the
+  end of the swap that shows it (the host's and the guest's clocks are not
+  the same clock).
+- **Dock and undock: not run** (handheld only).
+
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
 Measured on the owner's console, handheld, firmware 23.0.1, kaiHEN
@@ -673,3 +734,17 @@ firmware change.
     Phase 10), #11 (lscpu: fails cleanly, nothing to change) and #13 (x86
     files in the image window: solved by gx patch 0014) can be closed or
     updated by this phase's PR.
+30. **The game's default key bindings (new, Phase 8; your action).** The
+    prompt asks for them to be read from the game's own options screen
+    (Options, Controls) and turned into the default controller profile.
+    Please send the list (each action and its key) when you next run the
+    game on the Mac; until then the built-in profile is marked provisional
+    (`docs/controls.md`, ADR 0017).
+31. **Follow-ups found in Phase 8 (to file, your call).** (a) Draw the
+    pointer: no X server draws a cursor and the shim does not (Phase 9,
+    with the engine on screen). (b) A relative pointer mode, if Phase 9
+    shows the engine needs one (Panda3D's comes from DGA, absent here).
+    (c) The optional Panda3D rehearsal (prompt work item 8). (d) Issue #29
+    (the bundled x86-64 `libopenal.so.1` needs `libatomic.so.1`): with
+    Box64 wrapping `libopenal.so.1` the bundled copy is never loaded (ADR
+    0016); Phase 9 confirms with the engine, then the issue can be closed.
