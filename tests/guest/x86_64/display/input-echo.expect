@@ -1,0 +1,30 @@
+# What input-echo must receive from input-echo.script, in order (one line per
+# key, button, pointer or size event; text is Xutf8LookupString's).
+KeyPress a a
+KeyRelease a
+KeyPress Shift_L
+KeyPress a A
+KeyRelease a
+KeyRelease Shift_L
+# pad A: Control_L in the default profile
+KeyPress Control_L
+KeyRelease Control_L
+# the left stick up: the Up key
+KeyPress Up
+KeyRelease Up
+MotionNotify 100 200
+ButtonPress 1 100 200
+ButtonRelease 1 100 200
+# a mouse's movement moves the pointer
+MotionNotify 110 195
+# text from the software keyboard: "hé!"
+KeyPress h h
+KeyRelease h
+KeyPress eacute é
+KeyRelease eacute
+KeyPress 1 !
+KeyRelease 1
+ConfigureNotify 1920 1080
+# pad +: Escape in the default profile, which ends the program
+KeyPress Escape
+KeyRelease Escape

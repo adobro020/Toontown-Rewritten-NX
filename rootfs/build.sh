@@ -17,6 +17,12 @@
 #                      (/usr/lib/box64-x86_64-linux-gnu); the x86-64 test
 #                      programs in /opt/ttr-nx2/tests/x86_64 (built by
 #                      `make x86-tests` in docker/ref-amd64)
+#   /usr/lib/aarch64-linux-gnu  Phase 8's shims (guest/shims/build.sh): libX11
+#                      and its extension libraries, libGL (also libGLX,
+#                      libOpenGL), libasound; Debian's OpenAL Soft with
+#                      /etc/openal/alsoft.conf; the display, input and audio
+#                      tests' lists /etc/console-display.txt and
+#                      /etc/bench-display.txt
 #   /etc/console.txt   the test list the console build runs (Phase 6's:
 #                      the login UI drives the adapter, tests/gui/lists);
 #                      /etc/console-flow.txt Phase 5's scripted flow;
@@ -200,6 +206,23 @@ cp "$ROOT/third_party/box64/LICENSE" "$STAGE/usr/share/doc/box64/copyright"
 # Modes set here: CI hands the programs over as an artifact, which keeps none.
 install -m 0755 "$X86"/* "$STAGE/opt/ttr-nx2/tests/x86_64/"
 cp "$ROOT/tests/guest/x86_64/lists/console.txt" "$STAGE/etc/console-x86_64.txt"
+
+# ---------- display, audio and input (Phase 8) ----------
+step "the X11, GLX/GL and ALSA shims (guest/shims), OpenAL Soft's settings, the display tests"
+# Our libraries in place of the X11, GL and ALSA ones Box64 wraps (ADRs
+# 0015-0017). Debian's libasound2 (brought by OpenAL Soft's libsndio7.0)
+# goes: the shim is libasound.so.2.
+SHIMS=$(mktemp -d)
+"$ROOT/guest/shims/build.sh" "$SHIMS" >"$OUT/shims.log"
+rm -f "$STAGE"/usr/lib/aarch64-linux-gnu/libasound.so.2*
+cp -P "$SHIMS"/usr/lib/aarch64-linux-gnu/* "$STAGE/usr/lib/aarch64-linux-gnu/"
+rm -rf "$SHIMS"
+mkdir -p "$STAGE/etc/openal" "$STAGE/opt/ttr-nx2/tests/x86_64/display"
+cp "$ROOT/guest/shims/alsa/alsoft.conf" "$STAGE/etc/openal/alsoft.conf"
+cp "$ROOT"/tests/guest/x86_64/display/*.script "$ROOT"/tests/guest/x86_64/display/*.expect \
+	"$STAGE/opt/ttr-nx2/tests/x86_64/display/"
+cp "$ROOT/tests/guest/x86_64/lists/console-display.txt" "$STAGE/etc/console-display.txt"
+cp "$ROOT/tests/guest/x86_64/lists/bench-display.txt" "$STAGE/etc/bench-display.txt"
 
 # ---------- /etc and mount points ----------
 step "/etc, mount points, test lists"

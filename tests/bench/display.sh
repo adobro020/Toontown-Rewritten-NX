@@ -1,0 +1,162 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Display, input and audio through the shims (Phase 8; ADRs 0015-0017), on
+# the PC bench in docker/bench-arm64 after `make bench-build rootfs`:
+#
+#   tests/bench/display.sh plain      the x86-64 programs of
+#   tests/bench/display.sh nx2like    tests/guest/x86_64/display under Box64
+#                                     on gx, one process each, then the
+#                                     display list in one process
+#                                     (/etc/bench-display.txt)
+#
+# What is checked beyond each program's PASS:
+#   - each graphics test's frame 3, captured by the GL shim, against its
+#     golden image in tests/guest/x86_64/display/golden/ (tests/bench/lib/
+#     frames.py: per-pixel tolerance). GOLDEN_UPDATE=1 takes the captures as
+#     the new golden images (after looking at them);
+#   - the input echo receives every scripted event in order (the program
+#     compares, input-echo.expect);
+#   - the audio tests' sound, read back from the host's file sink
+#     (tests/bench/lib/audio_check.py), and no underrun in the host's count;
+#   - nx2-like: nothing writable and executable, no code among data, no
+#     shared memory (the host's counters), as box64.sh checks.
+# The mini game loop's frame rate and host-call cost are put in the summary
+# (Phase 10's interpreter baseline is the console's: docs/perf/display.md).
+# Logs, captures, sound and a summary: build/bench/logs/display-<mode>/.
+set -uo pipefail
+
+MODE=${1:-plain}
+ROOT=$(cd "$(dirname "$0")/../.." && pwd)
+GX=$ROOT/build/bench/gx-bench
+IMG=$ROOT/build/rootfs/rootfs.ext4
+D=$ROOT/tests/guest/x86_64/display
+GOLDEN=$D/golden
+LOGS=$ROOT/build/bench/logs/display-$MODE
+TIMEOUT=${TIMEOUT:-600}
+T=/opt/ttr-nx2/tests/x86_64
+case $MODE in
+plain) X= ;;
+nx2like) X=-x ;;
+*) echo "display.sh: plain or nx2like" >&2; exit 2 ;;
+esac
+for f in "$GX" "$IMG"; do
+	[ -e "$f" ] || { echo "display.sh: no $f (make bench-build rootfs)" >&2; exit 2; }
+done
+rm -rf "$LOGS"
+mkdir -p "$LOGS"
+work=$(mktemp -d)
+data=$work/data
+mkdir -p "$data"
+trap 'rm -rf "$work"' EXIT
+
+failed=0
+passed=0
+results=()
+note() { results+=("$1"); }
+gx() {   # gx <log> <gx-bench arguments...>
+	local log=$1
+	shift
+	# shellcheck disable=SC2086,SC2094
+	timeout "$TIMEOUT" "$GX" $X -c 6 -m "$data:/mnt/data" -l "$log" "$@" >>"$log" 2>&1
+}
+judge() {   # judge <name> <log> <exit code> [extra check result: 0 good]
+	local name=$1 log=$2 code=$3 extra=${4:-0}
+	if [ "$code" = 0 ] && [ "$extra" = 0 ] && grep -q '\] PASS$' "$log" && ! grep -q '\] FAIL' "$log" &&
+		grep -q 'underruns (0 frames of silence)\|0 underruns' "$log"; then
+		passed=$((passed + 1))
+		note "PASS  $name"
+		return 0
+	fi
+	failed=$((failed + 1))
+	note "FAIL  $name (exit $code), see ${log#"$ROOT"/}"
+	grep '\] FAIL\|nx2like:\|gx: fault\|frames:\|audio:' "$log" | head -n 10 | sed 's/^/      /' >&2
+	tail -n 15 "$log" | sed 's/^/      /' >&2
+	return 1
+}
+
+echo "== display $MODE: graphics, one gx process each, frame 3 against its golden image"
+for t in gl-triangle gl-scene gl-shader gl-rtt; do
+	log=$LOGS/$t.log
+	gx "$log" -e "NX2_GL_CAPTURE=/mnt/data/frames/$t" -e NX2_GL_CAPTURE_FRAMES=3 "$IMG" /usr/bin/box64 "$T/$t"
+	code=$?
+	shot=$data/frames/$t-3.png
+	extra=1
+	if [ -s "$shot" ]; then
+		cp "$shot" "$LOGS/$t-3.png"
+		if [ -n "${GOLDEN_UPDATE:-}" ]; then
+			mkdir -p "$GOLDEN"
+			python3 "$ROOT/tests/bench/lib/frames.py" pack "$shot" "$GOLDEN/$t.png"
+			echo "frames: $t: golden image replaced (GOLDEN_UPDATE)" >>"$log"
+		fi
+		python3 "$ROOT/tests/bench/lib/frames.py" compare "$shot" "$GOLDEN/$t.png" >>"$log" 2>&1
+		extra=$?
+	else
+		echo "frames: no capture $shot" >>"$log"
+	fi
+	judge "$t ($(grep -o 'frames: .*: [0-9]* of [0-9]* pixels.*' "$log" | sed 's/.*: \([0-9]* of [0-9]* pixels\)[^:]*: /\1 off, /' | head -1))" \
+		"$log" "$code" "$extra"
+done
+
+echo "== display $MODE: input echo (the script, through the controller profile)"
+log=$LOGS/input-echo.log
+gx "$log" -K "$D/input-echo.script" "$IMG" /usr/bin/box64 "$T/input-echo" "$T/display/input-echo.expect"
+code=$?
+judge "input-echo ($(grep -o 'input-echo: [0-9]* events[^"]*' "$log" | tail -1))" "$log" "$code"
+
+echo "== display $MODE: audio, read back from the host's file sink"
+log=$LOGS/audio-tone.log
+gx "$log" -A "$work/tone.raw" "$IMG" /usr/bin/box64 "$T/audio" tone
+code=$?
+python3 "$ROOT/tests/bench/lib/audio_check.py" tone "$work/tone.raw" >>"$log" 2>&1
+chk=$?
+judge "audio-tone ($(grep -o 'audio: tone of .*' "$log" | head -1 | cut -c8-))" "$log" "$code" "$chk"
+log=$LOGS/audio-stream.log
+gx "$log" -A "$work/stream.raw" "$IMG" /usr/bin/box64 "$T/audio" stream 3
+code=$?
+python3 "$ROOT/tests/bench/lib/audio_check.py" stream "$work/stream.raw" 3 >>"$log" 2>&1
+chk=$?
+judge "audio-stream ($(grep -o 'audio: stream of .*' "$log" | head -1 | cut -c8-))" "$log" "$code" "$chk"
+
+echo "== display $MODE: the mini game loop"
+log=$LOGS/mini-loop.log
+gx "$log" "$IMG" /usr/bin/box64 "$T/mini-loop" 8
+code=$?
+judge "mini-loop" "$log" "$code"
+while read -r l; do note "      $l"; done < <(grep -o 'mini-loop: [0-9]* frames in .*\|mini-loop: [0-9]* GL calls per frame.*' "$log")
+
+echo "== display $MODE: the display list in one process (/etc/bench-display.txt)"
+want=$(grep -cv '^\s*\(#\|$\)' "$ROOT/tests/guest/x86_64/lists/bench-display.txt")
+log=$LOGS/list.log
+gx "$log" -A "$work/list.raw" -L /etc/bench-display.txt "$IMG"
+code=$?
+if [ "$code" = 0 ] && grep -q "tests done: $want passed, 0 failed, of $want" "$log"; then
+	passed=$((passed + 1))
+	note "PASS  list ($(grep -o 'tests done: .*' "$log" | tail -1))"
+else
+	failed=$((failed + 1))
+	note "FAIL  list (exit $code), see ${log#"$ROOT"/}"
+	grep 'TEST .* FAIL\|tests done\|gx: fault' "$log" | head -n 20 | sed 's/^/      /' >&2
+fi
+
+if [ "$MODE" = nx2like ]; then
+	bad=$(grep -L 'constraints at exit: asked for memory writable and executable 0, code among data 0, shared memory 0' \
+		"$LOGS"/*.log | wc -l)
+	runs=$(grep -l 'constraints at exit' "$LOGS"/*.log | wc -l)
+	if [ "$bad" = 0 ] && [ "$runs" -gt 0 ]; then
+		passed=$((passed + 1))
+		note "PASS  constraints: in $runs runs, nothing writable and executable, no code among data, no shared memory"
+	else
+		failed=$((failed + 1))
+		note "FAIL  constraints: $bad of the logs do not end with zero counters"
+	fi
+fi
+peak_blocks=$(grep -ho 'kernel blocks [0-9]* (at most [0-9]*' "$LOGS"/*.log | grep -o 'most [0-9]*' | sort -k2 -n | tail -1)
+peak_code=$(grep -ho 'code mappings [0-9]* (at most [0-9]*' "$LOGS"/*.log | grep -o 'most [0-9]*' | sort -k2 -n | tail -1)
+note "      budgets: kernel blocks at ${peak_blocks:-?} of 8000, code mappings at ${peak_code:-?} of 512"
+
+{
+	printf '%s\n' "${results[@]}"
+	echo "display $MODE: $passed passed, $failed failed"
+} | tee "$LOGS/summary.txt"
+[ "$failed" = 0 ]

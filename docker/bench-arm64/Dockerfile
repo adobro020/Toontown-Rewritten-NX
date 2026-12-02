@@ -78,5 +78,16 @@ RUN set -eux; \
       mmdebstrap; \
     rm -rf /var/lib/apt/lists/*
 
+# Phase 8: headers the guest shims are built against (X11, GLX, GL, EGL:
+# the structures the engine reads directly, and the constants), and the
+# bench host's GL: Mesa's EGL without a display (surfaceless, llvmpipe) with
+# a desktop GL compatibility context, as OunceVK gives on the console.
+RUN set -eux; \
+    apt-get -o Acquire::Retries=5 update; \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      libx11-dev x11proto-dev libxrandr-dev libxi-dev libxcursor-dev libxext-dev \
+      libgl-dev libglx-dev libegl-dev libopengl-dev libegl-mesa0; \
+    rm -rf /var/lib/apt/lists/*
+
 ENV HOME=/tmp
 WORKDIR /work

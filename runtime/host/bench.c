@@ -14,7 +14,9 @@
 //     guest (runtime/ext/hostpipes.c), a test list run in one process
 //     (runtime/ext/runlist.c);
 //   - guest stdout/stderr and gx's messages go to the host log
-//     (host/platform/log.c), through its redaction filter (rule 4).
+//     (host/platform/log.c), through its redaction filter (rule 4);
+//   - Phase 8: the GL, audio and input services (host/bridge/av.h) over
+//     Mesa's surfaceless EGL, a file sink and a script (bench_av.c).
 //
 // usage: gx-bench [options] <root> <program> [args...]
 //        gx-bench [options] -L <list file> <root>
@@ -35,6 +37,9 @@
 //   -l <file>  the log (default: standard error)
 //   -L <file>  run the programs of a list one after the other (runlist.c)
 //              (-L auto: the list the console would choose, runlist_choose())
+//   -D WxH, -A <file>, -K <script>, -k <profile>, -G  the display, audio
+//           sink, input script, controller profile and GL call log of the
+//           guest's display, audio and input shims (Phase 8, bench_av.c)
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <dirent.h>
@@ -68,6 +73,7 @@
 #include "cachetmp.h"
 #include "bridge.h"
 #include "log.h"
+#include "bench_av.h"
 
 // ---------- the console's numbers (ADR 0010) ----------
 
@@ -564,9 +570,9 @@ uint64_t host_hwcap(int which)
 	return which ? getauxval(AT_HWCAP2) : (getauxval(AT_HWCAP) & ~(1UL << 11));
 }
 
-// tramp.S calls these while a host call is traced (the console's feature).
+// tramp.S calls these while a host call is traced: the GL call log (-G).
 volatile int gx_hostcall_tracing;
-void gx_hostcall_trace(void *fn) { (void)fn; }
+void gx_hostcall_trace(void *fn) { bench_av_trace(fn); }
 
 void *host_symbol(const char *name)
 {
@@ -615,6 +621,7 @@ void host_exit(int code)
 		code = runlist_failures() ? 1 : 0;
 	}
 	hostpipes_finish();
+	bench_av_report();
 	report_budgets("at exit");
 	log_printf("gx: exit %d\n", code);
 	log_flush();
@@ -995,12 +1002,13 @@ int main(int argc, char **argv)
 			*colon = 0;
 			mounts[mount_count].host = spec;
 			mounts[mount_count++].guest = colon + 1;
-		} else
+		} else if (!bench_av_option(argc, argv, &arg))
 			break;
 	}
 	if (argc < arg + (list_path ? 1 : 2) || argv[arg][0] == '-') {
 		fprintf(stderr, "usage: gx-bench [-t] [-n] [-x] [-p] [-i text] [-c n] [-e name=value] "
-				"[-m hostdir:guestdir] [-l log] [-L list] <root> [<program> [args...]]\n");
+				"[-m hostdir:guestdir] [-l log] [-L list] [-D WxH] [-A audio.raw] [-K script] "
+				"[-k profile] [-G] <root> [<program> [args...]]\n");
 		return 2;
 	}
 
@@ -1019,6 +1027,9 @@ int main(int argc, char **argv)
 	}
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
+	// Phase 8: display, audio and input for the guest's shims.
+	if (bench_av_start())
+		return 1;
 
 	if (stat(argv[arg], &root)) {
 		log_printf("gx: cannot read %s\n", argv[arg]);

@@ -29,7 +29,7 @@ static long ping(const void *in, size_t in_len, void *out, size_t out_len);
 // Whether [p, p+len) is guest memory the guest may read (or write). All of the
 // guest's memory is in gx's arena; gmem_accessible() says yes to anything
 // outside it ("the host's own"), which a guest must not hand the host.
-static int guest_memory(const void *p, size_t len, int write)
+int bridge_guest_memory(const void *p, size_t len, int write)
 {
 	uint64_t base, a = (uint64_t)p;
 
@@ -168,16 +168,29 @@ long nx2_bridge_call(uint32_t ns, uint32_t fn, const void *in, size_t in_len, vo
 		return -E_NOSYS;
 	if (in_len > (64UL << 20) || out_len > (64UL << 20))
 		return -E_INVAL;
-	if ((in_len && !guest_memory(in, in_len, 0)) || (out_len && !guest_memory(out, out_len, 1)))
+	if ((in_len && !bridge_guest_memory(in, in_len, 0)) || (out_len && !bridge_guest_memory(out, out_len, 1)))
 		return -E_FAULT;
 	__atomic_add_fetch(&ns_table[ns].calls, 1, __ATOMIC_RELAXED);
 	current_ns = ns;
 	return h(in, in_len, out, out_len);
 }
 
+static bridge_resolver_fn resolver;
+
+void bridge_set_resolver(bridge_resolver_fn fn)
+{
+	resolver = fn;
+}
+
 void *bridge_symbol(const char *name)
 {
-	return strcmp(name, "nx2_bridge_call") ? NULL : (void *)nx2_bridge_call;
+	if (!strcmp(name, "nx2_bridge_call"))
+		return (void *)nx2_bridge_call;
+	// GL functions, called directly by the GL shim (ADR 0015): only names
+	// that start with "gl" and are not GLX's, whose work is the shim's.
+	if (resolver && name[0] == 'g' && name[1] == 'l' && name[2] != 'X')
+		return resolver(name);
+	return NULL;
 }
 
 uint64_t bridge_calls(uint32_t ns)
