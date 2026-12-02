@@ -1186,6 +1186,9 @@ void host_exit(int code)
 {
 	console_flush_all();
 	report_budgets("after the program");
+	// Before the next program starts in place (runlist_exited() does not
+	// return then): the first console runs, ended early, had none.
+	nx_av_report();
 	if (runlist_active()) {
 		runlist_exited(code);   // starts the next program in place, unless done
 		status_failed = runlist_failures();
@@ -1201,7 +1204,6 @@ void host_exit(int code)
 	}
 	hostpipes_finish();
 	gmem_report();
-	nx_av_report();
 	log_printf("gx: exit %d\n", code);
 	stage_begin("finished");
 	log_flush();

@@ -1,0 +1,3040 @@
+[    0.001] ttr-nx2 (unofficial) Phase 8 build 375e993ca136: 6 cores (mask 0x3f), host heap 2048 MB, kernel 256M
+[    0.004] input: profile "default (provisional)"
+[    0.006] STAGE kernel begin
+[    0.009] gx: the display list: no login UI
+[    0.012] STAGE display-mode begin
+[    0.014] gx: network device 0, resolver from the console's settings
+[    0.015] STAGE display-mode end rc=0
+[    0.024] display: 1280x720
+[    0.034] STAGE audio-out begin
+[    0.035] STAGE input-start begin
+[    0.038] STAGE input-start end rc=0
+[    0.039] input: pad, touch screen, USB keyboard and mouse, Joy-Con 2 mouse (Nmouse)
+[    0.040] [    0.015943] lkl_pci lkl_pci: probe with driver lkl_pci failed with error -1
+[    0.052] STAGE audio-out end rc=0
+[    0.054] audio: audio out 48000 Hz, 2 channels, format 2; 3 buffers of 1024 frames
+[    0.061] [    0.036822] Warning: unable to open an initial console.
+[    0.062] STAGE kernel end rc=0
+[    0.065] STAGE root begin
+[    0.070] STAGE root end rc=0
+[    0.075] gx: /switch/ttr-nx2/data on /mnt/data: mounted
+[    0.076] gx: /switch/ttr-nx2/game on /mnt/game: mounted
+[    0.077] gx: /switch/ttr-nx2/cache on /mnt/cache: mounted
+[    0.080] STAGE cache-tmp begin
+[    0.083] STAGE cache-tmp end rc=0
+[    0.085] gx: /mnt/cache/tmp emptied: 0 file(s), 0 bytes
+[    0.085] gx: layout: programs and libraries at 272 GB, data at 135-263 GB, window 137 GB (arena 512 GB)
+[    0.086] gx: data at 0x21f5a00000, 127 GB of addresses, 6879 MB of memory; programs and libraries at 0x4421800000, 736 MB of addresses, 512 MB of memory; heap 2048 MB
+[    0.088] gx: budgets before the first program: kernel blocks 162 (at most 162 of 8000), code mappings 0 (at most 0), image pool 512 MB free of 512, process memory 6879 MB free
+[    0.089] gx: /mnt/data/nx2-test/list.txt chose /etc/console-display.txt
+[    0.091] TEST gl-triangle begin: /usr/bin/box64
+[    0.092] STAGE gl-triangle begin
+[    0.094] gx: 8 programs in /etc/console-display.txt
+[    0.128] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 30 ms
+[    0.129] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[    0.140] gx: 17 MB of code patched in 10 ms
+[    0.151] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[    0.158] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[    0.167] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[    0.170] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[    0.175] gx: clone(0x4111) asks for a process, which is not supported
+[    0.176] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.177] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.178] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.186] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.188] [2] [BOX64] Counted 22 Env var
+[    0.189] [2] [BOX64] Library search path: 
+[    0.190] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.191] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-triangle
+[    0.193] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.194] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.195] [2] 	BOX64_LOG=1
+[    0.196] [2] 	BOX64_NOBANNER=1
+[    0.197] [2] 	BOX64_NOSIGSEGV=1
+[    0.198] [2] 	BOX64_NOSIGILL=1
+[    0.199] [2] 	BOX64_DYNAREC=0
+[    0.203] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-triangle"
+[    0.207] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x4422ed0000-0x4422f25000 (file offset 0)
+[    0.210] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x4422f30000-0x4422f73000 (file offset 0)
+[    0.213] gx: code of /usr/lib/libnx2host.so at 0x4422f80000-0x4422fa1000 (file offset 0)
+[    0.215] STAGE gl-egl begin
+[    0.251] STAGE gl-egl end rc=0
+[    0.253] gl: EGL 1.4 (Mesa Project), window 1280x720
+[    0.262] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    0.263] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    0.265] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    0.267] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x4422fb0000-0x4422fd1000 (file offset 0)
+[    0.275] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    0.277] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x4422fe0000-0x4423001000 (file offset 0)
+[    0.285] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    0.286] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x4423010000-0x4423031000 (file offset 0)
+[    0.288] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    0.290] [2] [BOX64] Using native(wrapped) libc.so.6
+[    0.297] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    0.299] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423040000-0x4423061000 (file offset 0)
+[    0.301] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    0.302] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    0.303] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    0.304] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    0.305] [2] [BOX64] Using native(wrapped) librt.so.1
+[    0.308] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423070000-0x44230a2000 (file offset 0)
+[    0.310] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x44230b0000-0x44230d1000 (file offset 0)
+[    0.312] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    0.314] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    0.315] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    0.316] guest info: libGL: the host has none of: glDebugMessageCallbackAMD glGetnColorTable glGetnCompressedTexImage glGetnConvolutionFilter glGetnHistogram glGetnMapdv glGetnMapfv glGetnMapiv glGetnMinmax glGetnPixelMapfv glGetnPixelMapuiv glGetnPixelMapusv glGetnPolygonStipple glGetnSeparableFilter glGetnTexImage glGetnUniformdv
+[    0.317] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    0.318] guest info: x11: window 0x200001 is called "gl-triangle"
+[    0.325] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    0.329] gl: GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.330] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.427] guest info: gl: frame 3 captured (1280x720) to /mnt/data/nx2-test/frames/gl-triangle-3.png
+[    0.431] guest info: x11: display closed; 5 events made
+[    0.433] [1] PASS
+[    0.434] gx: budgets after the program: kernel blocks 348 (at most 348 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    0.435] STAGE gl-triangle end rc=0
+[    0.437] TEST gl-triangle PASS (exit 0, 346 ms)
+[    0.438] TEST gl-scene begin: /usr/bin/box64
+[    0.439] STAGE gl-scene begin
+[    0.442] STAGE next stop-threads begin
+[    0.443] STAGE next stop-threads end rc=0
+[    0.445] STAGE next close-fds begin
+[    0.447] STAGE next close-fds end rc=0
+[    0.449] gl: 5 frames on the window
+[    0.449] STAGE next reset begin
+[    0.465] STAGE next reset end rc=0
+[    0.495] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 27 ms
+[    0.495] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[    0.506] gx: 17 MB of code patched in 10 ms
+[    0.514] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[    0.516] gx: fresh memory is not cleared: cleared here
+[    0.522] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[    0.527] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[    0.530] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[    0.533] gx: clone(0x4111) asks for a process, which is not supported
+[    0.534] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.535] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.536] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.544] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.545] [2] [BOX64] Counted 22 Env var
+[    0.546] [2] [BOX64] Library search path: 
+[    0.547] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.548] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-scene
+[    0.549] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.550] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.551] [2] 	BOX64_LOG=1
+[    0.552] [2] 	BOX64_NOBANNER=1
+[    0.553] [2] 	BOX64_NOSIGSEGV=1
+[    0.554] [2] 	BOX64_NOSIGILL=1
+[    0.555] [2] 	BOX64_DYNAREC=0
+[    0.558] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-scene"
+[    0.560] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x4422ed0000-0x4422f25000 (file offset 0)
+[    0.562] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x4422f30000-0x4422f73000 (file offset 0)
+[    0.564] gx: code of /usr/lib/libnx2host.so at 0x4422f80000-0x4422fa1000 (file offset 0)
+[    0.574] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    0.576] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    0.577] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    0.578] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x4422fb0000-0x4422fd1000 (file offset 0)
+[    0.587] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    0.592] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x4422fe0000-0x4423001000 (file offset 0)
+[    0.600] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    0.602] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x4423010000-0x4423031000 (file offset 0)
+[    0.603] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    0.609] [2] [BOX64] Using native(wrapped) libc.so.6
+[    0.617] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    0.618] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423040000-0x4423061000 (file offset 0)
+[    0.620] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    0.621] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    0.622] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    0.623] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    0.624] [2] [BOX64] Using native(wrapped) librt.so.1
+[    0.625] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423070000-0x44230a2000 (file offset 0)
+[    0.627] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x44230b0000-0x44230d1000 (file offset 0)
+[    0.628] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    0.630] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    0.631] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    0.632] guest info: libGL: the host has none of: glDebugMessageCallbackAMD glGetnColorTable glGetnCompressedTexImage glGetnConvolutionFilter glGetnHistogram glGetnMapdv glGetnMapfv glGetnMapiv glGetnMinmax glGetnPixelMapfv glGetnPixelMapuiv glGetnPixelMapusv glGetnPolygonStipple glGetnSeparableFilter glGetnTexImage glGetnUniformdv
+[    0.633] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    0.634] guest info: x11: window 0x200001 is called "gl-scene"
+[    0.638] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    0.640] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.811] guest info: gl: frame 3 captured (1280x720) to /mnt/data/nx2-test/frames/gl-scene-3.png
+[    0.838] guest info: x11: display closed; 5 events made
+[    0.840] [1] PASS
+[    0.841] gx: budgets after the program: kernel blocks 366 (at most 366 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    0.842] STAGE gl-scene end rc=0
+[    0.844] TEST gl-scene PASS (exit 0, 406 ms)
+[    0.844] TEST gl-shader begin: /usr/bin/box64
+[    0.846] STAGE gl-shader begin
+[    0.847] STAGE next stop-threads begin
+[    0.849] STAGE next stop-threads end rc=0
+[    0.851] STAGE next close-fds begin
+[    0.852] STAGE next close-fds end rc=0
+[    0.854] gl: 10 frames on the window
+[    0.854] STAGE next reset begin
+[    0.870] STAGE next reset end rc=0
+[    0.902] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 28 ms
+[    0.902] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[    0.913] gx: 17 MB of code patched in 10 ms
+[    0.922] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[    0.928] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[    0.934] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[    0.936] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[    0.939] gx: clone(0x4111) asks for a process, which is not supported
+[    0.940] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.941] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.942] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.950] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.952] [2] [BOX64] Counted 22 Env var
+[    0.953] [2] [BOX64] Library search path: 
+[    0.954] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.955] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-shader
+[    0.956] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.957] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.958] [2] 	BOX64_LOG=1
+[    0.959] [2] 	BOX64_NOBANNER=1
+[    0.960] [2] 	BOX64_NOSIGSEGV=1
+[    0.961] [2] 	BOX64_NOSIGILL=1
+[    0.962] [2] 	BOX64_DYNAREC=0
+[    0.965] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-shader"
+[    0.967] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x4422ed0000-0x4422f25000 (file offset 0)
+[    0.969] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x4422f30000-0x4422f73000 (file offset 0)
+[    0.970] gx: code of /usr/lib/libnx2host.so at 0x4422f80000-0x4422fa1000 (file offset 0)
+[    0.981] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    0.982] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    0.984] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    0.985] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x4422fb0000-0x4422fd1000 (file offset 0)
+[    0.993] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    0.994] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x4422fe0000-0x4423001000 (file offset 0)
+[    1.002] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    1.003] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x4423010000-0x4423031000 (file offset 0)
+[    1.005] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    1.007] [2] [BOX64] Using native(wrapped) libc.so.6
+[    1.014] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    1.015] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423040000-0x4423061000 (file offset 0)
+[    1.017] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    1.018] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    1.019] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    1.020] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    1.021] [2] [BOX64] Using native(wrapped) librt.so.1
+[    1.023] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423070000-0x44230a2000 (file offset 0)
+[    1.024] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x44230b0000-0x44230d1000 (file offset 0)
+[    1.026] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    1.027] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    1.028] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    1.030] guest info: libGL: the host has none of: glDebugMessageCallbackAMD glGetnColorTable glGetnCompressedTexImage glGetnConvolutionFilter glGetnHistogram glGetnMapdv glGetnMapfv glGetnMapiv glGetnMinmax glGetnPixelMapfv glGetnPixelMapuiv glGetnPixelMapusv glGetnPolygonStipple glGetnSeparableFilter glGetnTexImage glGetnUniformdv
+[    1.031] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    1.032] guest info: x11: window 0x200001 is called "gl-shader"
+[    1.036] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    1.037] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    1.160] guest info: gl: frame 3 captured (1280x720) to /mnt/data/nx2-test/frames/gl-shader-3.png
+[    1.184] guest info: x11: display closed; 5 events made
+[    1.186] [1] PASS
+[    1.187] gx: budgets after the program: kernel blocks 366 (at most 366 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    1.188] STAGE gl-shader end rc=0
+[    1.190] TEST gl-shader PASS (exit 0, 345 ms)
+[    1.191] TEST gl-rtt begin: /usr/bin/box64
+[    1.192] STAGE gl-rtt begin
+[    1.194] STAGE next stop-threads begin
+[    1.197] STAGE next stop-threads end rc=0
+[    1.199] STAGE next close-fds begin
+[    1.201] STAGE next close-fds end rc=0
+[    1.202] gl: 15 frames on the window
+[    1.203] STAGE next reset begin
+[    1.218] STAGE next reset end rc=0
+[    1.250] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 28 ms
+[    1.250] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[    1.261] gx: 17 MB of code patched in 10 ms
+[    1.270] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[    1.277] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[    1.282] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[    1.284] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[    1.287] gx: clone(0x4111) asks for a process, which is not supported
+[    1.288] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    1.289] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    1.290] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    1.297] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    1.299] [2] [BOX64] Counted 22 Env var
+[    1.300] [2] [BOX64] Library search path: 
+[    1.301] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    1.302] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-rtt
+[    1.303] [2] [BOX64] BOX64ENV: Variables overridden:
+[    1.304] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    1.305] [2] 	BOX64_LOG=1
+[    1.306] [2] 	BOX64_NOBANNER=1
+[    1.307] [2] 	BOX64_NOSIGSEGV=1
+[    1.308] [2] 	BOX64_NOSIGILL=1
+[    1.309] [2] 	BOX64_DYNAREC=0
+[    1.312] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-rtt"
+[    1.314] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x4422ed0000-0x4422f25000 (file offset 0)
+[    1.316] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x4422f30000-0x4422f73000 (file offset 0)
+[    1.318] gx: code of /usr/lib/libnx2host.so at 0x4422f80000-0x4422fa1000 (file offset 0)
+[    1.328] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    1.329] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    1.331] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    1.332] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x4422fb0000-0x4422fd1000 (file offset 0)
+[    1.340] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    1.342] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x4422fe0000-0x4423001000 (file offset 0)
+[    1.349] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    1.351] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x4423010000-0x4423031000 (file offset 0)
+[    1.352] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    1.354] [2] [BOX64] Using native(wrapped) libc.so.6
+[    1.362] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    1.363] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423040000-0x4423061000 (file offset 0)
+[    1.365] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    1.366] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    1.367] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    1.368] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    1.369] [2] [BOX64] Using native(wrapped) librt.so.1
+[    1.370] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423070000-0x44230a2000 (file offset 0)
+[    1.372] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x44230b0000-0x44230d1000 (file offset 0)
+[    1.374] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    1.375] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    1.377] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    1.378] guest info: libGL: the host has none of: glDebugMessageCallbackAMD glGetnColorTable glGetnCompressedTexImage glGetnConvolutionFilter glGetnHistogram glGetnMapdv glGetnMapfv glGetnMapiv glGetnMinmax glGetnPixelMapfv glGetnPixelMapuiv glGetnPixelMapusv glGetnPolygonStipple glGetnSeparableFilter glGetnTexImage glGetnUniformdv
+[    1.379] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    1.380] guest info: x11: window 0x200001 is called "gl-rtt"
+[    1.384] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    1.385] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    1.504] guest info: gl: frame 3 captured (1280x720) to /mnt/data/nx2-test/frames/gl-rtt-3.png
+[    1.529] guest info: x11: display closed; 5 events made
+[    1.531] [1] PASS
+[    1.532] gx: budgets after the program: kernel blocks 366 (at most 366 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    1.533] STAGE gl-rtt end rc=0
+[    1.535] TEST gl-rtt PASS (exit 0, 344 ms)
+[    1.535] TEST audio-tone begin: /usr/bin/box64
+[    1.536] STAGE audio-tone begin
+[    1.538] STAGE next stop-threads begin
+[    1.540] STAGE next stop-threads end rc=0
+[    1.542] STAGE next close-fds begin
+[    1.543] STAGE next close-fds end rc=0
+[    1.545] gl: 20 frames on the window
+[    1.545] STAGE next reset begin
+[    1.560] STAGE next reset end rc=0
+[    1.591] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 27 ms
+[    1.592] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[    1.602] gx: 17 MB of code patched in 10 ms
+[    1.611] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[    1.617] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[    1.621] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[    1.624] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[    1.626] gx: clone(0x4111) asks for a process, which is not supported
+[    1.628] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    1.629] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    1.630] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    1.637] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    1.639] [2] [BOX64] Counted 20 Env var
+[    1.640] [2] [BOX64] Library search path: 
+[    1.641] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    1.642] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/audio
+[    1.643] [2] [BOX64] BOX64ENV: Variables overridden:
+[    1.644] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    1.646] [2] 	BOX64_LOG=1
+[    1.647] [2] 	BOX64_NOBANNER=1
+[    1.648] [2] 	BOX64_NOSIGSEGV=1
+[    1.649] [2] 	BOX64_NOSIGILL=1
+[    1.650] [2] 	BOX64_DYNAREC=0
+[    1.651] [2] [BOX64] argv[1]="tone"
+[    1.653] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "audio"
+[    1.658] gx: code of /usr/lib/aarch64-linux-gnu/libopenal.so.1.19.1 at 0x4422ed0000-0x4422fc6000 (file offset 0)
+[    1.662] gx: code of /usr/lib/aarch64-linux-gnu/libsndio.so.7.2 at 0x4422fd0000-0x4422ff3000 (file offset 0)
+[    1.664] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423000000-0x4423021000 (file offset 0)
+[    1.666] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x4423030000-0x4423051000 (file offset 0)
+[    1.668] gx: code of /usr/lib/aarch64-linux-gnu/libasound.so.2 at 0x4423060000-0x4423081000 (file offset 0)
+[    1.670] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423090000-0x44230c2000 (file offset 0)
+[    1.671] gx: code of /usr/lib/libnx2host.so at 0x44230d0000-0x44230f1000 (file offset 0)
+[    1.673] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x4423100000-0x4423121000 (file offset 0)
+[    1.681] [2] [BOX64] Using native(wrapped) libopenal.so.1
+[    1.683] [2] [BOX64] Using native(wrapped) libm.so.6
+[    1.684] [2] [BOX64] Using native(wrapped) libc.so.6
+[    1.692] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    1.693] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    1.694] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    1.695] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    1.697] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    1.698] [2] [BOX64] Using native(wrapped) librt.so.1
+[    1.699] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    1.703] audio: stream 1 open, 48000 Hz stereo, 3072 frames
+[    1.706] [1] OpenAL: OpenAL Community, 1.1 ALSOFT 1.19.1, device "OpenAL Soft"
+[    1.730] [1] tone: 440 Hz for 1 s
+[    2.956] audio: stream 1 closed, 0 underruns
+[    2.960] [1] PASS
+[    2.961] gx: budgets after the program: kernel blocks 369 (at most 369 of 8000), code mappings 16 (at most 18), image pool 483 MB free of 512, process memory 6861 MB free
+[    2.962] STAGE audio-tone end rc=0
+[    2.964] TEST audio-tone PASS (exit 0, 1428 ms)
+[    2.965] TEST input-echo begin: /usr/bin/box64
+[    2.966] STAGE input-echo begin
+[    2.968] STAGE next stop-threads begin
+[    2.970] STAGE next stop-threads end rc=0
+[    2.971] STAGE next close-fds begin
+[    2.973] STAGE next close-fds end rc=0
+[    2.974] gl: 20 frames on the window
+[    2.975] STAGE next reset begin
+[    2.990] STAGE next reset end rc=0
+[    3.024] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 31 ms
+[    3.025] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[    3.036] gx: 17 MB of code patched in 10 ms
+[    3.045] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[    3.051] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[    3.055] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[    3.058] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[    3.060] gx: clone(0x4111) asks for a process, which is not supported
+[    3.062] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    3.063] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    3.064] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    3.072] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    3.073] [2] [BOX64] Counted 20 Env var
+[    3.074] [2] [BOX64] Library search path: 
+[    3.075] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    3.076] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/input-echo
+[    3.077] [2] [BOX64] BOX64ENV: Variables overridden:
+[    3.078] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    3.079] [2] 	BOX64_LOG=1
+[    3.080] [2] 	BOX64_NOBANNER=1
+[    3.081] [2] 	BOX64_NOSIGSEGV=1
+[    3.082] [2] 	BOX64_NOSIGILL=1
+[    3.083] [2] 	BOX64_DYNAREC=0
+[    3.084] [2] [BOX64] argv[1]="--seconds"
+[    3.085] [2] [BOX64] argv[2]="180"
+[    3.087] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "input-echo"
+[    3.089] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x4422ed0000-0x4422f25000 (file offset 0)
+[    3.091] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x4422f30000-0x4422f73000 (file offset 0)
+[    3.093] gx: code of /usr/lib/libnx2host.so at 0x4422f80000-0x4422fa1000 (file offset 0)
+[    3.103] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    3.105] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    3.106] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    3.107] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x4422fb0000-0x4422fd1000 (file offset 0)
+[    3.115] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    3.117] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x4422fe0000-0x4423001000 (file offset 0)
+[    3.124] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    3.125] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x4423010000-0x4423031000 (file offset 0)
+[    3.127] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    3.129] [2] [BOX64] Using native(wrapped) libc.so.6
+[    3.136] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    3.137] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423040000-0x4423061000 (file offset 0)
+[    3.139] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    3.140] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    3.141] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    3.142] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    3.144] [2] [BOX64] Using native(wrapped) librt.so.1
+[    3.145] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423070000-0x44230a2000 (file offset 0)
+[    3.146] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x44230b0000-0x44230d1000 (file offset 0)
+[    3.148] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    3.149] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    3.150] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    3.151] guest info: libGL: the host has none of: glDebugMessageCallbackAMD glGetnColorTable glGetnCompressedTexImage glGetnConvolutionFilter glGetnHistogram glGetnMapdv glGetnMapfv glGetnMapiv glGetnMinmax glGetnPixelMapfv glGetnPixelMapuiv glGetnPixelMapusv glGetnPolygonStipple glGetnSeparableFilter glGetnTexImage glGetnUniformdv
+[    3.152] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    3.153] guest info: x11: window 0x200001 is called "input-echo"
+[    3.157] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    3.159] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    3.160] [1] input-echo: ready (interactive: + or Escape ends)
+[   10.006] gx: after 10 s
+[   10.007] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   10.222] [1] event KeyPress Control_L
+[   10.372] [1] event KeyRelease Control_L
+[   11.089] [1] event KeyPress Delete 
+[   11.256] [1] event KeyRelease Delete
+[   12.373] [1] event KeyPress Return
+[   12.490] [1] event KeyRelease Return
+[   14.107] [1] event KeyPress Prior
+[   14.257] [1] event KeyRelease Prior
+[   15.124] [1] event KeyPress Next
+[   15.257] [1] event KeyRelease Next
+[   17.291] [1] event ButtonPress 3 640 360
+[   17.474] [1] event ButtonRelease 3 640 360
+[   19.208] [1] event ButtonPress 1 640 360
+[   19.358] [1] event ButtonRelease 1 640 360
+[   20.010] gx: after 20 s
+[   20.011] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   20.792] [1] event KeyPress Tab
+[   20.992] [1] event KeyRelease Tab
+[   23.209] [1] event KeyPress Up
+[   23.343] [1] event KeyRelease Up
+[   24.043] [1] event KeyPress Down
+[   24.176] [1] event KeyRelease Down
+[   24.393] [1] event KeyPress Left
+[   24.543] [1] event KeyRelease Left
+[   25.077] [1] event KeyPress Right
+[   25.227] [1] event KeyRelease Right
+[   27.227] [1] event KeyPress Up
+[   27.444] [1] event KeyRelease Up
+[   30.013] gx: after 30 s
+[   30.015] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   39.631] [1] event KeyPress Down
+[   39.881] [1] event KeyRelease Down
+[   40.017] gx: after 40 s
+[   40.018] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   40.281] [1] event KeyPress Left
+[   40.548] [1] event KeyRelease Left
+[   41.548] [1] event KeyPress Right
+[   41.865] [1] event KeyRelease Right
+[   43.599] [1] event MotionNotify 639 359
+[   43.615] [1] event MotionNotify 638 358
+[   43.616] [1] event MotionNotify 636 356
+[   43.632] [1] event MotionNotify 634 354
+[   43.633] [1] event MotionNotify 632 352
+[   43.649] [1] event MotionNotify 630 350
+[   43.650] [1] event MotionNotify 627 348
+[   43.665] [1] event MotionNotify 624 345
+[   43.666] [1] event MotionNotify 620 343
+[   43.682] [1] event MotionNotify 616 340
+[   43.683] [1] event MotionNotify 611 338
+[   43.699] [1] event MotionNotify 605 335
+[   43.700] [1] event MotionNotify 598 333
+[   43.715] [1] event MotionNotify 591 331
+[   43.717] [1] event MotionNotify 584 329
+[   43.732] [1] event MotionNotify 577 327
+[   43.733] [1] event MotionNotify 569 326
+[   43.749] [1] event MotionNotify 562 324
+[   43.750] [1] event MotionNotify 555 322
+[   43.765] [1] event MotionNotify 547 321
+[   43.766] [1] event MotionNotify 540 319
+[   43.782] [1] event MotionNotify 533 317
+[   43.783] [1] event MotionNotify 525 316
+[   43.799] [1] event MotionNotify 518 314
+[   43.800] [1] event MotionNotify 511 313
+[   43.815] [1] event MotionNotify 503 311
+[   43.816] [1] event MotionNotify 496 309
+[   43.832] [1] event MotionNotify 489 308
+[   43.833] [1] event MotionNotify 482 306
+[   43.849] [1] event MotionNotify 475 303
+[   43.850] [1] event MotionNotify 468 300
+[   43.866] [1] event MotionNotify 462 296
+[   43.867] [1] event MotionNotify 456 291
+[   43.882] [1] event MotionNotify 451 285
+[   43.883] [1] event MotionNotify 447 279
+[   43.899] [1] event MotionNotify 443 273
+[   43.900] [1] event MotionNotify 441 266
+[   43.901] [1] event MotionNotify 438 259
+[   43.916] [1] event MotionNotify 437 251
+[   43.932] [1] event MotionNotify 437 244
+[   43.933] [1] event MotionNotify 437 236
+[   43.949] [1] event MotionNotify 437 229
+[   43.950] [1] event MotionNotify 437 221
+[   43.966] [1] event MotionNotify 437 214
+[   43.967] [1] event MotionNotify 437 206
+[   43.968] [1] event MotionNotify 437 199
+[   43.982] [1] event MotionNotify 439 192
+[   43.999] [1] event MotionNotify 440 184
+[   44.000] [1] event MotionNotify 442 177
+[   44.016] [1] event MotionNotify 444 170
+[   44.017] [1] event MotionNotify 446 163
+[   44.018] [1] event MotionNotify 448 155
+[   44.032] [1] event MotionNotify 450 148
+[   44.049] [1] event MotionNotify 452 141
+[   44.050] [1] event MotionNotify 455 134
+[   44.051] [1] event MotionNotify 457 127
+[   44.066] [1] event MotionNotify 459 119
+[   44.082] [1] event MotionNotify 461 112
+[   44.083] [1] event MotionNotify 463 105
+[   44.084] [1] event MotionNotify 465 98
+[   44.099] [1] event MotionNotify 467 91
+[   44.116] [1] event MotionNotify 470 84
+[   44.117] [1] event MotionNotify 472 76
+[   44.118] [1] event MotionNotify 474 69
+[   44.132] [1] event MotionNotify 476 62
+[   44.149] [1] event MotionNotify 478 55
+[   44.150] [1] event MotionNotify 480 48
+[   44.151] [1] event MotionNotify 482 40
+[   44.166] [1] event MotionNotify 485 33
+[   44.182] [1] event MotionNotify 487 26
+[   44.183] [1] event MotionNotify 488 19
+[   44.185] [1] event MotionNotify 489 13
+[   44.199] [1] event MotionNotify 489 10
+[   44.216] [1] event MotionNotify 489 7
+[   44.433] [1] event MotionNotify 489 9
+[   44.434] [1] event MotionNotify 489 12
+[   44.435] [1] event MotionNotify 489 16
+[   44.449] [1] event MotionNotify 489 21
+[   44.466] [1] event MotionNotify 487 27
+[   44.467] [1] event MotionNotify 485 34
+[   44.468] [1] event MotionNotify 482 41
+[   44.483] [1] event MotionNotify 480 48
+[   44.499] [1] event MotionNotify 477 55
+[   44.500] [1] event MotionNotify 475 62
+[   44.501] [1] event MotionNotify 472 69
+[   44.516] [1] event MotionNotify 470 76
+[   44.533] [1] event MotionNotify 467 83
+[   44.534] [1] event MotionNotify 465 90
+[   44.535] [1] event MotionNotify 462 98
+[   44.549] [1] event MotionNotify 460 105
+[   44.566] [1] event MotionNotify 457 112
+[   44.567] [1] event MotionNotify 455 119
+[   44.568] [1] event MotionNotify 452 126
+[   44.583] [1] event MotionNotify 449 133
+[   44.599] [1] event MotionNotify 447 140
+[   44.600] [1] event MotionNotify 444 147
+[   44.601] [1] event MotionNotify 442 154
+[   44.616] [1] event MotionNotify 439 161
+[   44.633] [1] event MotionNotify 437 168
+[   44.634] [1] event MotionNotify 434 175
+[   44.635] [1] event MotionNotify 431 182
+[   44.649] [1] event MotionNotify 429 189
+[   44.666] [1] event MotionNotify 426 196
+[   44.667] [1] event MotionNotify 423 203
+[   44.668] [1] event MotionNotify 421 210
+[   44.683] [1] event MotionNotify 418 217
+[   44.699] [1] event MotionNotify 415 224
+[   44.700] [1] event MotionNotify 412 231
+[   44.701] [1] event MotionNotify 410 238
+[   44.716] [1] event MotionNotify 407 245
+[   44.733] [1] event MotionNotify 404 252
+[   44.734] [1] event MotionNotify 401 259
+[   44.735] [1] event MotionNotify 398 266
+[   44.749] [1] event MotionNotify 395 273
+[   44.766] [1] event MotionNotify 392 280
+[   44.767] [1] event MotionNotify 389 287
+[   44.768] [1] event MotionNotify 386 293
+[   44.783] [1] event MotionNotify 383 300
+[   44.799] [1] event MotionNotify 380 307
+[   44.801] [1] event MotionNotify 377 314
+[   44.801] [1] event MotionNotify 374 320
+[   44.816] [1] event MotionNotify 372 326
+[   44.833] [1] event MotionNotify 369 331
+[   44.834] [1] event MotionNotify 367 337
+[   44.835] [1] event MotionNotify 365 342
+[   44.849] [1] event MotionNotify 363 347
+[   44.866] [1] event MotionNotify 361 351
+[   44.867] [1] event MotionNotify 359 355
+[   45.116] [1] event MotionNotify 357 355
+[   45.133] [1] event MotionNotify 355 355
+[   45.134] [1] event MotionNotify 352 355
+[   45.135] [1] event MotionNotify 348 355
+[   45.150] [1] event MotionNotify 342 355
+[   45.166] [1] event MotionNotify 336 355
+[   45.167] [1] event MotionNotify 329 355
+[   45.168] [1] event MotionNotify 321 355
+[   45.183] [1] event MotionNotify 314 355
+[   45.200] [1] event MotionNotify 306 355
+[   45.201] [1] event MotionNotify 299 355
+[   45.202] [1] event MotionNotify 291 355
+[   45.216] [1] event MotionNotify 284 355
+[   45.233] [1] event MotionNotify 276 355
+[   45.234] [1] event MotionNotify 269 355
+[   45.235] [1] event MotionNotify 261 355
+[   45.250] [1] event MotionNotify 254 355
+[   45.266] [1] event MotionNotify 247 355
+[   45.267] [1] event MotionNotify 239 355
+[   45.268] [1] event MotionNotify 232 355
+[   45.283] [1] event MotionNotify 224 355
+[   45.300] [1] event MotionNotify 217 355
+[   45.301] [1] event MotionNotify 209 355
+[   45.302] [1] event MotionNotify 202 355
+[   45.316] [1] event MotionNotify 194 355
+[   45.333] [1] event MotionNotify 188 355
+[   45.334] [1] event MotionNotify 181 353
+[   45.335] [1] event MotionNotify 176 352
+[   45.350] [1] event MotionNotify 172 350
+[   45.366] [1] event MotionNotify 168 349
+[   45.367] [1] event MotionNotify 165 347
+[   45.368] [1] event MotionNotify 163 346
+[   45.383] [1] event MotionNotify 162 345
+[   45.517] [1] event MotionNotify 163 345
+[   45.518] [1] event MotionNotify 165 345
+[   45.533] [1] event MotionNotify 168 345
+[   45.550] [1] event MotionNotify 172 344
+[   45.551] [1] event MotionNotify 177 342
+[   45.552] [1] event MotionNotify 184 340
+[   45.567] [1] event MotionNotify 191 337
+[   45.583] [1] event MotionNotify 198 334
+[   45.584] [1] event MotionNotify 205 332
+[   45.585] [1] event MotionNotify 212 329
+[   45.600] [1] event MotionNotify 219 327
+[   45.601] [1] event MotionNotify 226 324
+[   45.617] [1] event MotionNotify 233 322
+[   45.633] [1] event MotionNotify 240 320
+[   45.634] [1] event MotionNotify 247 318
+[   45.635] [1] event MotionNotify 255 316
+[   45.650] [1] event MotionNotify 262 314
+[   45.667] [1] event MotionNotify 269 312
+[   45.668] [1] event MotionNotify 276 310
+[   45.669] [1] event MotionNotify 284 307
+[   45.683] [1] event MotionNotify 291 305
+[   45.700] [1] event MotionNotify 298 303
+[   45.701] [1] event MotionNotify 305 301
+[   45.702] [1] event MotionNotify 312 299
+[   45.717] [1] event MotionNotify 320 297
+[   45.733] [1] event MotionNotify 327 295
+[   45.735] [1] event MotionNotify 334 293
+[   45.736] [1] event MotionNotify 341 291
+[   45.750] [1] event MotionNotify 349 289
+[   45.767] [1] event MotionNotify 356 287
+[   45.768] [1] event MotionNotify 363 285
+[   45.769] [1] event MotionNotify 370 283
+[   45.783] [1] event MotionNotify 377 281
+[   45.800] [1] event MotionNotify 385 279
+[   45.801] [1] event MotionNotify 392 277
+[   45.802] [1] event MotionNotify 399 274
+[   45.817] [1] event MotionNotify 406 272
+[   45.833] [1] event MotionNotify 413 270
+[   45.835] [1] event MotionNotify 420 267
+[   45.836] [1] event MotionNotify 427 265
+[   45.850] [1] event MotionNotify 434 263
+[   45.851] [1] event MotionNotify 440 260
+[   45.867] [1] event MotionNotify 446 258
+[   45.868] [1] event MotionNotify 451 256
+[   45.883] [1] event MotionNotify 456 255
+[   45.884] [1] event MotionNotify 459 255
+[   45.900] [1] event MotionNotify 460 255
+[   47.634] [1] event MotionNotify 293 503
+[   47.635] [1] event ButtonPress 1 293 503
+[   47.636] [1] event MotionNotify 293 503
+[   47.637] [1] event MotionNotify 293 503
+[   47.650] [1] event MotionNotify 293 503
+[   47.651] [1] event MotionNotify 293 503
+[   47.667] [1] event MotionNotify 293 503
+[   47.668] [1] event MotionNotify 293 503
+[   47.684] [1] event MotionNotify 293 503
+[   47.685] [1] event MotionNotify 293 503
+[   47.700] [1] event ButtonRelease 1 293 503
+[   48.017] [1] event MotionNotify 675 426
+[   48.018] [1] event ButtonPress 1 675 426
+[   48.019] [1] event MotionNotify 675 426
+[   48.034] [1] event MotionNotify 675 426
+[   48.035] [1] event MotionNotify 675 426
+[   48.050] [1] event MotionNotify 675 426
+[   48.051] [1] event MotionNotify 675 426
+[   48.067] [1] event MotionNotify 675 426
+[   48.068] [1] event MotionNotify 675 426
+[   48.084] [1] event MotionNotify 675 426
+[   48.085] [1] event ButtonRelease 1 675 426
+[   48.384] [1] event MotionNotify 323 316
+[   48.385] [1] event ButtonPress 1 323 316
+[   48.387] [1] event MotionNotify 323 316
+[   48.388] [1] event MotionNotify 323 316
+[   48.401] [1] event MotionNotify 323 316
+[   48.402] [1] event MotionNotify 323 316
+[   48.417] [1] event MotionNotify 323 316
+[   48.418] [1] event MotionNotify 323 316
+[   48.434] [1] event MotionNotify 323 316
+[   48.435] [1] event MotionNotify 323 316
+[   48.451] [1] event MotionNotify 323 316
+[   48.452] [1] event ButtonRelease 1 323 316
+[   50.020] gx: after 50 s
+[   50.022] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   56.318] input: Joy-Con mouse device 0 seen (types 0x4)
+[   59.143] input: Joy-Con mouse 0: delta -1,-9 at 639,357 of 1280x720, buttons 0, flags 0x1
+[   59.152] input: Joy-Con mouse 0: delta -11,-23 at 636,349 of 1280x720, buttons 0, flags 0x1
+[   59.154] input: Joy-Con mouse 0: delta -27,-26 at 627,340 of 1280x720, buttons 0, flags 0x3
+[   59.155] [1] event MotionNotify 322 307
+[   59.156] [1] event MotionNotify 311 284
+[   59.157] [1] event MotionNotify 284 258
+[   59.162] input: Joy-Con mouse 0: delta -36,-27 at 615,331 of 1280x720, buttons 0, flags 0x3
+[   59.163] input: Joy-Con mouse 0: delta -38,-27 at 602,322 of 1280x720, buttons 0, flags 0x3
+[   59.170] input: Joy-Con mouse 0: delta -42,-26 at 588,314 of 1280x720, buttons 0, flags 0x3
+[   59.171] [1] event MotionNotify 248 231
+[   59.172] [1] event MotionNotify 210 204
+[   59.173] [1] event MotionNotify 168 178
+[   59.177] input: Joy-Con mouse 0: delta -58,-11 at 569,310 of 1280x720, buttons 0, flags 0x3
+[   59.178] input: Joy-Con mouse 0: delta -48,-15 at 553,305 of 1280x720, buttons 0, flags 0x3
+[   59.187] input: Joy-Con mouse 0: delta -39,-15 at 540,300 of 1280x720, buttons 0, flags 0x3
+[   59.188] [1] event MotionNotify 110 167
+[   59.189] input: Joy-Con mouse 0: delta -45,-13 at 525,296 of 1280x720, buttons 0, flags 0x3
+[   59.190] [1] event MotionNotify 62 152
+[   59.191] [1] event MotionNotify 23 137
+[   59.192] [1] event MotionNotify 0 124
+[   59.196] input: Joy-Con mouse 0: delta -50,-10 at 508,293 of 1280x720, buttons 0, flags 0x3
+[   59.202] input: Joy-Con mouse 0: delta -53,-11 at 491,289 of 1280x720, buttons 0, flags 0x3
+[   59.204] [1] event MotionNotify 0 114
+[   59.206] [1] event MotionNotify 0 103
+[   59.207] [1] event MotionNotify 0 88
+[   59.221] [1] event MotionNotify 0 82
+[   59.222] [1] event MotionNotify 0 75
+[   59.223] [1] event MotionNotify 0 61
+[   59.238] [1] event MotionNotify 0 46
+[   59.239] [1] event MotionNotify 0 36
+[   59.240] [1] event MotionNotify 0 33
+[   59.254] [1] event MotionNotify 0 27
+[   59.255] [1] event MotionNotify 0 14
+[   59.257] [1] event MotionNotify 0 0
+[   59.271] [1] event MotionNotify 0 0
+[   59.272] [1] event MotionNotify 0 0
+[   59.273] [1] event MotionNotify 0 0
+[   59.275] [1] event MotionNotify 0 0
+[   59.288] [1] event MotionNotify 0 0
+[   59.289] [1] event MotionNotify 0 0
+[   59.290] [1] event MotionNotify 0 0
+[   59.304] [1] event MotionNotify 0 0
+[   59.306] [1] event MotionNotify 0 0
+[   59.307] [1] event MotionNotify 0 0
+[   59.321] [1] event MotionNotify 0 0
+[   59.322] [1] event MotionNotify 0 0
+[   59.328] [1] event MotionNotify 0 0
+[   59.329] [1] event MotionNotify 0 0
+[   59.330] [1] event MotionNotify 0 0
+[   59.338] [1] event MotionNotify 0 0
+[   59.339] [1] event MotionNotify 0 0
+[   59.354] [1] event MotionNotify 0 0
+[   59.355] [1] event MotionNotify 0 0
+[   59.356] [1] event MotionNotify 0 0
+[   59.371] [1] event MotionNotify 0 0
+[   59.372] [1] event MotionNotify 0 0
+[   59.373] [1] event MotionNotify 0 0
+[   59.374] [1] event MotionNotify 0 0
+[   59.388] [1] event MotionNotify 0 0
+[   59.389] [1] event MotionNotify 0 0
+[   59.390] [1] event MotionNotify 0 0
+[   59.404] [1] event MotionNotify 0 0
+[   59.406] [1] event MotionNotify 0 0
+[   59.407] [1] event MotionNotify 2 0
+[   59.421] [1] event MotionNotify 6 0
+[   59.422] [1] event MotionNotify 9 0
+[   59.423] [1] event MotionNotify 15 0
+[   59.424] [1] event MotionNotify 22 0
+[   59.438] [1] event MotionNotify 30 0
+[   59.439] [1] event MotionNotify 43 0
+[   59.440] [1] event MotionNotify 55 0
+[   59.455] [1] event MotionNotify 68 0
+[   59.456] [1] event MotionNotify 82 0
+[   59.457] [1] event MotionNotify 96 0
+[   59.471] [1] event MotionNotify 116 0
+[   59.472] [1] event MotionNotify 140 0
+[   59.473] [1] event MotionNotify 165 0
+[   59.474] [1] event MotionNotify 201 0
+[   59.488] [1] event MotionNotify 228 0
+[   59.489] [1] event MotionNotify 256 0
+[   59.490] [1] event MotionNotify 284 0
+[   59.505] [1] event MotionNotify 311 0
+[   59.506] [1] event MotionNotify 333 0
+[   59.507] [1] event MotionNotify 362 0
+[   59.521] [1] event MotionNotify 400 0
+[   59.522] [1] event MotionNotify 429 0
+[   59.523] [1] event MotionNotify 458 0
+[   59.524] [1] event MotionNotify 487 0
+[   59.538] [1] event MotionNotify 516 0
+[   59.539] [1] event MotionNotify 545 0
+[   59.540] [1] event MotionNotify 585 0
+[   59.555] [1] event MotionNotify 615 0
+[   59.556] [1] event MotionNotify 645 0
+[   59.557] [1] event MotionNotify 677 0
+[   59.571] [1] event MotionNotify 709 0
+[   59.572] [1] event MotionNotify 743 0
+[   59.573] [1] event MotionNotify 790 0
+[   59.574] [1] event MotionNotify 824 0
+[   59.588] [1] event MotionNotify 855 2
+[   59.589] [1] event MotionNotify 886 6
+[   59.590] [1] event MotionNotify 915 12
+[   59.605] [1] event MotionNotify 945 21
+[   59.606] [1] event MotionNotify 975 29
+[   59.607] [1] event MotionNotify 1013 41
+[   59.621] [1] event MotionNotify 1041 51
+[   59.622] [1] event MotionNotify 1068 60
+[   59.623] [1] event MotionNotify 1090 69
+[   59.624] [1] event MotionNotify 1110 78
+[   59.638] [1] event MotionNotify 1134 89
+[   59.639] [1] event MotionNotify 1162 104
+[   59.640] [1] event MotionNotify 1186 120
+[   59.655] [1] event MotionNotify 1203 134
+[   59.656] [1] event MotionNotify 1218 147
+[   59.657] [1] event MotionNotify 1231 162
+[   59.671] [1] event MotionNotify 1243 177
+[   59.672] [1] event MotionNotify 1250 190
+[   59.673] [1] event MotionNotify 1259 207
+[   59.674] [1] event MotionNotify 1266 222
+[   59.688] [1] event MotionNotify 1272 237
+[   59.689] [1] event MotionNotify 1278 252
+[   59.690] [1] event MotionNotify 1279 268
+[   59.705] [1] event MotionNotify 1279 283
+[   59.706] [1] event MotionNotify 1279 305
+[   59.707] [1] event MotionNotify 1279 323
+[   59.721] [1] event MotionNotify 1279 341
+[   59.722] [1] event MotionNotify 1279 360
+[   59.723] [1] event MotionNotify 1279 379
+[   59.725] [1] event MotionNotify 1279 399
+[   59.738] [1] event MotionNotify 1279 425
+[   59.739] [1] event MotionNotify 1278 463
+[   59.755] [1] event MotionNotify 1277 481
+[   59.756] [1] event MotionNotify 1274 500
+[   59.757] [1] event MotionNotify 1271 518
+[   59.771] [1] event MotionNotify 1266 539
+[   59.772] [1] event MotionNotify 1261 564
+[   59.773] [1] event MotionNotify 1256 584
+[   59.775] [1] event MotionNotify 1250 604
+[   59.788] [1] event MotionNotify 1244 622
+[   59.789] [1] event MotionNotify 1238 640
+[   59.790] [1] event MotionNotify 1232 656
+[   59.805] [1] event MotionNotify 1222 678
+[   59.806] [1] event MotionNotify 1214 696
+[   59.807] [1] event MotionNotify 1207 711
+[   59.821] [1] event MotionNotify 1200 719
+[   59.822] [1] event MotionNotify 1193 719
+[   59.823] [1] event MotionNotify 1187 719
+[   59.824] [1] event MotionNotify 1179 719
+[   59.838] [1] event MotionNotify 1167 719
+[   59.839] [1] event MotionNotify 1155 719
+[   59.840] [1] event MotionNotify 1144 719
+[   59.855] [1] event MotionNotify 1132 719
+[   59.856] [1] event MotionNotify 1119 719
+[   59.857] [1] event MotionNotify 1106 719
+[   59.871] [1] event MotionNotify 1087 719
+[   59.872] [1] event MotionNotify 1073 719
+[   59.873] [1] event MotionNotify 1058 719
+[   59.874] [1] event MotionNotify 1043 719
+[   59.888] [1] event MotionNotify 1027 719
+[   59.889] [1] event MotionNotify 1011 719
+[   59.890] [1] event MotionNotify 987 719
+[   59.905] [1] event MotionNotify 968 719
+[   59.906] [1] event MotionNotify 949 719
+[   59.907] [1] event MotionNotify 929 719
+[   59.921] [1] event MotionNotify 910 719
+[   59.922] [1] event MotionNotify 889 719
+[   59.923] [1] event MotionNotify 869 719
+[   59.924] [1] event MotionNotify 834 719
+[   59.938] [1] event MotionNotify 814 719
+[   59.939] [1] event MotionNotify 797 719
+[   59.940] [1] event MotionNotify 780 719
+[   59.955] [1] event MotionNotify 753 719
+[   59.956] [1] event MotionNotify 734 719
+[   59.957] [1] event MotionNotify 714 719
+[   59.972] [1] event MotionNotify 694 719
+[   59.973] [1] event MotionNotify 675 719
+[   59.974] [1] event MotionNotify 656 719
+[   59.975] [1] event MotionNotify 638 719
+[   59.988] [1] event MotionNotify 621 719
+[   59.989] [1] event MotionNotify 603 719
+[   59.990] [1] event MotionNotify 579 719
+[   60.005] [1] event MotionNotify 562 718
+[   60.006] [1] event MotionNotify 545 715
+[   60.007] [1] event MotionNotify 530 712
+[   60.022] [1] event MotionNotify 515 709
+[   60.023] [1] event MotionNotify 500 704
+[   60.024] [1] event MotionNotify 481 696
+[   60.025] gx: after 60 s
+[   60.026] [1] event MotionNotify 467 690
+[   60.027] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   60.028] [1] event MotionNotify 453 684
+[   60.038] [1] event MotionNotify 439 677
+[   60.055] [1] event MotionNotify 411 660
+[   60.056] [1] event MotionNotify 391 647
+[   60.057] [1] event MotionNotify 376 636
+[   60.072] [1] event MotionNotify 361 625
+[   60.073] [1] event MotionNotify 346 613
+[   60.074] [1] event MotionNotify 331 601
+[   60.075] [1] event MotionNotify 316 589
+[   60.076] [1] event MotionNotify 302 577
+[   60.088] [1] event MotionNotify 280 556
+[   60.089] [1] event MotionNotify 269 542
+[   60.105] [1] event MotionNotify 259 528
+[   60.106] [1] event MotionNotify 251 514
+[   60.107] [1] event MotionNotify 245 500
+[   60.122] [1] event MotionNotify 240 485
+[   60.123] [1] event MotionNotify 235 470
+[   60.124] [1] event MotionNotify 230 456
+[   60.125] [1] event MotionNotify 225 441
+[   60.138] [1] event MotionNotify 220 426
+[   60.140] [1] event MotionNotify 215 412
+[   60.141] [1] event MotionNotify 210 397
+[   60.155] [1] event MotionNotify 206 382
+[   60.156] [1] event MotionNotify 199 362
+[   60.157] [1] event MotionNotify 195 347
+[   60.172] [1] event MotionNotify 191 333
+[   60.173] [1] event MotionNotify 187 318
+[   60.174] [1] event MotionNotify 183 306
+[   60.175] [1] event MotionNotify 180 291
+[   60.188] [1] event MotionNotify 177 277
+[   60.189] [1] event MotionNotify 177 271
+[   60.191] [1] event MotionNotify 175 259
+[   60.205] [1] event MotionNotify 174 247
+[   60.206] [1] event MotionNotify 174 235
+[   60.207] [1] event MotionNotify 174 224
+[   60.222] [1] event MotionNotify 174 210
+[   60.223] [1] event MotionNotify 174 198
+[   60.224] [1] event MotionNotify 175 188
+[   60.225] [1] event MotionNotify 176 177
+[   60.238] [1] event MotionNotify 178 166
+[   60.240] [1] event MotionNotify 181 155
+[   60.241] [1] event MotionNotify 188 136
+[   60.255] [1] event MotionNotify 195 124
+[   60.256] [1] event MotionNotify 200 118
+[   60.257] [1] event MotionNotify 207 112
+[   60.272] [1] event MotionNotify 215 103
+[   60.273] [1] event MotionNotify 223 97
+[   60.274] [1] event MotionNotify 232 89
+[   60.275] [1] event MotionNotify 243 82
+[   60.288] [1] event MotionNotify 247 79
+[   60.289] [1] event MotionNotify 257 73
+[   60.290] [1] event MotionNotify 267 67
+[   60.305] [1] event MotionNotify 277 62
+[   60.306] [1] event MotionNotify 286 57
+[   60.307] [1] event MotionNotify 296 52
+[   60.322] [1] event MotionNotify 321 43
+[   60.323] [1] event MotionNotify 332 42
+[   60.324] [1] event MotionNotify 346 41
+[   60.325] [1] event MotionNotify 356 41
+[   60.338] [1] event MotionNotify 366 41
+[   60.340] [1] event MotionNotify 378 41
+[   60.341] [1] event MotionNotify 393 41
+[   60.355] [1] event MotionNotify 403 42
+[   60.356] [1] event MotionNotify 412 45
+[   60.358] [1] event MotionNotify 417 45
+[   60.372] [1] event MotionNotify 428 48
+[   60.373] [1] event MotionNotify 438 51
+[   60.374] [1] event MotionNotify 448 55
+[   60.375] [1] event MotionNotify 462 60
+[   60.377] [1] event MotionNotify 472 64
+[   60.388] [1] event MotionNotify 483 68
+[   60.390] [1] event MotionNotify 493 73
+[   60.405] [1] event MotionNotify 504 78
+[   60.406] [1] event MotionNotify 513 83
+[   60.407] [1] event MotionNotify 527 92
+[   60.422] [1] event MotionNotify 536 99
+[   60.423] [1] event MotionNotify 546 106
+[   60.424] [1] event MotionNotify 555 113
+[   60.425] [1] event MotionNotify 563 120
+[   60.438] [1] event MotionNotify 570 129
+[   60.440] [1] event MotionNotify 579 139
+[   60.441] [1] event MotionNotify 585 147
+[   60.455] [1] event MotionNotify 590 156
+[   60.456] [1] event MotionNotify 594 165
+[   60.458] [1] event MotionNotify 599 173
+[   60.472] [1] event MotionNotify 602 182
+[   60.473] [1] event MotionNotify 605 191
+[   60.474] [1] event MotionNotify 608 202
+[   60.475] [1] event MotionNotify 610 211
+[   60.488] [1] event MotionNotify 612 220
+[   60.490] [1] event MotionNotify 613 228
+[   60.491] [1] event MotionNotify 615 236
+[   60.505] [1] event MotionNotify 615 244
+[   60.506] [1] event MotionNotify 615 263
+[   60.507] [1] event MotionNotify 615 271
+[   60.522] [1] event MotionNotify 614 277
+[   60.523] [1] event MotionNotify 611 288
+[   60.524] [1] event MotionNotify 608 295
+[   60.525] [1] event MotionNotify 606 302
+[   60.538] [1] event MotionNotify 604 307
+[   60.540] [1] event MotionNotify 600 317
+[   60.541] [1] event MotionNotify 596 325
+[   60.555] [1] event MotionNotify 593 331
+[   60.556] [1] event MotionNotify 590 335
+[   60.557] [1] event MotionNotify 587 340
+[   60.572] [1] event MotionNotify 584 344
+[   60.573] [1] event MotionNotify 580 348
+[   60.574] [1] event MotionNotify 577 352
+[   60.588] [1] event MotionNotify 574 354
+[   60.593] [1] event MotionNotify 571 357
+[   60.594] [1] event MotionNotify 569 358
+[   60.595] [1] event MotionNotify 567 358
+[   60.596] [1] event MotionNotify 564 360
+[   60.605] [1] event MotionNotify 562 360
+[   60.622] [1] event MotionNotify 558 361
+[   60.623] [1] event MotionNotify 555 361
+[   60.624] [1] event MotionNotify 552 361
+[   60.625] [1] event MotionNotify 550 361
+[   60.639] [1] event MotionNotify 546 361
+[   60.640] [1] event MotionNotify 542 361
+[   60.641] [1] event MotionNotify 535 359
+[   60.655] [1] event MotionNotify 529 355
+[   60.656] [1] event MotionNotify 518 351
+[   60.657] [1] event MotionNotify 508 346
+[   60.672] [1] event MotionNotify 496 340
+[   60.673] [1] event MotionNotify 488 335
+[   60.674] [1] event MotionNotify 478 329
+[   60.675] [1] event MotionNotify 468 325
+[   60.689] [1] event MotionNotify 458 318
+[   60.690] [1] event MotionNotify 449 312
+[   60.691] [1] event MotionNotify 443 309
+[   60.705] [1] event MotionNotify 432 299
+[   60.706] [1] event MotionNotify 422 292
+[   60.707] [1] event MotionNotify 411 284
+[   60.722] [1] event MotionNotify 401 277
+[   60.723] [1] event MotionNotify 389 268
+[   60.724] [1] event MotionNotify 379 259
+[   60.725] [1] event MotionNotify 366 246
+[   60.739] [1] event MotionNotify 356 236
+[   60.740] [1] event MotionNotify 347 227
+[   60.741] [1] event MotionNotify 325 206
+[   60.755] [1] event MotionNotify 316 194
+[   60.756] [1] event MotionNotify 308 181
+[   60.772] [1] event MotionNotify 302 173
+[   60.773] [1] event MotionNotify 284 144
+[   60.774] [1] event MotionNotify 275 132
+[   60.775] [1] event MotionNotify 267 120
+[   60.789] [1] event MotionNotify 264 114
+[   60.790] [1] event MotionNotify 258 105
+[   60.791] [1] event MotionNotify 248 89
+[   60.805] [1] event MotionNotify 242 77
+[   60.806] [1] event MotionNotify 236 66
+[   60.807] [1] event MotionNotify 229 54
+[   60.822] [1] event MotionNotify 223 44
+[   60.823] [1] event MotionNotify 218 33
+[   60.824] [1] event MotionNotify 212 20
+[   60.825] [1] event MotionNotify 208 11
+[   60.839] [1] event MotionNotify 203 0
+[   60.840] [1] event MotionNotify 199 0
+[   60.841] [1] event MotionNotify 197 0
+[   60.855] [1] event MotionNotify 194 0
+[   60.856] [1] event MotionNotify 194 0
+[   60.857] [1] event MotionNotify 194 0
+[   60.872] [1] event MotionNotify 194 0
+[   60.873] [1] event MotionNotify 194 0
+[   60.874] [1] event MotionNotify 194 0
+[   60.875] [1] event MotionNotify 194 0
+[   60.889] [1] event MotionNotify 195 0
+[   60.890] [1] event MotionNotify 196 0
+[   60.891] [1] event MotionNotify 197 0
+[   60.905] [1] event MotionNotify 197 0
+[   60.906] [1] event MotionNotify 199 0
+[   60.907] [1] event MotionNotify 199 0
+[   60.922] [1] event MotionNotify 199 0
+[   60.923] [1] event MotionNotify 200 0
+[   60.924] [1] event MotionNotify 202 0
+[   60.925] [1] event MotionNotify 204 0
+[   60.939] [1] event MotionNotify 207 0
+[   60.940] [1] event MotionNotify 212 1
+[   60.941] [1] event MotionNotify 219 2
+[   60.955] [1] event MotionNotify 226 6
+[   60.956] [1] event MotionNotify 234 10
+[   60.957] [1] event MotionNotify 242 14
+[   60.972] [1] event MotionNotify 251 19
+[   60.973] [1] event MotionNotify 263 25
+[   60.974] [1] event MotionNotify 273 31
+[   60.975] [1] event MotionNotify 282 38
+[   60.989] [1] event MotionNotify 294 47
+[   60.990] [1] event MotionNotify 303 54
+[   60.991] [1] event MotionNotify 308 59
+[   61.005] [1] event MotionNotify 316 67
+[   61.006] [1] event MotionNotify 323 75
+[   61.007] [1] event MotionNotify 330 85
+[   61.022] [1] event MotionNotify 337 94
+[   61.023] [1] event MotionNotify 343 104
+[   61.024] [1] event MotionNotify 347 111
+[   61.025] [1] event MotionNotify 352 121
+[   61.039] [1] event MotionNotify 358 132
+[   61.040] [1] event MotionNotify 363 142
+[   61.041] [1] event MotionNotify 368 153
+[   61.055] [1] event MotionNotify 374 168
+[   61.056] [1] event MotionNotify 377 179
+[   61.057] [1] event MotionNotify 380 191
+[   61.072] [1] event MotionNotify 383 202
+[   61.073] [1] event MotionNotify 386 213
+[   61.074] [1] event MotionNotify 389 224
+[   61.075] [1] event MotionNotify 392 247
+[   61.089] [1] event MotionNotify 392 263
+[   61.090] [1] event MotionNotify 392 274
+[   61.091] [1] event MotionNotify 392 281
+[   61.105] [1] event MotionNotify 392 291
+[   61.106] [1] event MotionNotify 390 302
+[   61.107] [1] event MotionNotify 387 312
+[   61.122] [1] event MotionNotify 382 325
+[   61.123] [1] event MotionNotify 380 331
+[   61.124] [1] event MotionNotify 377 339
+[   61.125] [1] event MotionNotify 372 348
+[   61.126] [1] event MotionNotify 368 357
+[   61.139] [1] event MotionNotify 363 366
+[   61.140] [1] event MotionNotify 357 378
+[   61.155] [1] event MotionNotify 352 386
+[   61.156] [1] event MotionNotify 347 394
+[   61.157] [1] event MotionNotify 343 401
+[   61.172] [1] event MotionNotify 338 408
+[   61.173] [1] event MotionNotify 328 419
+[   61.174] [1] event MotionNotify 322 427
+[   61.189] [1] event MotionNotify 319 430
+[   61.190] [1] event MotionNotify 312 436
+[   61.191] [1] event MotionNotify 309 438
+[   61.205] [1] event MotionNotify 306 439
+[   61.206] [1] event MotionNotify 304 440
+[   61.208] [1] event MotionNotify 299 441
+[   61.222] [1] event MotionNotify 295 442
+[   61.223] [1] event MotionNotify 290 442
+[   61.224] [1] event MotionNotify 286 442
+[   61.225] [1] event MotionNotify 279 443
+[   61.239] [1] event MotionNotify 273 443
+[   61.240] [1] event MotionNotify 265 443
+[   61.241] [1] event MotionNotify 253 443
+[   61.255] [1] event MotionNotify 248 443
+[   61.256] [1] event MotionNotify 241 443
+[   61.257] [1] event MotionNotify 232 443
+[   61.272] [1] event MotionNotify 213 443
+[   61.273] [1] event MotionNotify 201 443
+[   61.274] [1] event MotionNotify 189 443
+[   61.275] [1] event MotionNotify 181 442
+[   61.289] [1] event MotionNotify 171 441
+[   61.290] [1] event MotionNotify 161 440
+[   61.291] [1] event MotionNotify 151 439
+[   61.305] [1] event MotionNotify 136 438
+[   61.306] [1] event MotionNotify 125 437
+[   61.307] [1] event MotionNotify 109 434
+[   61.322] [1] event MotionNotify 95 431
+[   61.323] [1] event MotionNotify 81 428
+[   61.324] [1] event MotionNotify 68 425
+[   61.325] [1] event MotionNotify 57 422
+[   61.339] [1] event MotionNotify 43 417
+[   61.340] [1] event MotionNotify 26 411
+[   61.341] [1] event MotionNotify 14 407
+[   61.355] [1] event MotionNotify 2 402
+[   61.356] [1] event MotionNotify 0 399
+[   61.357] [1] event MotionNotify 0 395
+[   61.372] [1] event MotionNotify 0 390
+[   61.373] [1] event MotionNotify 0 383
+[   61.374] [1] event MotionNotify 0 377
+[   61.375] [1] event MotionNotify 0 372
+[   61.377] [1] event MotionNotify 0 366
+[   61.389] [1] event MotionNotify 0 360
+[   61.390] [1] event MotionNotify 0 354
+[   61.405] [1] event MotionNotify 0 348
+[   61.406] [1] event MotionNotify 0 340
+[   61.407] [1] event MotionNotify 0 334
+[   61.422] [1] event MotionNotify 0 329
+[   61.423] [1] event MotionNotify 0 323
+[   61.424] [1] event MotionNotify 0 318
+[   61.425] [1] event MotionNotify 0 313
+[   61.426] [1] event MotionNotify 0 306
+[   61.439] [1] event MotionNotify 0 302
+[   61.440] [1] event MotionNotify 0 295
+[   61.455] [1] event MotionNotify 0 291
+[   61.456] [1] event MotionNotify 0 288
+[   61.457] [1] event MotionNotify 0 286
+[   61.472] [1] event MotionNotify 0 284
+[   61.473] [1] event MotionNotify 0 281
+[   61.474] [1] event MotionNotify 0 279
+[   61.475] [1] event MotionNotify 0 277
+[   61.476] [1] event MotionNotify 0 276
+[   61.489] [1] event MotionNotify 0 276
+[   61.522] [1] event MotionNotify 8 276
+[   61.539] [1] event MotionNotify 14 276
+[   61.540] [1] event MotionNotify 21 276
+[   61.541] [1] event MotionNotify 31 279
+[   61.555] [1] event MotionNotify 42 281
+[   61.556] [1] event MotionNotify 54 284
+[   61.557] [1] event MotionNotify 67 286
+[   61.572] [1] event MotionNotify 85 290
+[   61.573] [1] event MotionNotify 100 294
+[   61.574] [1] event MotionNotify 118 298
+[   61.575] [1] event MotionNotify 128 302
+[   61.576] [1] event MotionNotify 139 306
+[   61.589] [1] event MotionNotify 147 309
+[   61.590] [1] event MotionNotify 160 314
+[   61.606] [1] event MotionNotify 170 319
+[   61.607] [1] event MotionNotify 180 323
+[   61.608] [1] event MotionNotify 189 329
+[   61.622] [1] event MotionNotify 194 332
+[   61.623] [1] event MotionNotify 201 336
+[   61.624] [1] event MotionNotify 212 344
+[   61.625] [1] event MotionNotify 220 351
+[   61.626] [1] event MotionNotify 229 357
+[   61.639] [1] event MotionNotify 237 364
+[   61.640] [1] event MotionNotify 244 371
+[   61.655] [1] event MotionNotify 252 379
+[   61.657] [1] event MotionNotify 259 386
+[   61.658] [1] event MotionNotify 268 396
+[   61.672] [1] event MotionNotify 276 405
+[   61.673] [1] event MotionNotify 282 414
+[   61.674] [1] event MotionNotify 288 424
+[   61.689] [1] event MotionNotify 294 434
+[   61.690] [1] event MotionNotify 310 459
+[   61.691] [1] event MotionNotify 316 470
+[   61.705] [1] event MotionNotify 321 481
+[   61.707] [1] event MotionNotify 327 492
+[   61.708] [1] event MotionNotify 333 504
+[   61.722] [1] event MotionNotify 337 515
+[   61.723] [1] event MotionNotify 342 527
+[   61.724] [1] event MotionNotify 348 543
+[   61.725] [1] event MotionNotify 352 555
+[   61.726] [1] event MotionNotify 356 567
+[   61.739] [1] event MotionNotify 360 578
+[   61.740] [1] event MotionNotify 364 590
+[   61.755] [1] event MotionNotify 367 602
+[   61.757] [1] event MotionNotify 371 618
+[   61.758] [1] event MotionNotify 374 630
+[   61.772] [1] event MotionNotify 377 641
+[   61.773] [1] event MotionNotify 379 652
+[   61.774] [1] event MotionNotify 380 663
+[   61.775] [1] event MotionNotify 381 674
+[   61.776] [1] event MotionNotify 381 688
+[   61.789] [1] event MotionNotify 381 698
+[   61.790] [1] event MotionNotify 380 708
+[   61.806] [1] event MotionNotify 380 718
+[   61.807] [1] event MotionNotify 379 719
+[   61.808] [1] event MotionNotify 377 719
+[   61.822] [1] event MotionNotify 374 719
+[   61.823] [1] event MotionNotify 371 719
+[   61.824] [1] event MotionNotify 369 719
+[   61.825] [1] event MotionNotify 365 719
+[   61.839] [1] event MotionNotify 361 719
+[   61.840] [1] event MotionNotify 357 719
+[   61.841] [1] event MotionNotify 354 719
+[   61.856] [1] event MotionNotify 349 719
+[   61.857] [1] event MotionNotify 345 719
+[   61.858] [1] event MotionNotify 342 719
+[   61.872] [1] event MotionNotify 340 719
+[   61.873] [1] event MotionNotify 338 719
+[   61.874] [1] event MotionNotify 333 719
+[   61.875] [1] event MotionNotify 329 719
+[   61.876] [1] event MotionNotify 312 719
+[   61.889] [1] event MotionNotify 303 719
+[   61.890] [1] event MotionNotify 293 719
+[   61.906] [1] event MotionNotify 282 717
+[   61.907] [1] event MotionNotify 271 713
+[   61.908] [1] event MotionNotify 264 710
+[   61.922] [1] event MotionNotify 246 704
+[   61.923] [1] event MotionNotify 235 700
+[   61.924] [1] event MotionNotify 225 696
+[   61.925] [1] event MotionNotify 214 691
+[   61.926] [1] event MotionNotify 203 685
+[   61.939] [1] event MotionNotify 192 679
+[   61.940] [1] event MotionNotify 180 673
+[   61.955] [1] event MotionNotify 166 665
+[   61.957] [1] event MotionNotify 158 658
+[   61.958] [1] event MotionNotify 148 650
+[   61.972] [1] event MotionNotify 138 642
+[   61.973] [1] event MotionNotify 128 632
+[   61.974] [1] event MotionNotify 118 623
+[   61.975] [1] event MotionNotify 111 617
+[   61.989] [1] event MotionNotify 102 608
+[   61.990] [1] event MotionNotify 76 582
+[   62.006] [1] event MotionNotify 69 573
+[   62.007] [1] event MotionNotify 62 564
+[   62.008] [1] event MotionNotify 54 553
+[   62.022] [1] event MotionNotify 47 546
+[   62.023] [1] event MotionNotify 42 537
+[   62.024] [1] event MotionNotify 35 530
+[   62.025] [1] event MotionNotify 30 523
+[   62.026] [1] event MotionNotify 25 515
+[   62.039] [1] event MotionNotify 20 508
+[   62.040] [1] event MotionNotify 16 502
+[   62.056] [1] event MotionNotify 13 496
+[   62.057] [1] event MotionNotify 9 489
+[   62.058] [1] event MotionNotify 4 484
+[   62.072] [1] event MotionNotify 2 479
+[   62.073] [1] event MotionNotify 0 476
+[   62.074] [1] event MotionNotify 0 472
+[   62.075] [1] event MotionNotify 0 469
+[   62.076] [1] event MotionNotify 0 467
+[   62.089] [1] event MotionNotify 0 465
+[   62.106] [1] event MotionNotify 0 464
+[   62.122] [1] event MotionNotify 0 463
+[   62.123] [1] event MotionNotify 0 462
+[   62.124] [1] event MotionNotify 0 462
+[   62.139] [1] event MotionNotify 0 462
+[   62.172] [1] event MotionNotify 0 463
+[   62.189] [1] event MotionNotify 2 467
+[   62.190] [1] event MotionNotify 4 469
+[   62.191] [1] event MotionNotify 6 471
+[   62.206] [1] event MotionNotify 8 474
+[   62.207] [1] event MotionNotify 13 480
+[   62.208] [1] event MotionNotify 15 484
+[   62.222] [1] event MotionNotify 17 489
+[   62.224] [1] event MotionNotify 18 493
+[   62.225] [1] event MotionNotify 20 497
+[   62.226] [1] event MotionNotify 20 501
+[   62.227] [1] event MotionNotify 23 507
+[   62.239] [1] event MotionNotify 24 514
+[   62.240] [1] event MotionNotify 26 519
+[   62.256] [1] event MotionNotify 27 524
+[   62.257] [1] event MotionNotify 28 529
+[   62.258] [1] event MotionNotify 29 534
+[   62.272] [1] event MotionNotify 30 539
+[   62.273] [1] event MotionNotify 30 545
+[   62.274] [1] event MotionNotify 30 550
+[   62.275] [1] event MotionNotify 30 557
+[   62.276] [1] event MotionNotify 30 562
+[   62.289] [1] event MotionNotify 30 566
+[   62.290] [1] event MotionNotify 30 571
+[   62.306] [1] event MotionNotify 29 578
+[   62.307] [1] event MotionNotify 29 582
+[   62.308] [1] event MotionNotify 29 584
+[   62.322] [1] event MotionNotify 29 586
+[   62.323] [1] event MotionNotify 28 588
+[   62.324] [1] event MotionNotify 28 589
+[   62.339] [1] event MotionNotify 28 590
+[   62.372] [1] event MotionNotify 27 590
+[   62.389] [1] event MotionNotify 26 590
+[   62.390] [1] event MotionNotify 25 590
+[   62.406] [1] event MotionNotify 24 590
+[   62.439] [1] event MotionNotify 23 589
+[   62.440] [1] event MotionNotify 22 588
+[   62.456] [1] event MotionNotify 21 587
+[   62.457] [1] event MotionNotify 20 587
+[   62.458] [1] event MotionNotify 19 586
+[   62.472] [1] event MotionNotify 18 586
+[   62.473] [1] event MotionNotify 17 585
+[   62.474] [1] event MotionNotify 15 585
+[   62.489] [1] event MotionNotify 14 585
+[   62.506] [1] event MotionNotify 13 585
+[   62.522] [1] event MotionNotify 13 582
+[   62.523] [1] event MotionNotify 12 580
+[   62.525] [1] event MotionNotify 12 576
+[   62.526] [1] event MotionNotify 12 571
+[   62.527] [1] event MotionNotify 12 566
+[   62.539] [1] event MotionNotify 11 561
+[   62.540] [1] event MotionNotify 11 554
+[   62.556] [1] event MotionNotify 11 547
+[   62.557] [1] event MotionNotify 11 542
+[   62.558] [1] event MotionNotify 11 535
+[   62.572] [1] event MotionNotify 11 530
+[   62.573] [1] event MotionNotify 11 525
+[   62.575] [1] event MotionNotify 10 522
+[   62.576] [1] event MotionNotify 10 518
+[   62.589] [1] event MotionNotify 10 514
+[   62.590] [1] event MotionNotify 10 512
+[   62.606] [1] event MotionNotify 10 511
+[   62.607] [1] event MotionNotify 10 509
+[   62.608] [1] event MotionNotify 10 508
+[   62.622] [1] event MotionNotify 10 507
+[   62.623] [1] event MotionNotify 10 506
+[   62.625] [1] event MotionNotify 10 505
+[   62.639] [1] event MotionNotify 9 504
+[   62.672] [1] event MotionNotify 9 503
+[   62.839] [1] event MotionNotify 8 502
+[   62.840] [1] event MotionNotify 7 500
+[   62.841] [1] event MotionNotify 4 498
+[   62.856] [1] event MotionNotify 1 496
+[   62.857] [1] event MotionNotify 0 495
+[   62.858] [1] event MotionNotify 0 494
+[   62.872] [1] event MotionNotify 0 493
+[   62.874] [1] event MotionNotify 0 492
+[   62.875] [1] event MotionNotify 0 492
+[   62.876] [1] event MotionNotify 0 491
+[   62.877] [1] event MotionNotify 0 491
+[   62.906] [1] event MotionNotify 0 490
+[   63.089] [1] event MotionNotify 0 490
+[   63.139] [1] event MotionNotify 0 490
+[   63.156] [1] event MotionNotify 0 484
+[   63.157] [1] event MotionNotify 0 474
+[   63.158] [1] event MotionNotify 0 462
+[   63.172] [1] event MotionNotify 0 450
+[   63.174] [1] event MotionNotify 0 437
+[   63.175] [1] event MotionNotify 0 426
+[   63.176] [1] event MotionNotify 0 421
+[   63.177] [1] event MotionNotify 0 418
+[   63.189] [1] event MotionNotify 0 417
+[   63.206] [1] event MotionNotify 0 417
+[   63.522] [1] event MotionNotify 0 420
+[   63.535] [1] event MotionNotify 0 424
+[   63.536] [1] event MotionNotify 0 425
+[   63.537] [1] event MotionNotify 0 430
+[   63.556] [1] event MotionNotify 0 434
+[   63.557] [1] event MotionNotify 0 438
+[   63.558] [1] event MotionNotify 0 445
+[   63.572] [1] event MotionNotify 0 452
+[   63.574] [1] event MotionNotify 0 458
+[   63.575] [1] event MotionNotify 0 463
+[   63.576] [1] event MotionNotify 0 469
+[   63.577] [1] event MotionNotify 0 474
+[   63.589] [1] event MotionNotify 0 480
+[   63.590] [1] event MotionNotify 0 488
+[   63.606] [1] event MotionNotify 0 494
+[   63.607] [1] event MotionNotify 0 501
+[   63.608] [1] event MotionNotify 0 507
+[   63.622] [1] event MotionNotify 0 515
+[   63.624] [1] event MotionNotify 0 522
+[   63.625] [1] event MotionNotify 0 532
+[   63.626] [1] event MotionNotify 0 540
+[   63.627] [1] event MotionNotify 0 546
+[   63.639] [1] event MotionNotify 0 553
+[   63.640] [1] event MotionNotify 0 558
+[   63.656] [1] event MotionNotify 0 563
+[   63.657] [1] event MotionNotify 0 571
+[   63.658] [1] event MotionNotify 0 577
+[   63.673] [1] event MotionNotify 0 581
+[   63.674] [1] event MotionNotify 0 585
+[   63.675] [1] event MotionNotify 0 588
+[   63.676] [1] event MotionNotify 0 593
+[   63.677] [1] event MotionNotify 0 597
+[   63.689] [1] event MotionNotify 0 602
+[   63.690] [1] event MotionNotify 0 606
+[   63.706] [1] event MotionNotify 0 609
+[   63.707] [1] event MotionNotify 0 616
+[   63.708] [1] event MotionNotify 0 618
+[   63.723] [1] event MotionNotify 0 620
+[   63.723] [1] event MotionNotify 0 621
+[   63.739] [1] event MotionNotify 0 623
+[   63.740] [1] event MotionNotify 0 623
+[   63.756] [1] event MotionNotify 0 625
+[   63.757] [1] event MotionNotify 0 627
+[   63.773] [1] event MotionNotify 0 628
+[   63.789] [1] event MotionNotify 0 629
+[   63.806] [1] event MotionNotify 0 630
+[   63.807] [1] event MotionNotify 0 631
+[   63.808] [1] event MotionNotify 0 633
+[   63.823] [1] event MotionNotify 0 636
+[   63.824] [1] event MotionNotify 0 637
+[   63.825] [1] event MotionNotify 0 640
+[   63.826] [1] event MotionNotify 0 643
+[   63.827] [1] event MotionNotify 0 645
+[   63.839] [1] event MotionNotify 0 647
+[   63.840] [1] event MotionNotify 0 653
+[   63.856] [1] event MotionNotify 0 657
+[   63.857] [1] event MotionNotify 0 661
+[   63.858] [1] event MotionNotify 0 663
+[   63.860] [1] event MotionNotify 0 665
+[   63.861] [1] event MotionNotify 0 666
+[   63.873] [1] event MotionNotify 0 668
+[   63.874] [1] event MotionNotify 0 672
+[   63.889] [1] event MotionNotify 0 674
+[   63.890] [1] event MotionNotify 0 677
+[   63.891] [1] event MotionNotify 0 678
+[   63.906] [1] event MotionNotify 0 680
+[   63.907] [1] event MotionNotify 0 682
+[   63.908] [1] event MotionNotify 0 685
+[   63.923] [1] event MotionNotify 0 690
+[   63.924] [1] event MotionNotify 0 691
+[   63.925] [1] event MotionNotify 0 692
+[   63.939] [1] event MotionNotify 0 693
+[   64.023] [1] event MotionNotify 0 693
+[   64.039] [1] event MotionNotify 0 693
+[   64.056] [1] event MotionNotify 0 696
+[   64.057] [1] event MotionNotify 0 699
+[   64.073] [1] event MotionNotify 0 703
+[   64.074] [1] event MotionNotify 0 705
+[   64.075] [1] event MotionNotify 0 713
+[   64.076] [1] event MotionNotify 0 717
+[   64.077] [1] event MotionNotify 0 719
+[   64.089] [1] event MotionNotify 0 719
+[   64.090] [1] event MotionNotify 0 719
+[   64.106] [1] event MotionNotify 0 719
+[   64.107] [1] event MotionNotify 0 719
+[   64.108] [1] event MotionNotify 0 719
+[   64.123] [1] event MotionNotify 0 719
+[   64.139] [1] event MotionNotify 0 719
+[   64.140] [1] event MotionNotify 0 719
+[   64.156] [1] event MotionNotify 0 719
+[   64.157] [1] event MotionNotify 0 719
+[   64.173] [1] event MotionNotify 0 719
+[   64.174] [1] event MotionNotify 0 719
+[   64.175] [1] event MotionNotify 0 719
+[   64.189] [1] event MotionNotify 0 719
+[   64.190] [1] event MotionNotify 0 719
+[   64.206] [1] event MotionNotify 0 719
+[   64.323] [1] event MotionNotify 0 719
+[   64.324] [1] event MotionNotify 0 719
+[   64.325] [1] event MotionNotify 0 719
+[   64.326] [1] event MotionNotify 0 719
+[   64.339] [1] event MotionNotify 0 719
+[   64.341] [1] event MotionNotify 0 719
+[   64.356] [1] event MotionNotify 0 719
+[   64.357] [1] event MotionNotify 0 719
+[   64.358] [1] event MotionNotify 0 719
+[   64.373] [1] event MotionNotify 0 719
+[   64.374] [1] event MotionNotify 0 719
+[   64.389] [1] event MotionNotify 0 719
+[   64.406] [1] event MotionNotify 0 718
+[   64.407] [1] event MotionNotify 0 716
+[   64.408] [1] event MotionNotify 2 713
+[   64.410] [1] event MotionNotify 2 710
+[   64.411] [1] event MotionNotify 5 706
+[   64.423] [1] event MotionNotify 12 696
+[   64.424] [1] event MotionNotify 18 689
+[   64.439] [1] event MotionNotify 25 681
+[   64.440] [1] event MotionNotify 32 672
+[   64.441] [1] event MotionNotify 41 662
+[   64.456] [1] event MotionNotify 50 653
+[   64.457] [1] event MotionNotify 58 645
+[   64.458] [1] event MotionNotify 74 628
+[   64.473] [1] event MotionNotify 86 616
+[   64.475] [1] event MotionNotify 97 604
+[   64.476] [1] event MotionNotify 108 590
+[   64.477] [1] event MotionNotify 119 578
+[   64.478] [1] event MotionNotify 130 566
+[   64.489] [1] event MotionNotify 141 555
+[   64.490] [1] event MotionNotify 151 543
+[   64.506] [1] event MotionNotify 161 533
+[   64.507] [1] event MotionNotify 171 522
+[   64.508] [1] event MotionNotify 180 512
+[   64.510] [1] event MotionNotify 186 506
+[   64.511] [1] event MotionNotify 197 492
+[   64.523] [1] event MotionNotify 207 481
+[   64.528] [1] event MotionNotify 217 470
+[   64.530] [1] event MotionNotify 226 459
+[   64.539] [1] event MotionNotify 238 446
+[   64.540] [1] event MotionNotify 248 434
+[   64.556] [1] event MotionNotify 259 422
+[   64.557] [1] event MotionNotify 274 405
+[   64.558] [1] event MotionNotify 285 393
+[   64.573] [1] event MotionNotify 297 381
+[   64.574] [1] event MotionNotify 320 357
+[   64.575] [1] event MotionNotify 332 346
+[   64.576] [1] event MotionNotify 346 335
+[   64.577] [1] event MotionNotify 360 325
+[   64.589] [1] event MotionNotify 374 316
+[   64.591] [1] event MotionNotify 389 306
+[   64.606] [1] event MotionNotify 404 298
+[   64.607] [1] event MotionNotify 419 290
+[   64.608] [1] event MotionNotify 434 282
+[   64.609] [1] event MotionNotify 449 276
+[   64.611] [1] event MotionNotify 467 268
+[   64.623] [1] event MotionNotify 483 262
+[   64.624] [1] event MotionNotify 492 257
+[   64.639] [1] event MotionNotify 500 253
+[   64.641] [1] event MotionNotify 505 250
+[   64.642] [1] event MotionNotify 509 248
+[   64.656] [1] event MotionNotify 514 245
+[   64.657] [1] event MotionNotify 517 243
+[   64.658] [1] event MotionNotify 519 242
+[   64.660] [1] event MotionNotify 522 240
+[   64.673] [1] event MotionNotify 525 238
+[   64.674] [1] event MotionNotify 528 235
+[   64.690] [1] event MotionNotify 531 234
+[   64.691] [1] event MotionNotify 535 232
+[   64.692] [1] event MotionNotify 539 230
+[   64.706] [1] event MotionNotify 545 228
+[   64.707] [1] event MotionNotify 550 226
+[   64.708] [1] event MotionNotify 561 223
+[   64.710] [1] event MotionNotify 568 220
+[   64.711] [1] event MotionNotify 574 219
+[   64.723] [1] event MotionNotify 578 217
+[   64.724] [1] event MotionNotify 582 217
+[   64.739] [1] event MotionNotify 587 216
+[   64.741] [1] event MotionNotify 590 215
+[   64.742] [1] event MotionNotify 595 215
+[   64.756] [1] event MotionNotify 599 215
+[   64.757] [1] event MotionNotify 604 215
+[   64.773] [1] event MotionNotify 608 215
+[   64.774] [1] event MotionNotify 615 216
+[   64.775] [1] event MotionNotify 619 217
+[   64.776] [1] event MotionNotify 621 218
+[   64.777] [1] event MotionNotify 623 218
+[   64.790] [1] event MotionNotify 625 218
+[   64.791] [1] event MotionNotify 627 218
+[   64.806] [1] event MotionNotify 628 218
+[   64.807] [1] event MotionNotify 630 218
+[   64.823] [1] event MotionNotify 631 218
+[   64.824] [1] event MotionNotify 632 218
+[   64.840] [1] event MotionNotify 633 218
+[   64.973] [1] event MotionNotify 632 218
+[   64.990] [1] event MotionNotify 631 218
+[   64.991] [1] event MotionNotify 629 218
+[   65.006] [1] event MotionNotify 628 218
+[   65.007] [1] event MotionNotify 627 218
+[   65.023] [1] event MotionNotify 625 218
+[   65.024] [1] event MotionNotify 624 218
+[   65.040] [1] event MotionNotify 623 218
+[   65.041] [1] event MotionNotify 622 218
+[   65.056] [1] event MotionNotify 620 218
+[   65.057] [1] event MotionNotify 619 218
+[   65.073] [1] event MotionNotify 618 218
+[   65.074] [1] event MotionNotify 616 218
+[   65.090] [1] event MotionNotify 615 218
+[   65.091] [1] event MotionNotify 614 218
+[   65.106] [1] event MotionNotify 612 218
+[   65.107] [1] event MotionNotify 611 218
+[   65.123] [1] event MotionNotify 609 218
+[   65.124] [1] event MotionNotify 608 218
+[   65.140] [1] event MotionNotify 607 218
+[   65.141] [1] event MotionNotify 605 218
+[   65.156] [1] event MotionNotify 604 218
+[   65.157] [1] event MotionNotify 603 218
+[   65.173] [1] event MotionNotify 601 218
+[   65.174] [1] event MotionNotify 600 218
+[   65.190] [1] event MotionNotify 598 218
+[   65.191] [1] event MotionNotify 597 218
+[   65.206] [1] event MotionNotify 595 218
+[   65.207] [1] event MotionNotify 594 218
+[   65.223] [1] event MotionNotify 592 218
+[   65.224] [1] event MotionNotify 590 218
+[   65.240] [1] event MotionNotify 588 218
+[   65.241] [1] event MotionNotify 586 218
+[   65.256] [1] event MotionNotify 584 218
+[   65.257] [1] event MotionNotify 583 218
+[   65.273] [1] event MotionNotify 581 218
+[   65.274] [1] event MotionNotify 579 218
+[   65.290] [1] event MotionNotify 577 218
+[   65.291] [1] event MotionNotify 575 218
+[   65.306] [1] event MotionNotify 573 218
+[   65.307] [1] event MotionNotify 571 218
+[   65.323] [1] event MotionNotify 569 218
+[   65.324] [1] event MotionNotify 567 218
+[   65.340] [1] event MotionNotify 565 218
+[   65.341] [1] event MotionNotify 564 218
+[   65.356] [1] event MotionNotify 562 218
+[   65.357] [1] event MotionNotify 560 218
+[   65.373] [1] event MotionNotify 558 218
+[   65.374] [1] event MotionNotify 558 219
+[   65.375] [1] event MotionNotify 556 219
+[   65.377] [1] event MotionNotify 554 219
+[   65.378] [1] event MotionNotify 554 220
+[   65.390] [1] event MotionNotify 552 220
+[   65.391] [1] event MotionNotify 552 221
+[   65.392] [1] event MotionNotify 552 222
+[   65.393] [1] event MotionNotify 550 222
+[   65.394] [1] event MotionNotify 550 223
+[   65.406] [1] event MotionNotify 548 223
+[   65.423] [1] event MotionNotify 547 223
+[   65.424] [1] event MotionNotify 545 223
+[   65.440] [1] event MotionNotify 543 223
+[   65.441] [1] event MotionNotify 541 223
+[   65.456] [1] event MotionNotify 539 223
+[   65.457] [1] event MotionNotify 537 223
+[   65.473] [1] event MotionNotify 535 223
+[   65.474] [1] event MotionNotify 533 223
+[   65.490] [1] event MotionNotify 531 223
+[   65.491] [1] event MotionNotify 529 223
+[   65.506] [1] event MotionNotify 528 223
+[   65.508] [1] event MotionNotify 526 223
+[   65.523] [1] event MotionNotify 524 223
+[   65.524] [1] event MotionNotify 522 223
+[   65.540] [1] event MotionNotify 520 223
+[   65.541] [1] event MotionNotify 520 224
+[   65.542] [1] event MotionNotify 518 224
+[   65.543] [1] event MotionNotify 516 224
+[   65.544] [1] event MotionNotify 516 225
+[   65.556] [1] event MotionNotify 514 225
+[   65.558] [1] event MotionNotify 514 226
+[   65.573] [1] event MotionNotify 512 226
+[   65.574] [1] event MotionNotify 512 227
+[   65.575] [1] event MotionNotify 511 227
+[   65.576] [1] event MotionNotify 511 228
+[   65.577] [1] event MotionNotify 509 228
+[   65.590] [1] event MotionNotify 507 228
+[   65.607] [1] event MotionNotify 505 228
+[   65.608] [1] event MotionNotify 505 229
+[   65.609] [1] event MotionNotify 505 230
+[   65.610] [1] event MotionNotify 503 230
+[   65.611] [1] event MotionNotify 503 231
+[   65.612] [1] event MotionNotify 501 231
+[   65.613] [1] event MotionNotify 501 232
+[   65.623] [1] event MotionNotify 499 232
+[   65.624] [1] event MotionNotify 500 233
+[   65.625] [1] event MotionNotify 500 234
+[   65.626] [1] event MotionNotify 498 234
+[   65.627] [1] event MotionNotify 498 235
+[   65.640] [1] event MotionNotify 496 235
+[   65.641] [1] event MotionNotify 496 236
+[   65.656] [1] event MotionNotify 495 236
+[   65.658] [1] event MotionNotify 496 237
+[   65.659] [1] event MotionNotify 496 238
+[   65.660] [1] event MotionNotify 494 238
+[   65.661] [1] event MotionNotify 494 239
+[   65.662] [1] event MotionNotify 492 239
+[   65.663] [1] event MotionNotify 492 240
+[   65.664] [1] event MotionNotify 492 241
+[   65.673] [1] event MotionNotify 490 241
+[   65.674] [1] event MotionNotify 490 243
+[   65.675] [1] event MotionNotify 490 244
+[   65.676] [1] event MotionNotify 488 244
+[   65.677] [1] event MotionNotify 488 245
+[   65.690] [1] event MotionNotify 486 245
+[   65.691] [1] event MotionNotify 486 246
+[   65.692] [1] event MotionNotify 486 247
+[   65.693] [1] event MotionNotify 484 247
+[   65.694] [1] event MotionNotify 485 249
+[   65.695] [1] event MotionNotify 486 252
+[   65.707] [1] event MotionNotify 484 252
+[   65.708] [1] event MotionNotify 484 257
+[   65.723] [1] event MotionNotify 482 257
+[   65.724] [1] event MotionNotify 482 262
+[   65.725] [1] event MotionNotify 482 263
+[   65.726] [1] event MotionNotify 481 263
+[   65.727] [1] event MotionNotify 481 266
+[   65.728] [1] event MotionNotify 481 269
+[   65.730] [1] event MotionNotify 479 269
+[   65.731] [1] event MotionNotify 479 271
+[   65.740] [1] event MotionNotify 477 271
+[   65.741] [1] event MotionNotify 477 272
+[   65.757] [1] event MotionNotify 475 272
+[   65.758] [1] event MotionNotify 475 273
+[   65.759] [1] event MotionNotify 473 273
+[   65.760] [1] event MotionNotify 471 273
+[   65.761] [1] event MotionNotify 471 274
+[   65.773] [1] event MotionNotify 469 274
+[   65.790] [1] event MotionNotify 467 274
+[   65.791] [1] event MotionNotify 465 274
+[   65.792] [1] event MotionNotify 465 275
+[   65.793] [1] event MotionNotify 464 275
+[   65.807] [1] event MotionNotify 462 275
+[   65.823] [1] event MotionNotify 460 275
+[   65.824] [1] event MotionNotify 458 275
+[   65.840] [1] event MotionNotify 456 275
+[   65.841] [1] event MotionNotify 454 275
+[   65.857] [1] event MotionNotify 452 275
+[   65.858] [1] event MotionNotify 450 275
+[   65.873] [1] event MotionNotify 448 275
+[   65.875] [1] event MotionNotify 447 275
+[   65.876] [1] event MotionNotify 447 276
+[   65.877] [1] event MotionNotify 445 276
+[   65.890] [1] event MotionNotify 443 276
+[   65.891] [1] event MotionNotify 443 277
+[   65.907] [1] event MotionNotify 441 277
+[   65.908] [1] event MotionNotify 441 278
+[   65.909] [1] event MotionNotify 441 279
+[   65.910] [1] event MotionNotify 439 279
+[   65.911] [1] event MotionNotify 439 280
+[   65.912] [1] event MotionNotify 437 280
+[   65.913] [1] event MotionNotify 437 281
+[   65.914] [1] event MotionNotify 437 282
+[   65.923] [1] event MotionNotify 435 282
+[   65.924] [1] event MotionNotify 435 283
+[   65.940] [1] event MotionNotify 433 283
+[   65.941] [1] event MotionNotify 433 284
+[   65.942] [1] event MotionNotify 431 284
+[   65.943] [1] event MotionNotify 431 286
+[   65.944] [1] event MotionNotify 431 287
+[   65.946] [1] event MotionNotify 430 287
+[   65.947] [1] event MotionNotify 430 289
+[   65.948] [1] event MotionNotify 430 291
+[   65.957] [1] event MotionNotify 428 291
+[   65.958] [1] event MotionNotify 428 292
+[   65.973] [1] event MotionNotify 426 292
+[   65.974] [1] event MotionNotify 426 295
+[   65.976] [1] event MotionNotify 426 297
+[   65.977] [1] event MotionNotify 424 297
+[   65.978] [1] event MotionNotify 424 299
+[   65.979] [1] event MotionNotify 424 301
+[   65.980] [1] event MotionNotify 422 301
+[   65.981] [1] event MotionNotify 422 303
+[   65.990] [1] event MotionNotify 420 303
+[   65.991] [1] event MotionNotify 420 305
+[   65.992] [1] event MotionNotify 420 307
+[   65.993] [1] event MotionNotify 418 307
+[   65.995] [1] event MotionNotify 418 310
+[   65.996] [1] event MotionNotify 418 312
+[   66.007] [1] event MotionNotify 416 312
+[   66.008] [1] event MotionNotify 416 314
+[   66.023] [1] event MotionNotify 414 314
+[   66.025] [1] event MotionNotify 414 316
+[   66.026] [1] event MotionNotify 414 318
+[   66.027] [1] event MotionNotify 413 318
+[   66.028] [1] event MotionNotify 413 321
+[   66.029] [1] event MotionNotify 413 324
+[   66.030] [1] event MotionNotify 411 324
+[   66.031] [1] event MotionNotify 411 326
+[   66.040] [1] event MotionNotify 409 326
+[   66.041] [1] event MotionNotify 409 330
+[   66.042] [1] event MotionNotify 409 339
+[   66.043] [1] event MotionNotify 407 339
+[   66.045] [1] event MotionNotify 407 342
+[   66.046] [1] event MotionNotify 407 344
+[   66.057] [1] event MotionNotify 405 344
+[   66.058] [1] event MotionNotify 405 347
+[   66.073] [1] event MotionNotify 403 347
+[   66.074] [1] event MotionNotify 403 349
+[   66.076] [1] event MotionNotify 401 349
+[   66.077] [1] event MotionNotify 401 351
+[   66.078] [1] event MotionNotify 401 352
+[   66.079] [1] event MotionNotify 399 352
+[   66.080] [1] event MotionNotify 399 353
+[   66.090] [1] event MotionNotify 398 353
+[   66.107] [1] event MotionNotify 396 353
+[   66.108] [1] event MotionNotify 396 354
+[   66.109] [1] event MotionNotify 394 354
+[   66.110] [1] event MotionNotify 392 354
+[   66.123] [1] event MotionNotify 390 354
+[   66.125] [1] event MotionNotify 390 355
+[   66.140] [1] event MotionNotify 388 355
+[   66.141] [1] event MotionNotify 386 355
+[   66.143] [1] event MotionNotify 386 356
+[   66.144] [1] event MotionNotify 384 356
+[   66.157] [1] event MotionNotify 383 356
+[   66.173] [1] event MotionNotify 381 356
+[   66.175] [1] event MotionNotify 379 356
+[   66.190] [1] event MotionNotify 377 356
+[   66.191] [1] event MotionNotify 375 356
+[   66.192] [1] event MotionNotify 375 357
+[   66.193] [1] event MotionNotify 373 357
+[   66.207] [1] event MotionNotify 371 357
+[   66.223] [1] event MotionNotify 369 357
+[   66.224] [1] event MotionNotify 367 357
+[   66.240] [1] event MotionNotify 366 357
+[   66.241] [1] event MotionNotify 364 357
+[   66.242] [1] event MotionNotify 364 359
+[   66.243] [1] event MotionNotify 362 359
+[   66.244] [1] event MotionNotify 362 362
+[   66.245] [1] event MotionNotify 362 365
+[   66.257] [1] event MotionNotify 360 365
+[   66.258] [1] event MotionNotify 360 368
+[   66.259] [1] event MotionNotify 358 368
+[   66.261] [1] event MotionNotify 358 371
+[   66.262] [1] event MotionNotify 358 375
+[   66.273] [1] event MotionNotify 356 375
+[   66.275] [1] event MotionNotify 357 379
+[   66.276] [1] event MotionNotify 357 382
+[   66.277] [1] event MotionNotify 355 382
+[   66.290] [1] event MotionNotify 353 382
+[   66.291] [1] event MotionNotify 354 385
+[   66.292] [1] event MotionNotify 355 391
+[   66.293] [1] event MotionNotify 354 391
+[   66.295] [1] event MotionNotify 355 392
+[   66.296] [1] event MotionNotify 355 393
+[   66.307] [1] event MotionNotify 353 393
+[   66.308] [1] event MotionNotify 354 394
+[   66.323] [1] event MotionNotify 352 394
+[   66.325] [1] event MotionNotify 352 395
+[   66.326] [1] event MotionNotify 353 396
+[   66.327] [1] event MotionNotify 351 396
+[   66.328] [1] event MotionNotify 350 396
+[   66.340] [1] event MotionNotify 348 396
+[   66.341] [1] event MotionNotify 348 397
+[   66.357] [1] event MotionNotify 347 397
+[   66.358] [1] event MotionNotify 346 397
+[   66.374] [1] event MotionNotify 344 397
+[   66.375] [1] event MotionNotify 343 397
+[   66.390] [1] event MotionNotify 342 397
+[   66.391] [1] event MotionNotify 342 398
+[   66.393] [1] event MotionNotify 340 398
+[   66.393] [1] event MotionNotify 339 398
+[   66.407] [1] event MotionNotify 338 398
+[   66.424] [1] event MotionNotify 337 398
+[   66.425] [1] event MotionNotify 335 398
+[   66.440] [1] event MotionNotify 334 398
+[   66.441] [1] event MotionNotify 333 398
+[   66.457] [1] event MotionNotify 332 398
+[   66.458] [1] event MotionNotify 330 398
+[   66.474] [1] event MotionNotify 329 398
+[   66.475] [1] event MotionNotify 328 398
+[   66.490] [1] event MotionNotify 327 398
+[   66.491] [1] event MotionNotify 325 398
+[   66.507] [1] event MotionNotify 324 398
+[   66.508] [1] event MotionNotify 323 398
+[   66.524] [1] event MotionNotify 322 398
+[   66.525] [1] event MotionNotify 321 398
+[   66.540] [1] event MotionNotify 319 398
+[   66.541] [1] event MotionNotify 318 398
+[   66.557] [1] event MotionNotify 317 398
+[   66.558] [1] event MotionNotify 316 398
+[   66.574] [1] event MotionNotify 314 398
+[   66.575] [1] event MotionNotify 313 398
+[   66.590] [1] event MotionNotify 312 398
+[   66.591] [1] event MotionNotify 311 398
+[   66.607] [1] event MotionNotify 309 398
+[   66.608] [1] event MotionNotify 308 398
+[   66.624] [1] event MotionNotify 307 398
+[   66.625] [1] event MotionNotify 306 398
+[   66.640] [1] event MotionNotify 304 398
+[   66.641] [1] event MotionNotify 303 398
+[   66.657] [1] event MotionNotify 302 398
+[   66.658] [1] event MotionNotify 301 398
+[   66.674] [1] event MotionNotify 299 398
+[   66.675] [1] event MotionNotify 298 398
+[   66.690] [1] event MotionNotify 297 398
+[   66.691] [1] event MotionNotify 295 398
+[   66.707] [1] event MotionNotify 294 398
+[   66.708] [1] event MotionNotify 292 398
+[   66.724] [1] event MotionNotify 290 398
+[   66.725] [1] event MotionNotify 289 398
+[   66.740] [1] event MotionNotify 287 398
+[   66.741] [1] event MotionNotify 285 398
+[   66.757] [1] event MotionNotify 283 398
+[   66.758] [1] event MotionNotify 281 398
+[   66.774] [1] event MotionNotify 279 398
+[   66.775] [1] event ButtonPress 1 279 398
+[   66.776] [1] event MotionNotify 277 398
+[   66.777] [1] event ButtonPress 1 277 398
+[   66.778] [1] event MotionNotify 275 398
+[   66.790] [1] event MotionNotify 273 398
+[   66.807] [1] event MotionNotify 271 398
+[   66.808] [1] event MotionNotify 269 398
+[   66.824] [1] event MotionNotify 267 398
+[   66.825] [1] event MotionNotify 264 398
+[   66.826] [1] event MotionNotify 264 399
+[   66.826] [1] event MotionNotify 263 400
+[   66.827] [1] event MotionNotify 261 400
+[   66.840] [1] event MotionNotify 258 400
+[   66.841] [1] event MotionNotify 258 401
+[   66.842] [1] event MotionNotify 258 402
+[   66.843] [1] event MotionNotify 256 402
+[   66.857] [1] event MotionNotify 253 402
+[   66.874] [1] event MotionNotify 250 402
+[   66.875] [1] event MotionNotify 248 402
+[   66.890] [1] event MotionNotify 245 402
+[   66.891] [1] event MotionNotify 243 402
+[   66.907] [1] event MotionNotify 240 402
+[   66.908] [1] event MotionNotify 237 402
+[   66.924] [1] event MotionNotify 235 402
+[   66.925] [1] event MotionNotify 235 403
+[   66.926] [1] event MotionNotify 232 403
+[   66.927] [1] event MotionNotify 229 403
+[   66.940] [1] event MotionNotify 227 403
+[   66.957] [1] event ButtonRelease 1 227 403
+[   66.958] [1] event MotionNotify 224 403
+[   66.959] [1] event ButtonRelease 1 224 403
+[   66.960] [1] event MotionNotify 222 403
+[   66.961] [1] event MotionNotify 219 403
+[   66.974] [1] event MotionNotify 216 403
+[   66.990] [1] event MotionNotify 214 403
+[   66.991] [1] event MotionNotify 211 403
+[   67.007] [1] event MotionNotify 209 403
+[   67.008] [1] event MotionNotify 206 403
+[   67.024] [1] event MotionNotify 203 403
+[   67.025] [1] event MotionNotify 201 403
+[   67.040] [1] event MotionNotify 198 403
+[   67.041] [1] event MotionNotify 196 403
+[   67.057] [1] event MotionNotify 193 403
+[   67.058] [1] event MotionNotify 190 403
+[   67.074] [1] event MotionNotify 188 403
+[   67.075] [1] event MotionNotify 185 403
+[   67.090] [1] event MotionNotify 183 403
+[   67.091] [1] event MotionNotify 180 403
+[   67.092] [1] event MotionNotify 180 402
+[   67.093] [1] event MotionNotify 177 402
+[   67.095] [1] event MotionNotify 177 401
+[   67.107] [1] event MotionNotify 175 401
+[   67.124] [1] event MotionNotify 172 401
+[   67.125] [1] event MotionNotify 170 401
+[   67.140] [1] event MotionNotify 167 401
+[   67.141] [1] event MotionNotify 165 401
+[   67.157] [1] event MotionNotify 162 401
+[   67.158] [1] event MotionNotify 160 401
+[   67.174] [1] event MotionNotify 157 401
+[   67.175] [1] event MotionNotify 155 401
+[   67.190] [1] event MotionNotify 152 401
+[   67.191] [1] event MotionNotify 150 401
+[   67.207] [1] event MotionNotify 148 401
+[   67.208] [1] event MotionNotify 148 400
+[   67.209] [1] event MotionNotify 145 400
+[   67.210] [1] event MotionNotify 143 400
+[   67.224] [1] event MotionNotify 141 400
+[   67.225] [1] event MotionNotify 141 399
+[   67.240] [1] event MotionNotify 139 399
+[   67.241] [1] event MotionNotify 140 399
+[   67.242] [1] event MotionNotify 137 399
+[   67.244] [1] event MotionNotify 135 399
+[   67.245] [1] event MotionNotify 136 398
+[   67.257] [1] event MotionNotify 134 398
+[   67.258] [1] event MotionNotify 135 397
+[   67.274] [1] event MotionNotify 133 397
+[   67.275] [1] event MotionNotify 134 397
+[   67.276] [1] event MotionNotify 135 397
+[   67.277] [1] event MotionNotify 133 397
+[   67.278] [1] event MotionNotify 131 397
+[   67.290] [1] event MotionNotify 129 397
+[   67.307] [1] event MotionNotify 127 397
+[   67.308] [1] event MotionNotify 125 397
+[   67.324] [1] event MotionNotify 123 397
+[   67.325] [1] event MotionNotify 121 397
+[   67.340] [1] event MotionNotify 120 397
+[   67.342] [1] event MotionNotify 118 397
+[   67.357] [1] event MotionNotify 116 397
+[   67.358] [1] event MotionNotify 114 397
+[   67.374] [1] event MotionNotify 113 397
+[   67.375] [1] event MotionNotify 111 397
+[   67.376] [1] event MotionNotify 110 397
+[   67.390] [1] event MotionNotify 108 397
+[   67.392] [1] event MotionNotify 108 396
+[   67.407] [1] event MotionNotify 107 396
+[   67.408] [1] event MotionNotify 107 395
+[   67.409] [1] event MotionNotify 107 394
+[   67.410] [1] event MotionNotify 106 394
+[   67.411] [1] event MotionNotify 106 392
+[   67.413] [1] event MotionNotify 104 392
+[   67.414] [1] event MotionNotify 104 389
+[   67.415] [1] event MotionNotify 104 386
+[   67.424] [1] event MotionNotify 103 386
+[   67.425] [1] event MotionNotify 104 384
+[   67.426] [1] event MotionNotify 106 380
+[   67.427] [1] event MotionNotify 104 380
+[   67.428] [1] event MotionNotify 104 379
+[   67.440] [1] event MotionNotify 103 379
+[   67.441] [1] event MotionNotify 104 376
+[   67.442] [1] event MotionNotify 105 373
+[   67.443] [1] event MotionNotify 104 373
+[   67.444] [1] event MotionNotify 105 368
+[   67.445] [1] event MotionNotify 106 365
+[   67.457] [1] event MotionNotify 104 365
+[   67.458] [1] event MotionNotify 107 359
+[   67.474] [1] event MotionNotify 106 359
+[   67.475] [1] event MotionNotify 107 354
+[   67.476] [1] event MotionNotify 109 350
+[   67.477] [1] event MotionNotify 108 350
+[   67.478] [1] event MotionNotify 110 346
+[   67.479] [1] event MotionNotify 111 339
+[   67.480] [1] event MotionNotify 109 339
+[   67.481] [1] event MotionNotify 111 335
+[   67.490] [1] event MotionNotify 110 335
+[   67.492] [1] event MotionNotify 112 329
+[   67.493] [1] event MotionNotify 113 325
+[   67.494] [1] event MotionNotify 112 325
+[   67.495] [1] event MotionNotify 114 322
+[   67.496] [1] event MotionNotify 115 318
+[   67.507] [1] event MotionNotify 113 318
+[   67.508] [1] event MotionNotify 114 313
+[   67.509] [1] event MotionNotify 113 313
+[   67.510] [1] event MotionNotify 115 306
+[   67.511] [1] event MotionNotify 116 302
+[   67.524] [1] event MotionNotify 115 302
+[   67.525] [1] event MotionNotify 116 296
+[   67.526] [1] event MotionNotify 117 291
+[   67.527] [1] event MotionNotify 115 291
+[   67.528] [1] event MotionNotify 117 286
+[   67.540] [1] event MotionNotify 116 286
+[   67.542] [1] event MotionNotify 117 282
+[   67.543] [1] event MotionNotify 118 275
+[   67.544] [1] event MotionNotify 117 275
+[   67.545] [1] event MotionNotify 118 272
+[   67.546] [1] event MotionNotify 119 269
+[   67.557] [1] event MotionNotify 118 269
+[   67.558] [1] event MotionNotify 119 266
+[   67.574] [1] event MotionNotify 117 266
+[   67.575] [1] event MotionNotify 118 261
+[   67.576] [1] event MotionNotify 119 256
+[   67.577] [1] event MotionNotify 118 256
+[   67.578] [1] event MotionNotify 121 242
+[   67.579] [1] event MotionNotify 122 235
+[   67.580] [1] event MotionNotify 121 235
+[   67.581] [1] event MotionNotify 122 228
+[   67.591] [1] event MotionNotify 121 228
+[   67.592] [1] event MotionNotify 122 223
+[   67.593] [1] event MotionNotify 122 218
+[   67.594] [1] event MotionNotify 120 218
+[   67.595] [1] event MotionNotify 121 213
+[   67.596] [1] event MotionNotify 122 207
+[   67.607] [1] event MotionNotify 121 207
+[   67.608] [1] event MotionNotify 123 199
+[   67.609] [1] event MotionNotify 122 199
+[   67.610] [1] event MotionNotify 123 192
+[   67.612] [1] event MotionNotify 124 187
+[   67.624] [1] event MotionNotify 123 187
+[   67.625] [1] event MotionNotify 123 182
+[   67.626] [1] event MotionNotify 123 178
+[   67.627] [1] event MotionNotify 121 178
+[   67.628] [1] event MotionNotify 123 170
+[   67.641] [1] event MotionNotify 122 170
+[   67.642] [1] event MotionNotify 124 161
+[   67.643] [1] event MotionNotify 126 155
+[   67.644] [1] event MotionNotify 125 155
+[   67.645] [1] event MotionNotify 126 148
+[   67.646] [1] event MotionNotify 126 143
+[   67.657] [1] event MotionNotify 125 143
+[   67.658] [1] event MotionNotify 125 138
+[   67.659] [1] event MotionNotify 124 138
+[   67.660] [1] event MotionNotify 124 133
+[   67.662] [1] event MotionNotify 124 126
+[   67.674] [1] event MotionNotify 122 126
+[   67.675] [1] event MotionNotify 122 117
+[   67.676] [1] event MotionNotify 122 111
+[   67.677] [1] event MotionNotify 121 111
+[   67.678] [1] event MotionNotify 119 102
+[   67.691] [1] event MotionNotify 118 102
+[   67.692] [1] event MotionNotify 116 95
+[   67.693] [1] event MotionNotify 114 88
+[   67.694] [1] event MotionNotify 113 88
+[   67.695] [1] event MotionNotify 111 81
+[   67.696] [1] event MotionNotify 106 73
+[   67.707] [1] event MotionNotify 105 73
+[   67.708] [1] event MotionNotify 102 66
+[   67.709] [1] event MotionNotify 99 57
+[   67.711] [1] event MotionNotify 95 48
+[   67.724] [1] event MotionNotify 90 40
+[   67.725] [1] event MotionNotify 84 32
+[   67.741] [1] event MotionNotify 78 24
+[   67.742] [1] event MotionNotify 71 15
+[   67.743] [1] event MotionNotify 63 8
+[   67.744] [1] event MotionNotify 54 1
+[   67.745] [1] event MotionNotify 45 0
+[   67.757] [1] event MotionNotify 36 0
+[   67.774] [1] event MotionNotify 29 0
+[   67.775] [1] event MotionNotify 17 0
+[   67.776] [1] event MotionNotify 8 0
+[   67.777] [1] event MotionNotify 0 0
+[   67.778] [1] event MotionNotify 0 0
+[   67.791] [1] event MotionNotify 0 0
+[   67.792] [1] event MotionNotify 0 0
+[   67.807] [1] event MotionNotify 0 0
+[   67.808] [1] event MotionNotify 0 0
+[   67.810] [1] event MotionNotify 0 0
+[   67.811] [1] event MotionNotify 0 0
+[   67.812] [1] event MotionNotify 0 0
+[   67.824] [1] event MotionNotify 0 0
+[   67.825] [1] event MotionNotify 0 0
+[   67.826] [1] event MotionNotify 0 0
+[   67.841] [1] event MotionNotify 0 0
+[   67.842] [1] event MotionNotify 0 0
+[   67.843] [1] event MotionNotify 0 0
+[   67.844] [1] event MotionNotify 0 0
+[   67.857] [1] event MotionNotify 0 0
+[   67.874] [1] event MotionNotify 0 0
+[   67.875] [1] event MotionNotify 0 0
+[   67.876] [1] event MotionNotify 0 0
+[   67.877] [1] event MotionNotify 0 0
+[   67.878] [1] event MotionNotify 0 0
+[   67.891] [1] event MotionNotify 0 0
+[   67.892] [1] event MotionNotify 0 0
+[   67.893] [1] event MotionNotify 0 0
+[   67.894] [1] event MotionNotify 0 0
+[   67.907] [1] event MotionNotify 0 0
+[   67.924] [1] event MotionNotify 0 0
+[   67.925] [1] event MotionNotify 0 0
+[   67.926] [1] event MotionNotify 0 0
+[   67.927] [1] event MotionNotify 0 0
+[   67.941] [1] event MotionNotify 0 0
+[   67.957] [1] event MotionNotify 0 0
+[   67.974] [1] event MotionNotify 0 0
+[   68.024] [1] event MotionNotify 0 0
+[   68.041] [1] event MotionNotify 0 2
+[   68.057] [1] event MotionNotify 0 6
+[   68.058] [1] event MotionNotify 0 8
+[   68.060] [1] event MotionNotify 0 12
+[   68.061] [1] event MotionNotify 0 16
+[   68.062] [1] event MotionNotify 0 21
+[   68.074] [1] event MotionNotify 0 25
+[   68.075] [1] event MotionNotify 0 30
+[   68.076] [1] event MotionNotify 0 34
+[   68.091] [1] event MotionNotify 0 41
+[   68.092] [1] event MotionNotify 0 45
+[   68.093] [1] event MotionNotify 0 52
+[   68.094] [1] event MotionNotify 0 59
+[   68.107] [1] event MotionNotify 0 66
+[   68.124] [1] event MotionNotify 0 73
+[   68.125] [1] event MotionNotify 0 83
+[   68.126] [1] event MotionNotify 0 94
+[   68.127] [1] event MotionNotify 0 102
+[   68.128] [1] event MotionNotify 0 110
+[   68.141] [1] event MotionNotify 0 119
+[   68.142] [1] event MotionNotify 0 127
+[   68.143] [1] event MotionNotify 0 133
+[   68.144] [1] event MotionNotify 0 141
+[   68.157] [1] event MotionNotify 0 147
+[   68.174] [1] event MotionNotify 0 152
+[   68.175] [1] event MotionNotify 0 157
+[   68.176] [1] event MotionNotify 0 161
+[   68.177] [1] event MotionNotify 0 165
+[   68.178] [1] event MotionNotify 0 169
+[   68.191] [1] event MotionNotify 0 170
+[   68.192] [1] event MotionNotify 0 171
+[   68.193] [1] event MotionNotify 0 174
+[   68.194] [1] event MotionNotify 0 174
+[   68.207] [1] event MotionNotify 0 175
+[   68.241] [1] event MotionNotify 0 176
+[   68.324] [1] event MotionNotify 0 173
+[   68.326] [1] event MotionNotify 0 171
+[   68.327] [1] event MotionNotify 0 167
+[   68.328] [1] event MotionNotify 0 162
+[   68.341] [1] event MotionNotify 0 155
+[   68.342] [1] event MotionNotify 0 147
+[   68.343] [1] event MotionNotify 0 143
+[   68.344] [1] event MotionNotify 0 137
+[   68.357] [1] event MotionNotify 0 132
+[   68.374] [1] event MotionNotify 0 126
+[   68.376] [1] event MotionNotify 0 118
+[   68.377] [1] event MotionNotify 0 111
+[   68.378] [1] event MotionNotify 0 102
+[   68.379] [1] event MotionNotify 0 94
+[   68.391] [1] event MotionNotify 0 88
+[   68.392] [1] event MotionNotify 0 81
+[   68.393] [1] event MotionNotify 0 75
+[   68.394] [1] event MotionNotify 0 68
+[   68.408] [1] event MotionNotify 0 61
+[   68.424] [1] event MotionNotify 0 56
+[   68.425] [1] event MotionNotify 0 50
+[   68.426] [1] event MotionNotify 0 43
+[   68.427] [1] event MotionNotify 0 36
+[   68.428] [1] event MotionNotify 0 31
+[   68.441] [1] event MotionNotify 0 26
+[   68.442] [1] event MotionNotify 0 19
+[   68.457] [1] event MotionNotify 0 13
+[   68.458] [1] event MotionNotify 0 9
+[   68.459] [1] event MotionNotify 0 3
+[   68.460] [1] event MotionNotify 0 0
+[   68.461] [1] event MotionNotify 0 0
+[   68.474] [1] event MotionNotify 0 0
+[   68.475] [1] event MotionNotify 0 0
+[   68.476] [1] event MotionNotify 0 0
+[   68.491] [1] event MotionNotify 0 0
+[   68.492] [1] event MotionNotify 0 0
+[   68.493] [1] event MotionNotify 0 0
+[   68.494] [1] event MotionNotify 0 0
+[   68.507] [1] event MotionNotify 0 0
+[   68.524] [1] event MotionNotify 0 0
+[   68.525] [1] event MotionNotify 0 0
+[   68.526] [1] event MotionNotify 0 0
+[   68.527] [1] event MotionNotify 0 0
+[   68.528] [1] event MotionNotify 0 0
+[   68.541] [1] event MotionNotify 0 0
+[   68.542] [1] event MotionNotify 0 0
+[   68.543] [1] event MotionNotify 0 0
+[   68.544] [1] event MotionNotify 0 0
+[   68.557] [1] event MotionNotify 0 0
+[   68.574] [1] event MotionNotify 1 0
+[   68.575] [1] event MotionNotify 2 0
+[   68.576] [1] event MotionNotify 2 0
+[   68.691] [1] event MotionNotify 3 0
+[   68.724] [1] event MotionNotify 4 0
+[   68.757] [1] event MotionNotify 5 0
+[   68.858] [1] event MotionNotify 5 1
+[   68.874] [1] event MotionNotify 7 1
+[   68.876] [1] event MotionNotify 5 2
+[   68.877] [1] event MotionNotify 0 5
+[   68.891] [1] event MotionNotify 0 8
+[   68.892] [1] event MotionNotify 0 9
+[   68.893] [1] event MotionNotify 0 11
+[   68.894] [1] event MotionNotify 0 12
+[   68.908] [1] event MotionNotify 0 13
+[   68.924] [1] event MotionNotify 0 13
+[   68.925] [1] event MotionNotify 0 13
+[   68.926] [1] event MotionNotify 0 13
+[   68.927] [1] event MotionNotify 0 13
+[   68.928] [1] event MotionNotify 0 13
+[   68.941] [1] event MotionNotify 0 13
+[   68.942] [1] event MotionNotify 0 13
+[   68.943] [1] event MotionNotify 0 13
+[   68.958] [1] event MotionNotify 0 13
+[   68.974] [1] event MotionNotify 0 12
+[   68.975] [1] event MotionNotify 0 11
+[   68.976] [1] event MotionNotify 0 10
+[   68.978] [1] event MotionNotify 0 10
+[   68.979] [1] event MotionNotify 0 10
+[   68.991] [1] event MotionNotify 0 10
+[   68.992] [1] event MotionNotify 0 10
+[   68.993] [1] event MotionNotify 0 10
+[   68.994] [1] event MotionNotify 0 10
+[   69.008] [1] event MotionNotify 0 10
+[   69.024] [1] event MotionNotify 0 10
+[   69.025] [1] event MotionNotify 0 10
+[   69.027] [1] event MotionNotify 0 11
+[   69.028] [1] event MotionNotify 0 13
+[   69.029] [1] event MotionNotify 0 15
+[   69.041] [1] event MotionNotify 0 16
+[   69.042] [1] event MotionNotify 0 17
+[   69.043] [1] event MotionNotify 0 18
+[   69.044] [1] event MotionNotify 0 19
+[   69.058] [1] event MotionNotify 0 19
+[   69.074] [1] event MotionNotify 0 19
+[   69.076] [1] event MotionNotify 0 19
+[   69.077] [1] event MotionNotify 0 19
+[   69.078] [1] event MotionNotify 0 19
+[   69.079] [1] event MotionNotify 0 20
+[   69.091] [1] event MotionNotify 0 21
+[   69.092] [1] event MotionNotify 0 21
+[   69.093] [1] event MotionNotify 0 21
+[   69.094] [1] event MotionNotify 0 23
+[   69.108] [1] event MotionNotify 0 24
+[   69.124] [1] event MotionNotify 0 25
+[   69.125] [1] event MotionNotify 0 26
+[   69.126] [1] event MotionNotify 0 26
+[   69.128] [1] event MotionNotify 0 26
+[   69.129] [1] event MotionNotify 0 27
+[   69.141] [1] event MotionNotify 0 28
+[   69.142] [1] event MotionNotify 0 28
+[   69.143] [1] event MotionNotify 0 29
+[   69.144] [1] event MotionNotify 0 29
+[   69.158] [1] event MotionNotify 0 30
+[   69.160] [1] event MotionNotify 0 30
+[   69.174] [1] event MotionNotify 0 34
+[   69.175] [1] event MotionNotify 0 36
+[   69.176] [1] event MotionNotify 0 39
+[   69.191] [1] event MotionNotify 0 41
+[   69.192] [1] event MotionNotify 0 45
+[   69.193] [1] event MotionNotify 0 48
+[   69.194] [1] event MotionNotify 0 49
+[   69.208] [1] event MotionNotify 0 52
+[   69.224] [1] event MotionNotify 0 53
+[   69.225] [1] event MotionNotify 0 56
+[   69.226] [1] event MotionNotify 0 58
+[   69.227] [1] event MotionNotify 0 61
+[   69.229] [1] event MotionNotify 0 63
+[   69.241] [1] event MotionNotify 0 65
+[   69.246] [1] event MotionNotify 0 73
+[   69.248] [1] event MotionNotify 0 77
+[   69.258] [1] event MotionNotify 0 82
+[   69.274] [1] event MotionNotify 0 91
+[   69.275] [1] event MotionNotify 0 97
+[   69.276] [1] event MotionNotify 1 107
+[   69.277] [1] event MotionNotify 1 115
+[   69.278] [1] event MotionNotify 2 122
+[   69.291] [1] event MotionNotify 2 126
+[   69.292] [1] event MotionNotify 3 136
+[   69.293] [1] event MotionNotify 4 145
+[   69.294] [1] event MotionNotify 6 158
+[   69.308] [1] event MotionNotify 7 168
+[   69.324] [1] event MotionNotify 8 178
+[   69.326] [1] event MotionNotify 11 188
+[   69.327] [1] event MotionNotify 12 198
+[   69.328] [1] event MotionNotify 14 209
+[   69.329] [1] event MotionNotify 15 219
+[   69.341] [1] event MotionNotify 17 233
+[   69.342] [1] event MotionNotify 20 245
+[   69.343] [1] event MotionNotify 21 257
+[   69.344] [1] event MotionNotify 22 268
+[   69.358] [1] event MotionNotify 24 279
+[   69.374] [1] event MotionNotify 26 291
+[   69.376] [1] event MotionNotify 28 308
+[   69.377] [1] event MotionNotify 30 320
+[   69.378] [1] event MotionNotify 32 332
+[   69.379] [1] event MotionNotify 34 344
+[   69.391] [1] event MotionNotify 36 357
+[   69.393] [1] event MotionNotify 38 370
+[   69.394] [1] event MotionNotify 40 383
+[   69.395] [1] event MotionNotify 43 400
+[   69.408] [1] event MotionNotify 44 412
+[   69.424] [1] event MotionNotify 47 426
+[   69.426] [1] event MotionNotify 48 439
+[   69.427] [1] event MotionNotify 50 453
+[   69.428] [1] event MotionNotify 51 467
+[   69.429] [1] event MotionNotify 54 485
+[   69.441] [1] event MotionNotify 57 512
+[   69.442] [1] event MotionNotify 59 525
+[   69.443] [1] event MotionNotify 63 539
+[   69.444] [1] event MotionNotify 65 549
+[   69.458] [1] event MotionNotify 68 562
+[   69.474] [1] event MotionNotify 70 578
+[   69.476] [1] event MotionNotify 73 591
+[   69.477] [1] event MotionNotify 75 603
+[   69.478] [1] event MotionNotify 77 610
+[   69.479] [1] event MotionNotify 79 620
+[   69.491] [1] event MotionNotify 81 633
+[   69.493] [1] event MotionNotify 83 645
+[   69.494] [1] event MotionNotify 86 661
+[   69.495] [1] event MotionNotify 89 674
+[   69.508] [1] event MotionNotify 91 686
+[   69.525] [1] event MotionNotify 94 699
+[   69.526] [1] event MotionNotify 96 712
+[   69.527] [1] event MotionNotify 99 719
+[   69.528] [1] event MotionNotify 102 719
+[   69.529] [1] event MotionNotify 104 719
+[   69.541] [1] event MotionNotify 107 719
+[   69.542] [1] event MotionNotify 109 719
+[   69.543] [1] event MotionNotify 112 719
+[   69.544] [1] event MotionNotify 113 719
+[   69.558] [1] event MotionNotify 114 719
+[   69.574] [1] event MotionNotify 117 719
+[   69.576] [1] event MotionNotify 118 719
+[   69.577] [1] event MotionNotify 120 719
+[   69.578] [1] event MotionNotify 121 719
+[   69.579] [1] event MotionNotify 123 719
+[   69.591] [1] event MotionNotify 123 719
+[   69.592] [1] event MotionNotify 124 719
+[   69.593] [1] event MotionNotify 125 719
+[   69.595] [1] event MotionNotify 126 719
+[   69.608] [1] event MotionNotify 126 719
+[   69.624] [1] event MotionNotify 126 719
+[   69.626] [1] event MotionNotify 126 719
+[   69.627] [1] event MotionNotify 126 719
+[   69.628] [1] event MotionNotify 127 719
+[   69.629] [1] event MotionNotify 127 719
+[   69.641] [1] event MotionNotify 127 719
+[   69.642] [1] event MotionNotify 128 719
+[   69.643] [1] event MotionNotify 128 719
+[   69.645] [1] event MotionNotify 128 719
+[   69.658] [1] event MotionNotify 128 719
+[   69.675] [1] event MotionNotify 128 719
+[   69.676] [1] event MotionNotify 128 719
+[   69.677] [1] event MotionNotify 128 719
+[   69.678] [1] event MotionNotify 128 719
+[   69.679] [1] event MotionNotify 128 719
+[   69.691] [1] event MotionNotify 128 719
+[   69.692] [1] event MotionNotify 128 719
+[   69.693] [1] event MotionNotify 128 719
+[   69.695] [1] event MotionNotify 128 719
+[   69.708] [1] event MotionNotify 128 719
+[   69.724] [1] event MotionNotify 127 719
+[   69.726] [1] event MotionNotify 126 719
+[   69.727] [1] event MotionNotify 123 719
+[   69.728] [1] event MotionNotify 121 719
+[   69.729] [1] event MotionNotify 121 719
+[   69.741] [1] event MotionNotify 118 719
+[   69.742] [1] event MotionNotify 117 719
+[   69.743] [1] event MotionNotify 115 719
+[   69.744] [1] event MotionNotify 112 719
+[   69.758] [1] event MotionNotify 110 719
+[   69.775] [1] event MotionNotify 107 719
+[   69.776] [1] event MotionNotify 107 719
+[   69.776] [1] event MotionNotify 105 719
+[   69.777] [1] event MotionNotify 104 719
+[   69.778] [1] event MotionNotify 103 719
+[   69.808] [1] event MotionNotify 102 719
+[   69.825] [1] event MotionNotify 101 719
+[   69.841] [1] event MotionNotify 101 719
+[   69.908] [1] event MotionNotify 101 719
+[   69.925] [1] event MotionNotify 102 719
+[   69.926] [1] event MotionNotify 104 719
+[   69.927] [1] event MotionNotify 107 719
+[   69.928] [1] event MotionNotify 107 719
+[   69.929] [1] event MotionNotify 110 719
+[   69.941] [1] event MotionNotify 112 719
+[   69.942] [1] event MotionNotify 115 719
+[   69.943] [1] event MotionNotify 118 719
+[   69.945] [1] event MotionNotify 120 719
+[   69.958] [1] event MotionNotify 121 719
+[   69.975] [1] event MotionNotify 122 719
+[   69.991] [1] event MotionNotify 124 719
+[   69.992] [1] event MotionNotify 125 719
+[   69.993] [1] event MotionNotify 126 719
+[   69.995] [1] event MotionNotify 129 719
+[   69.996] [1] event MotionNotify 132 719
+[   70.008] [1] event MotionNotify 136 719
+[   70.025] [1] event MotionNotify 145 718
+[   70.026] [1] event MotionNotify 153 715
+[   70.027] [1] event MotionNotify 160 714
+[   70.028] [1] event MotionNotify 176 710
+[   70.029] [1] event MotionNotify 190 707
+[   70.030] gx: after 70 s
+[   70.032] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   70.041] [1] event MotionNotify 204 702
+[   70.042] [1] event MotionNotify 219 698
+[   70.043] [1] event MotionNotify 234 693
+[   70.044] [1] event MotionNotify 250 688
+[   70.058] [1] event MotionNotify 266 683
+[   70.075] [1] event MotionNotify 281 678
+[   70.076] [1] event MotionNotify 297 673
+[   70.077] [1] event MotionNotify 318 667
+[   70.078] [1] event MotionNotify 337 661
+[   70.079] [1] event MotionNotify 349 656
+[   70.091] [1] event MotionNotify 362 653
+[   70.092] [1] event MotionNotify 372 650
+[   70.093] [1] event MotionNotify 384 647
+[   70.095] [1] event MotionNotify 396 645
+[   70.108] [1] event MotionNotify 413 643
+[   70.125] [1] event MotionNotify 423 642
+[   70.126] [1] event MotionNotify 439 642
+[   70.127] [1] event MotionNotify 456 642
+[   70.128] [1] event MotionNotify 474 642
+[   70.129] [1] event MotionNotify 501 642
+[   70.141] [1] event MotionNotify 529 643
+[   70.142] [1] event MotionNotify 550 643
+[   70.143] [1] event MotionNotify 565 643
+[   70.145] [1] event MotionNotify 589 643
+[   70.158] [1] event MotionNotify 612 643
+[   70.175] [1] event MotionNotify 637 642
+[   70.176] [1] event MotionNotify 668 639
+[   70.177] [1] event MotionNotify 697 638
+[   70.178] [1] event MotionNotify 718 637
+[   70.179] [1] event MotionNotify 731 636
+[   70.191] [1] event MotionNotify 752 635
+[   70.192] [1] event MotionNotify 773 632
+[   70.193] [1] event MotionNotify 794 629
+[   70.195] [1] event MotionNotify 825 622
+[   70.208] [1] event MotionNotify 841 617
+[   70.225] [1] event MotionNotify 856 613
+[   70.226] [1] event MotionNotify 868 609
+[   70.227] [1] event MotionNotify 882 606
+[   70.228] [1] event MotionNotify 894 603
+[   70.229] [1] event MotionNotify 910 599
+[   70.241] [1] event MotionNotify 919 597
+[   70.242] [1] event MotionNotify 924 596
+[   70.243] [1] event MotionNotify 936 593
+[   70.245] [1] event MotionNotify 947 591
+[   70.258] [1] event MotionNotify 958 589
+[   70.275] [1] event MotionNotify 969 587
+[   70.276] [1] event MotionNotify 984 584
+[   70.277] [1] event MotionNotify 1010 579
+[   70.278] [1] event MotionNotify 1024 574
+[   70.279] [1] event MotionNotify 1037 570
+[   70.291] [1] event MotionNotify 1049 566
+[   70.293] [1] event MotionNotify 1064 562
+[   70.294] [1] event MotionNotify 1090 555
+[   70.295] [1] event MotionNotify 1107 551
+[   70.308] [1] event MotionNotify 1125 547
+[   70.325] [1] event MotionNotify 1144 544
+[   70.326] [1] event MotionNotify 1162 541
+[   70.327] [1] event MotionNotify 1181 538
+[   70.328] [1] event MotionNotify 1199 534
+[   70.329] [1] event MotionNotify 1215 530
+[   70.341] [1] event MotionNotify 1230 527
+[   70.342] [1] event MotionNotify 1246 523
+[   70.343] [1] event MotionNotify 1261 519
+[   70.344] [1] event MotionNotify 1276 515
+[   70.358] [1] event MotionNotify 1279 512
+[   70.375] [1] event MotionNotify 1279 507
+[   70.376] [1] event MotionNotify 1279 503
+[   70.377] [1] event MotionNotify 1279 499
+[   70.378] [1] event MotionNotify 1279 496
+[   70.379] [1] event MotionNotify 1279 493
+[   70.391] [1] event MotionNotify 1279 492
+[   70.393] [1] event MotionNotify 1279 491
+[   70.394] [1] event MotionNotify 1279 490
+[   70.395] [1] event MotionNotify 1279 489
+[   70.408] [1] event MotionNotify 1279 489
+[   70.425] [1] event MotionNotify 1279 488
+[   70.426] [1] event MotionNotify 1279 485
+[   70.427] [1] event MotionNotify 1279 483
+[   70.428] [1] event MotionNotify 1279 478
+[   70.429] [1] event MotionNotify 1279 476
+[   70.441] [1] event MotionNotify 1279 472
+[   70.443] [1] event MotionNotify 1279 468
+[   70.444] [1] event MotionNotify 1279 463
+[   70.445] [1] event MotionNotify 1279 458
+[   70.458] [1] event MotionNotify 1279 449
+[   70.475] [1] event MotionNotify 1279 443
+[   70.476] [1] event MotionNotify 1279 438
+[   70.477] [1] event MotionNotify 1279 431
+[   70.478] [1] event MotionNotify 1279 425
+[   70.479] [1] event MotionNotify 1279 420
+[   70.492] [1] event MotionNotify 1279 415
+[   70.493] [1] event MotionNotify 1279 410
+[   70.494] [1] event MotionNotify 1279 406
+[   70.495] [1] event MotionNotify 1279 402
+[   70.508] [1] event MotionNotify 1279 400
+[   70.525] [1] event MotionNotify 1279 397
+[   70.526] [1] event MotionNotify 1279 395
+[   70.527] [1] event MotionNotify 1279 393
+[   70.528] [1] event MotionNotify 1279 390
+[   70.529] [1] event MotionNotify 1279 388
+[   70.542] [1] event MotionNotify 1279 385
+[   70.543] [1] event MotionNotify 1279 382
+[   70.544] [1] event MotionNotify 1279 379
+[   70.545] [1] event MotionNotify 1279 376
+[   70.558] [1] event MotionNotify 1279 371
+[   70.575] [1] event MotionNotify 1279 367
+[   70.576] [1] event MotionNotify 1279 364
+[   70.577] [1] event MotionNotify 1279 354
+[   70.578] [1] event MotionNotify 1279 348
+[   70.579] [1] event MotionNotify 1279 342
+[   70.591] [1] event MotionNotify 1279 335
+[   70.593] [1] event MotionNotify 1279 327
+[   70.594] [1] event MotionNotify 1279 320
+[   70.595] [1] event MotionNotify 1278 312
+[   70.608] [1] event MotionNotify 1277 304
+[   70.609] [1] event MotionNotify 1276 301
+[   70.610] [1] event MotionNotify 1274 292
+[   70.625] [1] event MotionNotify 1273 285
+[   70.626] [1] event MotionNotify 1271 277
+[   70.627] [1] event MotionNotify 1270 271
+[   70.642] [1] event MotionNotify 1268 263
+[   70.643] [1] event MotionNotify 1266 256
+[   70.644] [1] event MotionNotify 1264 248
+[   70.645] [1] event MotionNotify 1261 238
+[   70.658] [1] event MotionNotify 1260 231
+[   70.675] [1] event MotionNotify 1257 223
+[   70.676] [1] event MotionNotify 1255 216
+[   70.677] [1] event MotionNotify 1250 201
+[   70.678] [1] event MotionNotify 1246 194
+[   70.679] [1] event MotionNotify 1244 181
+[   70.692] [1] event MotionNotify 1241 174
+[   70.693] [1] event MotionNotify 1239 168
+[   70.694] [1] event MotionNotify 1235 160
+[   70.695] [1] event MotionNotify 1230 155
+[   70.708] [1] event MotionNotify 1227 149
+[   70.725] [1] event MotionNotify 1224 141
+[   70.726] [1] event MotionNotify 1220 133
+[   70.727] [1] event MotionNotify 1217 127
+[   70.728] [1] event MotionNotify 1213 122
+[   70.729] [1] event MotionNotify 1209 117
+[   70.742] [1] event MotionNotify 1206 114
+[   70.743] [1] event MotionNotify 1203 112
+[   70.744] [1] event MotionNotify 1198 107
+[   70.745] [1] event MotionNotify 1194 103
+[   70.758] [1] event MotionNotify 1190 100
+[   70.775] [1] event MotionNotify 1186 97
+[   70.776] [1] event MotionNotify 1183 97
+[   70.777] [1] event MotionNotify 1178 95
+[   70.778] [1] event MotionNotify 1171 92
+[   70.779] [1] event MotionNotify 1164 90
+[   70.792] [1] event MotionNotify 1157 88
+[   70.793] [1] event MotionNotify 1151 87
+[   70.794] [1] event MotionNotify 1133 83
+[   70.795] [1] event MotionNotify 1122 82
+[   70.808] [1] event MotionNotify 1110 81
+[   70.825] [1] event MotionNotify 1093 81
+[   70.826] [1] event MotionNotify 1082 81
+[   70.827] [1] event MotionNotify 1072 81
+[   70.829] [1] event MotionNotify 1060 80
+[   70.830] [1] event MotionNotify 1048 79
+[   70.842] [1] event MotionNotify 1036 79
+[   70.843] [1] event MotionNotify 1022 78
+[   70.844] [1] event MotionNotify 1016 78
+[   70.845] [1] event MotionNotify 1007 78
+[   70.858] [1] event MotionNotify 996 78
+[   70.875] [1] event MotionNotify 987 78
+[   70.876] [1] event MotionNotify 978 78
+[   70.877] [1] event MotionNotify 966 78
+[   70.878] [1] event MotionNotify 950 78
+[   70.879] [1] event MotionNotify 942 78
+[   70.892] [1] event MotionNotify 936 78
+[   70.893] [1] event MotionNotify 932 78
+[   70.894] [1] event MotionNotify 926 78
+[   70.895] [1] event MotionNotify 921 78
+[   70.908] [1] event MotionNotify 914 78
+[   70.910] [1] event MotionNotify 909 78
+[   70.911] [1] event MotionNotify 906 78
+[   70.925] [1] event MotionNotify 902 78
+[   70.926] [1] event MotionNotify 899 78
+[   70.927] [1] event MotionNotify 894 78
+[   70.942] [1] event MotionNotify 889 78
+[   70.943] [1] event MotionNotify 885 79
+[   70.944] [1] event MotionNotify 881 80
+[   70.945] [1] event MotionNotify 878 80
+[   70.958] [1] event MotionNotify 874 81
+[   70.975] [1] event MotionNotify 870 82
+[   70.976] [1] event MotionNotify 867 83
+[   70.977] [1] event MotionNotify 864 83
+[   70.978] [1] event MotionNotify 862 83
+[   70.979] [1] event MotionNotify 857 84
+[   70.992] [1] event MotionNotify 853 85
+[   70.993] [1] event MotionNotify 846 87
+[   70.994] [1] event MotionNotify 836 90
+[   70.995] [1] event MotionNotify 830 94
+[   71.008] [1] event MotionNotify 827 96
+[   71.025] [1] event MotionNotify 824 99
+[   71.026] [1] event MotionNotify 818 103
+[   71.027] [1] event MotionNotify 813 106
+[   71.028] [1] event MotionNotify 808 111
+[   71.029] [1] event MotionNotify 802 115
+[   71.042] [1] event MotionNotify 793 120
+[   71.043] [1] event MotionNotify 788 125
+[   71.044] [1] event MotionNotify 783 130
+[   71.045] [1] event MotionNotify 778 134
+[   71.058] [1] event MotionNotify 773 139
+[   71.075] [1] event MotionNotify 768 144
+[   71.076] [1] event MotionNotify 762 149
+[   71.077] [1] event MotionNotify 758 154
+[   71.078] [1] event MotionNotify 754 158
+[   71.079] [1] event MotionNotify 751 161
+[   71.092] [1] event MotionNotify 745 167
+[   71.093] [1] event MotionNotify 741 171
+[   71.094] [1] event MotionNotify 736 178
+[   71.095] [1] event MotionNotify 733 182
+[   71.108] [1] event MotionNotify 729 187
+[   71.110] [1] event MotionNotify 724 193
+[   71.111] [1] event MotionNotify 718 198
+[   71.125] [1] event MotionNotify 713 203
+[   71.126] [1] event MotionNotify 710 207
+[   71.127] [1] event MotionNotify 704 213
+[   71.142] [1] event MotionNotify 698 218
+[   71.143] [1] event MotionNotify 695 222
+[   71.144] [1] event MotionNotify 691 226
+[   71.145] [1] event MotionNotify 686 229
+[   71.158] [1] event MotionNotify 683 232
+[   71.160] [1] event MotionNotify 682 235
+[   71.161] [1] event MotionNotify 680 237
+[   71.175] [1] event MotionNotify 677 238
+[   71.176] [1] event MotionNotify 676 239
+[   71.192] [1] event MotionNotify 675 240
+[   71.193] [1] event MotionNotify 674 240
+[   71.194] [1] event MotionNotify 674 241
+[   71.225] [1] event MotionNotify 673 241
+[   71.308] [1] event MotionNotify 672 241
+[   71.310] [1] event MotionNotify 671 241
+[   71.375] [1] event MotionNotify 670 241
+[   71.442] [1] event MotionNotify 669 241
+[   73.925] [1] event MotionNotify 669 242
+[   73.928] [1] event MotionNotify 669 243
+[   73.942] [1] event MotionNotify 668 245
+[   73.943] [1] event MotionNotify 665 245
+[   74.042] [1] event MotionNotify 664 245
+[   74.043] [1] event MotionNotify 661 245
+[   74.044] [1] event MotionNotify 658 245
+[   74.075] [1] event MotionNotify 657 245
+[   74.076] [1] event MotionNotify 656 245
+[   74.225] [1] event MotionNotify 655 245
+[   74.275] [1] event MotionNotify 653 246
+[   74.276] [1] event MotionNotify 651 247
+[   74.277] [1] event MotionNotify 650 248
+[   74.278] [1] event MotionNotify 649 249
+[   74.292] [1] event MotionNotify 648 250
+[   74.293] [1] event MotionNotify 646 250
+[   74.294] [1] event MotionNotify 645 252
+[   74.309] [1] event MotionNotify 644 253
+[   74.311] [1] event MotionNotify 643 254
+[   74.312] [1] event MotionNotify 641 255
+[   74.325] [1] event MotionNotify 639 257
+[   74.326] [1] event MotionNotify 636 260
+[   74.342] [1] event MotionNotify 635 260
+[   74.343] [1] event MotionNotify 632 261
+[   74.344] [1] event MotionNotify 630 263
+[   74.345] [1] event MotionNotify 626 264
+[   74.359] [1] event MotionNotify 625 265
+[   74.360] [1] event MotionNotify 623 266
+[   74.361] [1] event MotionNotify 622 267
+[   74.375] [1] event MotionNotify 620 269
+[   74.377] [1] event MotionNotify 616 269
+[   74.378] [1] event MotionNotify 613 272
+[   74.392] [1] event MotionNotify 611 274
+[   74.393] [1] event MotionNotify 607 277
+[   74.394] [1] event ButtonPress 1 607 277
+[   74.395] [1] event MotionNotify 605 279
+[   74.396] [1] event ButtonPress 1 605 279
+[   74.398] [1] event MotionNotify 600 283
+[   74.409] [1] event MotionNotify 595 288
+[   74.410] [1] event MotionNotify 590 294
+[   74.411] [1] event MotionNotify 587 297
+[   74.425] [1] event MotionNotify 584 300
+[   74.426] [1] event MotionNotify 581 304
+[   74.427] [1] event MotionNotify 578 307
+[   74.442] [1] event MotionNotify 576 310
+[   74.443] [1] event MotionNotify 573 313
+[   74.444] [1] event MotionNotify 571 315
+[   74.445] [1] event MotionNotify 569 317
+[   74.459] [1] event MotionNotify 567 319
+[   74.460] [1] event MotionNotify 566 321
+[   74.461] [1] event MotionNotify 563 322
+[   74.475] [1] event MotionNotify 563 323
+[   74.476] [1] event MotionNotify 562 324
+[   74.492] [1] event MotionNotify 561 325
+[   74.493] [1] event MotionNotify 560 325
+[   74.509] [1] event ButtonRelease 1 560 325
+[   74.510] [1] event MotionNotify 560 326
+[   74.511] [1] event ButtonRelease 1 560 326
+[   74.512] [1] event MotionNotify 559 326
+[   74.825] [1] event MotionNotify 558 326
+[   75.126] [1] event MotionNotify 557 326
+[   75.626] [1] event MotionNotify 556 326
+[   75.628] [1] event MotionNotify 555 326
+[   75.629] [1] event MotionNotify 553 326
+[   75.630] [1] event MotionNotify 552 326
+[   75.642] [1] event MotionNotify 550 326
+[   75.742] [1] event MotionNotify 552 326
+[   75.744] [1] event MotionNotify 553 326
+[   75.745] [1] event MotionNotify 554 326
+[   75.759] [1] event MotionNotify 557 326
+[   75.760] [1] event MotionNotify 558 326
+[   75.761] [1] event MotionNotify 560 326
+[   75.776] [1] event MotionNotify 561 326
+[   75.792] [1] event MotionNotify 553 326
+[   75.794] [1] event MotionNotify 545 325
+[   75.795] [1] event MotionNotify 536 324
+[   75.796] [1] event MotionNotify 529 321
+[   75.809] [1] event MotionNotify 524 320
+[   75.810] [1] event MotionNotify 520 318
+[   75.811] [1] event MotionNotify 519 317
+[   75.826] [1] event MotionNotify 516 317
+[   75.827] [1] event MotionNotify 514 317
+[   75.843] [1] event MotionNotify 513 317
+[   75.844] [1] event MotionNotify 512 317
+[   75.845] [1] event MotionNotify 511 317
+[   75.859] [1] event MotionNotify 510 317
+[   75.860] [1] event MotionNotify 509 317
+[   75.876] [1] event MotionNotify 508 317
+[   75.893] [1] event MotionNotify 507 317
+[   75.894] [1] event MotionNotify 506 317
+[   75.895] [1] event MotionNotify 505 317
+[   75.926] [1] event MotionNotify 504 317
+[   75.943] [1] event MotionNotify 503 317
+[   75.944] [1] event MotionNotify 502 317
+[   75.945] [1] event MotionNotify 501 317
+[   75.976] [1] event MotionNotify 500 317
+[   76.009] [1] event MotionNotify 499 317
+[   76.010] [1] event MotionNotify 498 317
+[   76.026] [1] event MotionNotify 497 317
+[   76.027] [1] event MotionNotify 496 317
+[   76.043] [1] event MotionNotify 495 317
+[   76.044] [1] event MotionNotify 494 316
+[   76.059] [1] event MotionNotify 493 315
+[   76.109] [1] event MotionNotify 492 315
+[   76.110] [1] event MotionNotify 491 315
+[   76.111] [1] event MotionNotify 490 315
+[   76.143] [1] event MotionNotify 489 315
+[   76.144] [1] event MotionNotify 488 314
+[   76.159] [1] event MotionNotify 487 313
+[   76.176] [1] event MotionNotify 486 312
+[   76.177] [1] event MotionNotify 485 311
+[   76.209] [1] event MotionNotify 484 307
+[   76.210] [1] event MotionNotify 481 303
+[   76.211] [1] event MotionNotify 481 298
+[   76.212] [1] event MotionNotify 479 293
+[   76.213] [1] event MotionNotify 476 288
+[   76.226] [1] event MotionNotify 475 283
+[   76.227] [1] event MotionNotify 472 279
+[   76.228] [1] event MotionNotify 471 275
+[   76.243] [1] event MotionNotify 471 273
+[   76.244] [1] event MotionNotify 470 269
+[   76.245] [1] event MotionNotify 470 267
+[   76.360] [1] event MotionNotify 468 266
+[   76.361] [1] event MotionNotify 456 266
+[   76.362] [1] event MotionNotify 443 266
+[   76.363] [1] event MotionNotify 434 266
+[   76.376] [1] event MotionNotify 423 266
+[   76.377] [1] event MotionNotify 415 266
+[   80.034] gx: after 80 s
+[   80.036] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   86.476] STAGE input-keyboard begin
+[   90.038] gx: after 90 s
+[   90.039] gx: budgets now: kernel blocks 357 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   94.495] STAGE input-keyboard end rc=0
+[   94.552] [1] event KeyPress e e
+[   94.553] [1] event KeyRelease e
+[   94.554] [1] event KeyPress c c
+[   94.555] [1] event KeyRelease c
+[   94.556] [1] event KeyPress h h
+[   94.557] [1] event KeyRelease h
+[   94.558] [1] event KeyPress o o
+[   94.559] [1] event KeyRelease o
+[   99.815] [1] event KeyPress Escape
+[   99.982] [1] event KeyRelease Escape
+[  100.044] gx: after 100 s
+[  100.045] gx: budgets now: kernel blocks 351 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  100.065] guest info: x11: display closed; 2373 events made
+[  100.066] [1] input-echo: 256 events, ended by Escape
+[  100.067] [1] PASS
+[  100.069] gx: budgets after the program: kernel blocks 366 (at most 369 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[  100.070] STAGE input-echo end rc=0
+[  100.072] TEST input-echo PASS (exit 0, 97106 ms)
+[  100.072] TEST mini-loop begin: /usr/bin/box64
+[  100.073] STAGE mini-loop begin
+[  100.075] STAGE next stop-threads begin
+[  100.077] STAGE next stop-threads end rc=0
+[  100.078] STAGE next close-fds begin
+[  100.080] STAGE next close-fds end rc=0
+[  100.082] gl: 5830 frames on the window
+[  100.082] STAGE next reset begin
+[  100.098] STAGE next reset end rc=0
+[  100.129] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 28 ms
+[  100.130] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[  100.140] gx: 17 MB of code patched in 10 ms
+[  100.149] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[  100.156] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[  100.161] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[  100.164] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[  100.166] gx: clone(0x4111) asks for a process, which is not supported
+[  100.168] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[  100.169] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[  100.170] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[  100.177] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[  100.178] [2] [BOX64] Counted 22 Env var
+[  100.179] [2] [BOX64] Library search path: 
+[  100.180] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[  100.181] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/mini-loop
+[  100.182] [2] [BOX64] BOX64ENV: Variables overridden:
+[  100.183] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[  100.184] [2] 	BOX64_LOG=1
+[  100.185] [2] 	BOX64_NOBANNER=1
+[  100.186] [2] 	BOX64_NOSIGSEGV=1
+[  100.187] [2] 	BOX64_NOSIGILL=1
+[  100.188] [2] 	BOX64_DYNAREC=0
+[  100.189] [2] [BOX64] argv[1]="60"
+[  100.192] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "mini-loop"
+[  100.194] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x4422ed0000-0x4422f25000 (file offset 0)
+[  100.196] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x4422f30000-0x4422f73000 (file offset 0)
+[  100.198] gx: code of /usr/lib/libnx2host.so at 0x4422f80000-0x4422fa1000 (file offset 0)
+[  100.208] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[  100.209] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[  100.211] [2] [BOX64] Using native(wrapped) libX11.so.6
+[  100.212] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x4422fb0000-0x4422fd1000 (file offset 0)
+[  100.220] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[  100.222] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x4422fe0000-0x4423001000 (file offset 0)
+[  100.229] [2] [BOX64] Using native(wrapped) libXau.so.6
+[  100.230] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x4423010000-0x4423031000 (file offset 0)
+[  100.232] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[  100.234] [2] [BOX64] Using native(wrapped) libc.so.6
+[  100.241] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[  100.243] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423040000-0x4423061000 (file offset 0)
+[  100.244] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[  100.245] [2] [BOX64] Using native(wrapped) libdl.so.2
+[  100.247] [2] [BOX64] Using native(wrapped) libutil.so.1
+[  100.248] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[  100.249] [2] [BOX64] Using native(wrapped) librt.so.1
+[  100.250] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423070000-0x44230a2000 (file offset 0)
+[  100.252] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x44230b0000-0x44230d1000 (file offset 0)
+[  100.254] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[  100.255] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[  100.256] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[  100.257] guest info: libGL: the host has none of: glDebugMessageCallbackAMD glGetnColorTable glGetnCompressedTexImage glGetnConvolutionFilter glGetnHistogram glGetnMapdv glGetnMapfv glGetnMapiv glGetnMinmax glGetnPixelMapfv glGetnPixelMapuiv glGetnPixelMapusv glGetnPolygonStipple glGetnSeparableFilter glGetnTexImage glGetnUniformdv
+[  100.258] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[  100.260] guest info: x11: window 0x200001 is called "mini-loop"
+[  100.264] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[  100.265] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[  100.370] guest info: gl: frame 3 captured (1280x720) to /mnt/data/nx2-test/frames/mini-loop-3.png
+[  101.269] [1] mini-loop: 60 frames, 59.9 fps
+[  102.269] [1] mini-loop: 120 frames, 59.9 fps
+[  103.269] [1] mini-loop: 180 frames, 60.0 fps
+[  104.269] [1] mini-loop: 240 frames, 60.0 fps
+[  105.269] [1] mini-loop: 300 frames, 60.0 fps
+[  106.270] [1] mini-loop: 360 frames, 60.0 fps
+[  107.270] [1] mini-loop: 420 frames, 60.0 fps
+[  108.270] [1] mini-loop: 480 frames, 60.0 fps
+[  109.271] [1] mini-loop: 540 frames, 60.0 fps
+[  110.048] gx: after 110 s
+[  110.049] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  110.271] [1] mini-loop: 600 frames, 60.0 fps
+[  111.271] [1] mini-loop: 660 frames, 60.0 fps
+[  112.271] [1] mini-loop: 720 frames, 60.0 fps
+[  113.272] [1] mini-loop: 780 frames, 60.0 fps
+[  114.272] [1] mini-loop: 840 frames, 60.0 fps
+[  115.272] [1] mini-loop: 900 frames, 60.0 fps
+[  116.273] [1] mini-loop: 960 frames, 60.0 fps
+[  117.273] [1] mini-loop: 1020 frames, 60.0 fps
+[  118.273] [1] mini-loop: 1080 frames, 60.0 fps
+[  119.274] [1] mini-loop: 1140 frames, 60.0 fps
+[  120.051] gx: after 120 s
+[  120.053] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  120.274] [1] mini-loop: 1200 frames, 60.0 fps
+[  121.274] [1] mini-loop: 1260 frames, 60.0 fps
+[  122.274] [1] mini-loop: 1320 frames, 60.0 fps
+[  123.275] [1] mini-loop: 1380 frames, 60.0 fps
+[  124.275] [1] mini-loop: 1440 frames, 60.0 fps
+[  125.275] [1] mini-loop: 1500 frames, 60.0 fps
+[  126.275] [1] mini-loop: 1560 frames, 60.0 fps
+[  127.276] [1] mini-loop: 1620 frames, 60.0 fps
+[  128.276] [1] mini-loop: 1680 frames, 60.0 fps
+[  129.277] [1] mini-loop: 1740 frames, 60.0 fps
+[  130.055] gx: after 130 s
+[  130.057] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  130.277] [1] mini-loop: 1800 frames, 60.0 fps
+[  131.277] [1] mini-loop: 1860 frames, 60.0 fps
+[  132.277] [1] mini-loop: 1920 frames, 60.0 fps
+[  133.278] [1] mini-loop: 1980 frames, 60.0 fps
+[  134.278] [1] mini-loop: 2040 frames, 60.0 fps
+[  135.278] [1] mini-loop: 2100 frames, 60.0 fps
+[  136.279] [1] mini-loop: 2160 frames, 60.0 fps
+[  137.279] [1] mini-loop: 2220 frames, 60.0 fps
+[  138.279] [1] mini-loop: 2280 frames, 60.0 fps
+[  139.279] [1] mini-loop: 2340 frames, 60.0 fps
+[  140.059] gx: after 140 s
+[  140.061] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  140.280] [1] mini-loop: 2400 frames, 60.0 fps
+[  141.280] [1] mini-loop: 2460 frames, 60.0 fps
+[  142.280] [1] mini-loop: 2520 frames, 60.0 fps
+[  143.280] [1] mini-loop: 2580 frames, 60.0 fps
+[  144.281] [1] mini-loop: 2640 frames, 60.0 fps
+[  145.281] [1] mini-loop: 2700 frames, 60.0 fps
+[  146.281] [1] mini-loop: 2760 frames, 60.0 fps
+[  147.282] [1] mini-loop: 2820 frames, 60.0 fps
+[  148.282] [1] mini-loop: 2880 frames, 60.0 fps
+[  149.282] [1] mini-loop: 2940 frames, 60.0 fps
+[  150.063] gx: after 150 s
+[  150.065] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  150.283] [1] mini-loop: 3000 frames, 60.0 fps
+[  151.283] [1] mini-loop: 3060 frames, 60.0 fps
+[  152.283] [1] mini-loop: 3120 frames, 60.0 fps
+[  153.284] [1] mini-loop: 3180 frames, 60.0 fps
+[  154.284] [1] mini-loop: 3240 frames, 60.0 fps
+[  155.284] [1] mini-loop: 3300 frames, 60.0 fps
+[  156.284] [1] mini-loop: 3360 frames, 60.0 fps
+[  157.285] [1] mini-loop: 3420 frames, 60.0 fps
+[  158.285] [1] mini-loop: 3480 frames, 60.0 fps
+[  159.285] [1] mini-loop: 3540 frames, 60.0 fps
+[  160.067] gx: after 160 s
+[  160.069] gx: budgets now: kernel blocks 355 (at most 369 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  160.335] guest info: x11: display closed; 5 events made
+[  160.337] [1] mini-loop: 3599 frames in 60.0 s: 60.0 fps (slowest frame 97.6 ms)
+[  160.339] [1] mini-loop: 594 GL calls per frame; one host call 0.44 us; host calls 0.26 ms per frame (2% of the frame)
+[  160.341] [1] mini-loop: work per frame before the swap 0.50 ms on average, 2.29 ms at worst
+[  160.342] [1] mini-loop: no input during the run
+[  160.343] [1] PASS
+[  160.344] gx: budgets after the program: kernel blocks 366 (at most 369 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[  160.345] STAGE mini-loop end rc=0
+[  160.347] TEST mini-loop PASS (exit 0, 60275 ms)
+[  160.348] TEST audio-stream begin: /usr/bin/box64
+[  160.349] STAGE audio-stream begin
+[  160.351] STAGE next stop-threads begin
+[  160.353] STAGE next stop-threads end rc=0
+[  160.354] STAGE next close-fds begin
+[  160.356] STAGE next close-fds end rc=0
+[  160.357] gl: 9429 frames on the window
+[  160.358] STAGE next reset begin
+[  160.373] STAGE next reset end rc=0
+[  160.404] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 28 ms
+[  160.405] gx: code of /usr/bin/box64 at 0x4421800000-0x442292b000 (file offset 0)
+[  160.415] gx: 17 MB of code patched in 10 ms
+[  160.424] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x4422bc0000-0x4422be7000 (file offset 0)
+[  160.432] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x4422c20000-0x4422dcf000 (file offset 0)
+[  160.437] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x4422df0000-0x4422e91000 (file offset 0)
+[  160.439] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x4422ea0000-0x4422ec3000 (file offset 0)
+[  160.442] gx: clone(0x4111) asks for a process, which is not supported
+[  160.443] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[  160.445] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[  160.446] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[  160.453] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[  160.455] [2] [BOX64] Counted 20 Env var
+[  160.456] [2] [BOX64] Library search path: 
+[  160.457] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[  160.458] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/audio
+[  160.459] [2] [BOX64] BOX64ENV: Variables overridden:
+[  160.461] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[  160.462] [2] 	BOX64_LOG=1
+[  160.463] [2] 	BOX64_NOBANNER=1
+[  160.464] [2] 	BOX64_NOSIGSEGV=1
+[  160.465] [2] 	BOX64_NOSIGILL=1
+[  160.466] [2] 	BOX64_DYNAREC=0
+[  160.467] [2] [BOX64] argv[1]="stream"
+[  160.468] [2] [BOX64] argv[2]="300"
+[  160.470] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "audio"
+[  160.472] gx: code of /usr/lib/aarch64-linux-gnu/libopenal.so.1.19.1 at 0x4422ed0000-0x4422fc6000 (file offset 0)
+[  160.474] gx: code of /usr/lib/aarch64-linux-gnu/libsndio.so.7.2 at 0x4422fd0000-0x4422ff3000 (file offset 0)
+[  160.476] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x4423000000-0x4423021000 (file offset 0)
+[  160.478] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x4423030000-0x4423051000 (file offset 0)
+[  160.479] gx: code of /usr/lib/aarch64-linux-gnu/libasound.so.2 at 0x4423060000-0x4423081000 (file offset 0)
+[  160.481] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x4423090000-0x44230c2000 (file offset 0)
+[  160.482] gx: code of /usr/lib/libnx2host.so at 0x44230d0000-0x44230f1000 (file offset 0)
+[  160.484] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x4423100000-0x4423121000 (file offset 0)
+[  160.493] [2] [BOX64] Using native(wrapped) libopenal.so.1
+[  160.494] [2] [BOX64] Using native(wrapped) libm.so.6
+[  160.495] [2] [BOX64] Using native(wrapped) libc.so.6
+[  160.503] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[  160.504] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[  160.506] [2] [BOX64] Using native(wrapped) libdl.so.2
+[  160.507] [2] [BOX64] Using native(wrapped) libutil.so.1
+[  160.508] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[  160.509] [2] [BOX64] Using native(wrapped) librt.so.1
+[  160.510] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[  160.512] audio: stream 1 open, 48000 Hz stereo, 3072 frames
+[  160.515] [1] OpenAL: OpenAL Community, 1.1 ALSOFT 1.19.1, device "OpenAL Soft"
+[  160.516] [1] stream: 300 s of 300/600/900 Hz, 0.1 s buffers at 44.1 kHz

@@ -89,3 +89,57 @@ builds (`070d8dde…`).
 A second run of the fixed build (the same checklist, the audio stream to
 the end if the owner wants it) settles the Joy-Con mouse, the four
 captures, the five minutes of sound and the baseline.
+
+## Second run (2026-12-02, handheld): the fixes on the console
+
+**Result: the fixes work; the list again stopped early** (the owner ended it
+as the five-minute stream began, so again no `tests done` line). 7 of the 8
+programs passed; the eighth, the stream, was not let run.
+
+- **Build:** `375e993ca136` (PR #34's branch). `ttr-nx2.nro`
+  `d4056fba…48dde`, `rootfs.ext4` `ae7b9122…0524`. Upload 216,416,347 bytes
+  in 20 s. Afterwards `data/nx2-test/list.txt` was deleted over FTP at the
+  owner's request, so the app starts its login again.
+- **Log:** `docs/hardware/runs/20261202-phase08-handheld-run2/runtime.log`
+  (3,040 lines; no addresses, no secrets; the typed `echo` is in it).
+- **Pictures:** all five captured, full size, and each matches its bench
+  golden image (llvmpipe) within the tolerance: gl-triangle 0 pixels off
+  (mean difference 0.025), gl-scene 67 (0.007 %), gl-shader 0, gl-rtt 108
+  (0.012 %), mini-loop 5 (0.001 %).
+- **Joy-Con 2 mouse: works.** `input: Joy-Con mouse device 0 seen (types
+  0x4)` (the right Joy-Con); samples with deltas (flags `0x3` while it
+  tracked); 2,312 `MotionNotify` in the echo, the cross moving with it, and
+  its shoulder clicks.
+- **Every click from the Joy-Con came twice** (`ButtonPress 1` two
+  milliseconds apart): its shoulder is both the mouse's button and the pad's
+  ZR, which the profile also makes button 1. Fixed after the run: the input
+  service lets the first press and the last release of a button through
+  (unit-tested; bench display 10 of 10 in both modes). Not yet on the console.
+- **Pad, + pad, sticks, touch, software keyboard:** as in the first run, now
+  with − (`Tab`) too; `echo` arrived as four key presses.
+- **Mini loop: the cubes showed.** `3599 frames in 60.0 s: 60.0 fps`
+  (v-sync; slowest frame 97.6 ms, once); `594 GL calls per frame; one host
+  call 0.44 us; 0.26 ms of GL calls per frame`; **work per frame before the
+  swap 0.50 ms on average, 2.29 ms at worst**: Phase 10's interpreter
+  baseline for this loop (the bench's M4: 0.20 ms).
+- **Audio:** the tone, 0 underruns. Five minutes: not run.
+- **Missing GL functions (16):** now named: `glDebugMessageCallbackAMD`,
+  the `glGetn*` robustness readers of the old imaging subset
+  (`glGetnColorTable`, `glGetnConvolutionFilter`, `glGetnHistogram`,
+  `glGetnMinmax`, `glGetnMap*`, `glGetnPixelMap*`, ...) and the like: none
+  is among the engine's 260.
+- The `av:` count lines were missing from both runs: they were printed after
+  a list's next program had started in place, so only at a list's end.
+  Fixed (printed before).
+- Budgets: at most 369 kernel blocks of 8,000, 18 code mappings of 512.
+
+### Criteria after the second run
+
+| Criterion | State |
+|---|---|
+| each graphics test shows the expected picture | **pass**: seen, and all five captures match the golden images |
+| five minutes of audio with zero underruns | **not run** (ended early twice, the owner's choice); everything played had 0 underruns |
+| pad, touch, Joy-Con 2 mouse, USB keyboard, USB mouse | pad, touch, **Joy-Con 2 mouse pass** (double clicks fixed after); USB not available |
+| software keyboard text as key events | **pass** |
+| dock and undock | **not run** (handheld only) |
+| the mini loop's interpreter baseline | **recorded**: 60 fps (v-sync), 0.50 ms of work per frame, 0.44 µs per GL call |

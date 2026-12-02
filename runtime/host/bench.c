@@ -614,6 +614,8 @@ void host_exit(int code)
 	console_flush_all();
 	if (gx_trace)
 		gmem_report();
+	// Each program's counts, before a list's next program starts in place.
+	bench_av_report();
 	if (runlist_active()) {
 		report_budgets("after the program");
 		// Starts the next program in place, unless the list is done.
@@ -621,7 +623,6 @@ void host_exit(int code)
 		code = runlist_failures() ? 1 : 0;
 	}
 	hostpipes_finish();
-	bench_av_report();
 	report_budgets("at exit");
 	log_printf("gx: exit %d\n", code);
 	log_flush();
