@@ -1,0 +1,792 @@
+[    0.001] ttr-nx2 (unofficial) Phase 7 build aa1848d5761a: 6 cores (mask 0x3f), host heap 2048 MB, kernel 256M
+[    0.002] STAGE kernel begin
+[    0.006] ui: default display 1920x1080 (rc 0x0), handheld mode: framebuffer 1920x1080
+[    0.008] STAGE ui-egl begin
+[    0.010] gx: network device 0, resolver from the console's settings
+[    0.035] [    0.008547] lkl_pci lkl_pci: probe with driver lkl_pci failed with error -1
+[    0.170] [    0.143991] Warning: unable to open an initial console.
+[    0.174] STAGE kernel end rc=0
+[    0.181] STAGE root begin
+[    0.193] STAGE ui-egl end rc=0
+[    0.197] ui: GL OpenGL ES 3.2 Mesa 26.2.2 (git-06d7dbdf83), zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.199] STAGE ui-shaders begin
+[    0.200] STAGE root end rc=0
+[    0.206] STAGE ui-shaders end rc=0
+[    0.215] ui: console colour setting dark (rc 0x0)
+[    0.220] ui: screen starting
+[    0.221] gx: /switch/ttr-nx2/data on /mnt/data: mounted
+[    0.222] ui: 1920x1080, dark theme, notice accepted earlier
+[    0.224] gx: /switch/ttr-nx2/game on /mnt/game: mounted
+[    0.225] gx: /switch/ttr-nx2/cache on /mnt/cache: mounted
+[    0.228] STAGE cache-tmp begin
+[    0.231] STAGE cache-tmp end rc=0
+[    0.233] STAGE ui-first-frame begin
+[    0.234] gx: /mnt/cache/tmp emptied: 0 file(s), 0 bytes
+[    0.236] gx: layout: programs and libraries at 243 GB, data at 106-234 GB, window 138 GB (arena 512 GB)
+[    0.237] gx: data at 0x1a87e00000, 127 GB of addresses, 6879 MB of memory; programs and libraries at 0x3cd1a00000, 1242 MB of addresses, 512 MB of memory; heap 2049 MB
+[    0.238] gx: budgets before the first program: kernel blocks 201 (at most 201 of 8000), code mappings 0 (at most 0), image pool 512 MB free of 512, process memory 6879 MB free
+[    0.241] STAGE ui-first-frame end rc=0
+[    0.245] gx: /mnt/data/nx2-test/list.txt chose /etc/console-x86_64.txt
+[    0.249] TEST x64-hello begin: /usr/bin/box64
+[    0.251] STAGE x64-hello begin
+[    0.254] gx: 15 programs in /etc/console-x86_64.txt
+[    0.293] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 33 ms
+[    0.294] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[    0.305] gx: 17 MB of code patched in 10 ms
+[    0.316] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[    0.324] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[    0.332] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[    0.335] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[    0.341] gx: clone(0x4111) asks for a process, which is not supported
+[    0.342] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.343] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.344] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.352] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.353] [2] [BOX64] Counted 20 Env var
+[    0.355] [2] [BOX64] Library search path: 
+[    0.356] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.357] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/hello
+[    0.358] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.360] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.361] [2] 	BOX64_LOG=1
+[    0.362] [2] 	BOX64_NOBANNER=1
+[    0.363] [2] 	BOX64_NOSIGSEGV=1
+[    0.365] [2] 	BOX64_NOSIGILL=1
+[    0.366] [2] 	BOX64_DYNAREC=0
+[    0.369] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "hello"
+[    0.378] [2] [BOX64] Using native(wrapped) libc.so.6
+[    0.387] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    0.389] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[    0.390] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    0.391] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    0.392] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    0.394] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    0.395] [2] [BOX64] Using native(wrapped) librt.so.1
+[    0.396] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    0.399] [1] hello from x86-64: /opt/ttr-nx2/tests/x86_64/hello, machine x86_64, pid 100
+[    0.400] [1] PASS
+[    0.401] gx: budgets after the program: kernel blocks 282 (at most 282 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[    0.402] STAGE x64-hello end rc=0
+[    0.404] TEST x64-hello PASS (exit 0, 154 ms)
+[    0.405] TEST x64-hello-static begin: /usr/bin/box64
+[    0.406] STAGE x64-hello-static begin
+[    0.408] STAGE next stop-threads begin
+[    0.410] STAGE next stop-threads end rc=0
+[    0.411] STAGE next close-fds begin
+[    0.413] STAGE next close-fds end rc=0
+[    0.415] STAGE next reset begin
+[    0.431] STAGE next reset end rc=0
+[    0.465] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 31 ms
+[    0.466] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[    0.477] gx: 17 MB of code patched in 10 ms
+[    0.488] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[    0.490] gx: fresh memory is not cleared: cleared here
+[    0.496] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[    0.502] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[    0.504] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[    0.507] gx: clone(0x4111) asks for a process, which is not supported
+[    0.508] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.510] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.511] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.518] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.521] [2] [BOX64] Counted 20 Env var
+[    0.522] [2] [BOX64] Library search path: 
+[    0.523] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.524] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/hello-static
+[    0.525] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.527] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.528] [2] 	BOX64_LOG=1
+[    0.529] [2] 	BOX64_NOBANNER=1
+[    0.530] [2] 	BOX64_NOSIGSEGV=1
+[    0.532] [2] 	BOX64_NOSIGILL=1
+[    0.533] [2] 	BOX64_DYNAREC=0
+[    0.543] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "hello-static"
+[    0.544] [2] [BOX64] Warning, box64 is not really compatible with staticaly linked binaries. Expect crash!
+[    0.554] [1] hello from x86-64: /opt/ttr-nx2/tests/x86_64/hello-static, machine x86_64, pid 100
+[    0.556] [1] PASS
+[    0.557] gx: budgets after the program: kernel blocks 264 (at most 282 of 8000), code mappings 8 (at most 10), image pool 489 MB free of 512, process memory 6862 MB free
+[    0.558] STAGE x64-hello-static end rc=0
+[    0.560] TEST x64-hello-static PASS (exit 0, 154 ms)
+[    0.560] TEST x64-sysinfo begin: /usr/bin/box64
+[    0.561] STAGE x64-sysinfo begin
+[    0.563] STAGE next stop-threads begin
+[    0.566] STAGE next stop-threads end rc=0
+[    0.568] STAGE next close-fds begin
+[    0.570] STAGE next close-fds end rc=0
+[    0.571] STAGE next reset begin
+[    0.586] STAGE next reset end rc=0
+[    0.620] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 30 ms
+[    0.621] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[    0.631] gx: 17 MB of code patched in 10 ms
+[    0.639] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[    0.646] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[    0.651] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[    0.653] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[    0.656] gx: clone(0x4111) asks for a process, which is not supported
+[    0.657] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.658] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.659] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.667] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.668] [2] [BOX64] Counted 20 Env var
+[    0.669] [2] [BOX64] Library search path: 
+[    0.670] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.671] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/sysinfo
+[    0.672] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.674] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.675] [2] 	BOX64_LOG=1
+[    0.676] [2] 	BOX64_NOBANNER=1
+[    0.677] [2] 	BOX64_NOSIGSEGV=1
+[    0.678] [2] 	BOX64_NOSIGILL=1
+[    0.679] [2] 	BOX64_DYNAREC=0
+[    0.688] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "sysinfo"
+[    0.697] [2] [BOX64] Using native(wrapped) libc.so.6
+[    0.705] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    0.707] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[    0.708] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    0.710] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    0.711] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    0.712] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    0.713] [2] [BOX64] Using native(wrapped) librt.so.1
+[    0.715] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    0.755] [1] sysinfo: 6 processor(s) online, affinity 6, /proc/cpuinfo: 6 processor line(s), model "model name	: Unknown CPU"
+[    0.756] [1] sysinfo: cpuid vendor "GenuineIntel", max leaf 22
+[    0.757] [1] sysinfo: /proc/self/exe -> /opt/ttr-nx2/tests/x86_64/sysinfo
+[    0.758] [1] sysinfo: personality = 0, errno 0
+[    0.759] [1] sysinfo: membarrier(QUERY) = 543, errno 0
+[    0.760] [1] sysinfo: uname Linux 6.12.0+ x86_64
+[    0.761] [1] sysinfo: /proc/self/maps has 43 line(s); first: 00001000-1a87e00000 ---p 00000000 00:00 0                          [gx host]
+[    0.762] [1] PASS
+[    0.763] gx: budgets after the program: kernel blocks 282 (at most 282 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[    0.765] STAGE x64-sysinfo end rc=0
+[    0.767] TEST x64-sysinfo PASS (exit 0, 206 ms)
+[    0.768] TEST x64-threads begin: /usr/bin/box64
+[    0.769] STAGE x64-threads begin
+[    0.770] STAGE next stop-threads begin
+[    0.772] STAGE next stop-threads end rc=0
+[    0.773] STAGE next close-fds begin
+[    0.775] STAGE next close-fds end rc=0
+[    0.776] STAGE next reset begin
+[    0.791] STAGE next reset end rc=0
+[    0.831] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 35 ms
+[    0.832] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[    0.843] gx: 17 MB of code patched in 10 ms
+[    0.851] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[    0.856] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[    0.861] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[    0.863] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[    0.867] gx: clone(0x4111) asks for a process, which is not supported
+[    0.868] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.869] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.870] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.877] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.878] [2] [BOX64] Counted 20 Env var
+[    0.880] [2] [BOX64] Library search path: 
+[    0.881] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.883] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/threads
+[    0.884] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.885] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.886] [2] 	BOX64_LOG=1
+[    0.887] [2] 	BOX64_NOBANNER=1
+[    0.888] [2] 	BOX64_NOSIGSEGV=1
+[    0.889] [2] 	BOX64_NOSIGILL=1
+[    0.890] [2] 	BOX64_DYNAREC=0
+[    0.892] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "threads"
+[    0.900] [2] [BOX64] Using native(wrapped) libc.so.6
+[    0.908] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    0.909] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[    0.911] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    0.912] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    0.915] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    0.916] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    0.917] [2] [BOX64] Using native(wrapped) librt.so.1
+[    0.918] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    1.103] [1] threads: 8 threads x 20000 locked increments = 160000
+[    1.105] [1] PASS
+[    1.106] gx: budgets after the program: kernel blocks 347 (at most 347 of 8000), code mappings 9 (at most 10), image pool 472 MB free of 512, process memory 6855 MB free
+[    1.107] STAGE x64-threads end rc=0
+[    1.109] TEST x64-threads PASS (exit 0, 341 ms)
+[    1.110] TEST x64-fp begin: /usr/bin/box64
+[    1.111] STAGE x64-fp begin
+[    1.112] STAGE next stop-threads begin
+[    1.114] STAGE next stop-threads end rc=0
+[    1.116] STAGE next close-fds begin
+[    1.118] STAGE next close-fds end rc=0
+[    1.119] STAGE next reset begin
+[    1.135] STAGE next reset end rc=0
+[    1.166] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 27 ms
+[    1.167] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[    1.177] gx: 17 MB of code patched in 10 ms
+[    1.190] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[    1.197] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[    1.202] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[    1.204] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[    1.207] gx: clone(0x4111) asks for a process, which is not supported
+[    1.208] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    1.209] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    1.210] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    1.217] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    1.218] [2] [BOX64] Counted 20 Env var
+[    1.219] [2] [BOX64] Library search path: 
+[    1.220] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    1.221] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/fp
+[    1.222] [2] [BOX64] BOX64ENV: Variables overridden:
+[    1.223] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    1.224] [2] 	BOX64_LOG=1
+[    1.225] [2] 	BOX64_NOBANNER=1
+[    1.226] [2] 	BOX64_NOSIGSEGV=1
+[    1.227] [2] 	BOX64_NOSIGILL=1
+[    1.228] [2] 	BOX64_DYNAREC=0
+[    1.230] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "fp"
+[    1.239] [2] [BOX64] Using native(wrapped) libm.so.6
+[    1.241] [2] [BOX64] Using native(wrapped) libc.so.6
+[    1.248] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    1.250] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[    1.251] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    1.252] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    1.253] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    1.254] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    1.255] [2] [BOX64] Using native(wrapped) librt.so.1
+[    1.257] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    1.258] [1] fp: double, SSE, SSE2, SSSE3, MXCSR and x87 checked
+[    1.260] [1] PASS
+[    1.261] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[    1.262] STAGE x64-fp end rc=0
+[    1.264] TEST x64-fp PASS (exit 0, 154 ms)
+[    1.264] TEST x64-alloc begin: /usr/bin/box64
+[    1.266] STAGE x64-alloc begin
+[    1.268] STAGE next stop-threads begin
+[    1.270] STAGE next stop-threads end rc=0
+[    1.271] STAGE next close-fds begin
+[    1.273] STAGE next close-fds end rc=0
+[    1.274] STAGE next reset begin
+[    1.289] STAGE next reset end rc=0
+[    1.327] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 35 ms
+[    1.328] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[    1.338] gx: 17 MB of code patched in 10 ms
+[    1.346] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[    1.353] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[    1.357] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[    1.359] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[    1.362] gx: clone(0x4111) asks for a process, which is not supported
+[    1.363] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    1.364] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    1.366] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    1.373] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    1.375] [2] [BOX64] Counted 20 Env var
+[    1.376] [2] [BOX64] Library search path: 
+[    1.377] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    1.378] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/alloc
+[    1.379] [2] [BOX64] BOX64ENV: Variables overridden:
+[    1.380] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    1.381] [2] 	BOX64_LOG=1
+[    1.383] [2] 	BOX64_NOBANNER=1
+[    1.384] [2] 	BOX64_NOSIGSEGV=1
+[    1.385] [2] 	BOX64_NOSIGILL=1
+[    1.386] [2] 	BOX64_DYNAREC=0
+[    1.388] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "alloc"
+[    1.397] [2] [BOX64] Using native(wrapped) libc.so.6
+[    1.405] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    1.406] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[    1.407] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    1.409] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    1.410] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    1.411] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    1.412] [2] [BOX64] Using native(wrapped) librt.so.1
+[    1.413] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    5.234] ui: frames 304 (starting): frame ms p50 16.7 p95 17.0 max 31.5; redraws 40, draw ms p95 5.4
+[   10.002] gx: after 10 s
+[   10.004] gx: budgets now: kernel blocks 269 (at most 347 of 8000), code mappings 9 (at most 10), image pool 489 MB free of 512, process memory 6742 MB free
+[   10.236] ui: frames 300 (starting): frame ms p50 16.7 p95 16.8 max 17.0; redraws 40, draw ms p95 5.3
+[   15.237] ui: frames 300 (starting): frame ms p50 16.7 p95 16.8 max 16.9; redraws 40, draw ms p95 5.3
+[   20.006] gx: after 20 s
+[   20.007] gx: budgets now: kernel blocks 267 (at most 347 of 8000), code mappings 9 (at most 10), image pool 489 MB free of 512, process memory 6737 MB free
+[   20.239] ui: frames 300 (starting): frame ms p50 16.7 p95 16.8 max 17.1; redraws 40, draw ms p95 5.3
+[   25.240] ui: frames 300 (starting): frame ms p50 16.7 p95 16.8 max 17.1; redraws 40, draw ms p95 5.3
+[   25.263] [1] alloc: 100000 operations, at most 2561 blocks and 110220 KB live
+[   25.264] [1] PASS
+[   25.266] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6741 MB free
+[   25.267] STAGE x64-alloc end rc=0
+[   25.269] TEST x64-alloc PASS (exit 0, 24004 ms)
+[   25.269] TEST x64-jmp begin: /usr/bin/box64
+[   25.270] STAGE x64-jmp begin
+[   25.272] STAGE next stop-threads begin
+[   25.274] STAGE next stop-threads end rc=0
+[   25.276] STAGE next close-fds begin
+[   25.277] STAGE next close-fds end rc=0
+[   25.279] STAGE next reset begin
+[   25.295] STAGE next reset end rc=0
+[   25.331] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 33 ms
+[   25.332] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   25.342] gx: 17 MB of code patched in 10 ms
+[   25.350] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   25.356] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   25.361] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   25.363] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   25.365] gx: clone(0x4111) asks for a process, which is not supported
+[   25.367] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   25.368] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   25.369] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   25.377] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   25.378] [2] [BOX64] Counted 20 Env var
+[   25.379] [2] [BOX64] Library search path: 
+[   25.380] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   25.381] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/jmp
+[   25.382] [2] [BOX64] BOX64ENV: Variables overridden:
+[   25.384] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   25.385] [2] 	BOX64_LOG=1
+[   25.386] [2] 	BOX64_NOBANNER=1
+[   25.387] [2] 	BOX64_NOSIGSEGV=1
+[   25.388] [2] 	BOX64_NOSIGILL=1
+[   25.389] [2] 	BOX64_DYNAREC=0
+[   25.392] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "jmp"
+[   25.400] [2] [BOX64] Using native(wrapped) libc.so.6
+[   25.408] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   25.409] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   25.411] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   25.412] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   25.413] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   25.414] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   25.415] [2] [BOX64] Using native(wrapped) librt.so.1
+[   25.416] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   25.418] [1] jmp: 50-deep longjmp, 1000 rounds, sigsetjmp (mask restored: yes)
+[   25.419] [1] PASS
+[   25.421] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   25.421] STAGE x64-jmp end rc=0
+[   25.424] TEST x64-jmp PASS (exit 0, 154 ms)
+[   25.424] TEST x64-time begin: /usr/bin/box64
+[   25.425] STAGE x64-time begin
+[   25.427] STAGE next stop-threads begin
+[   25.429] STAGE next stop-threads end rc=0
+[   25.431] STAGE next close-fds begin
+[   25.432] STAGE next close-fds end rc=0
+[   25.434] STAGE next reset begin
+[   25.450] STAGE next reset end rc=0
+[   25.485] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 33 ms
+[   25.486] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   25.496] gx: 17 MB of code patched in 10 ms
+[   25.504] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   25.510] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   25.515] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   25.517] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   25.519] gx: clone(0x4111) asks for a process, which is not supported
+[   25.521] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   25.522] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   25.523] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   25.531] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   25.532] [2] [BOX64] Counted 20 Env var
+[   25.533] [2] [BOX64] Library search path: 
+[   25.534] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   25.535] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/time
+[   25.537] [2] [BOX64] BOX64ENV: Variables overridden:
+[   25.538] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   25.539] [2] 	BOX64_LOG=1
+[   25.540] [2] 	BOX64_NOBANNER=1
+[   25.541] [2] 	BOX64_NOSIGSEGV=1
+[   25.542] [2] 	BOX64_NOSIGILL=1
+[   25.543] [2] 	BOX64_DYNAREC=0
+[   25.545] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "time"
+[   25.554] [2] [BOX64] Using native(wrapped) libc.so.6
+[   25.563] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   25.564] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   25.566] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   25.567] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   25.568] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   25.569] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   25.570] [2] [BOX64] Using native(wrapped) librt.so.1
+[   25.572] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   26.247] [1] time: rdtsc 2.00 GHz, sleep of 0.3 s measured 0.473 s, 0.673 s of CPU (informational)
+[   26.249] [1] PASS
+[   26.250] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   26.251] STAGE x64-time end rc=0
+[   26.253] TEST x64-time PASS (exit 0, 828 ms)
+[   26.254] TEST x64-signals begin: /usr/bin/box64
+[   26.255] STAGE x64-signals begin
+[   26.257] STAGE next stop-threads begin
+[   26.259] STAGE next stop-threads end rc=0
+[   26.260] STAGE next close-fds begin
+[   26.262] STAGE next close-fds end rc=0
+[   26.264] STAGE next reset begin
+[   26.279] STAGE next reset end rc=0
+[   26.318] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 36 ms
+[   26.319] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   26.329] gx: 17 MB of code patched in 10 ms
+[   26.337] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   26.343] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   26.347] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   26.350] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   26.352] gx: clone(0x4111) asks for a process, which is not supported
+[   26.353] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   26.354] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   26.356] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   26.364] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   26.365] [2] [BOX64] Counted 20 Env var
+[   26.367] [2] [BOX64] Library search path: 
+[   26.368] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   26.369] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/signals
+[   26.370] [2] [BOX64] BOX64ENV: Variables overridden:
+[   26.371] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   26.372] [2] 	BOX64_LOG=1
+[   26.373] [2] 	BOX64_NOBANNER=1
+[   26.375] [2] 	BOX64_NOSIGSEGV=1
+[   26.376] [2] 	BOX64_NOSIGILL=1
+[   26.377] [2] 	BOX64_DYNAREC=0
+[   26.379] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "signals"
+[   26.388] [2] [BOX64] Using native(wrapped) libc.so.6
+[   26.396] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   26.397] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   26.399] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   26.400] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   26.401] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   26.402] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   26.403] [2] [BOX64] Using native(wrapped) librt.so.1
+[   26.404] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   27.608] [1] signals: handlers installed for 10 signals, SIGINT 2000 times; handler ran 0 time(s)
+[   27.609] [1] PASS
+[   27.611] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   27.612] STAGE x64-signals end rc=0
+[   27.614] TEST x64-signals PASS (exit 0, 1360 ms)
+[   27.614] TEST x64-ptrace begin: /usr/bin/box64
+[   27.615] STAGE x64-ptrace begin
+[   27.617] STAGE next stop-threads begin
+[   27.619] STAGE next stop-threads end rc=0
+[   27.621] STAGE next close-fds begin
+[   27.623] STAGE next close-fds end rc=0
+[   27.625] STAGE next reset begin
+[   27.640] STAGE next reset end rc=0
+[   27.673] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 30 ms
+[   27.678] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   27.689] gx: 17 MB of code patched in 15 ms
+[   27.697] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   27.703] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   27.710] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   27.712] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   27.715] gx: clone(0x4111) asks for a process, which is not supported
+[   27.716] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   27.717] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   27.718] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   27.726] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   27.727] [2] [BOX64] Counted 20 Env var
+[   27.728] [2] [BOX64] Library search path: 
+[   27.729] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   27.730] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/ptrace
+[   27.731] [2] [BOX64] BOX64ENV: Variables overridden:
+[   27.732] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   27.734] [2] 	BOX64_LOG=1
+[   27.735] [2] 	BOX64_NOBANNER=1
+[   27.736] [2] 	BOX64_NOSIGSEGV=1
+[   27.737] [2] 	BOX64_NOSIGILL=1
+[   27.738] [2] 	BOX64_DYNAREC=0
+[   27.740] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "ptrace"
+[   27.749] [2] [BOX64] Using native(wrapped) libc.so.6
+[   27.756] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   27.757] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   27.759] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   27.760] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   27.761] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   27.762] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   27.763] [2] [BOX64] Using native(wrapped) librt.so.1
+[   27.764] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   27.766] [1] ptrace(PTRACE_TRACEME) = 0, errno 0 (-)
+[   27.767] [1] syscall(SYS_ptrace, PTRACE_TRACEME) = -1, errno 1 (Operation not permitted)
+[   27.769] [1] PASS
+[   27.770] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   27.771] STAGE x64-ptrace end rc=0
+[   27.774] TEST x64-ptrace PASS (exit 0, 159 ms)
+[   27.774] TEST x64-dlopen begin: /usr/bin/box64
+[   27.775] STAGE x64-dlopen begin
+[   27.777] STAGE next stop-threads begin
+[   27.779] STAGE next stop-threads end rc=0
+[   27.780] STAGE next close-fds begin
+[   27.782] STAGE next close-fds end rc=0
+[   27.784] STAGE next reset begin
+[   27.799] STAGE next reset end rc=0
+[   27.839] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 36 ms
+[   27.840] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   27.851] gx: 17 MB of code patched in 10 ms
+[   27.858] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   27.865] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   27.870] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   27.873] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   27.876] gx: clone(0x4111) asks for a process, which is not supported
+[   27.877] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   27.878] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   27.879] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   27.887] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   27.888] [2] [BOX64] Counted 20 Env var
+[   27.890] [2] [BOX64] Library search path: 
+[   27.891] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   27.892] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/dlopen
+[   27.893] [2] [BOX64] BOX64ENV: Variables overridden:
+[   27.894] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   27.895] [2] 	BOX64_LOG=1
+[   27.896] [2] 	BOX64_NOBANNER=1
+[   27.897] [2] 	BOX64_NOSIGSEGV=1
+[   27.898] [2] 	BOX64_NOSIGILL=1
+[   27.900] [2] 	BOX64_DYNAREC=0
+[   27.901] [2] [BOX64] argv[1]="/opt/ttr-nx2/tests/x86_64/libx64plugin.so"
+[   27.903] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "dlopen"
+[   27.912] [2] [BOX64] Using native(wrapped) libc.so.6
+[   27.920] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   27.921] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   27.923] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   27.924] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   27.925] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   27.926] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   27.927] [2] [BOX64] Using native(wrapped) librt.so.1
+[   27.928] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   27.937] [2] [BOX64] Warning: Mmap64 for (@0x7ffffffff000 0x4020) for elf "/opt/ttr-nx2/tests/x86_64/libx64plugin.so" returned 0x1a97ee5000(0x1a97ee5000/0x1000) instead
+[   27.939] [2] [BOX64] Using emulated /opt/ttr-nx2/tests/x86_64/libx64plugin.so
+[   27.947] [2] [BOX64] Using native(wrapped) libm.so.6
+[   27.949] [2] [BOX64] Error loading needed lib libdoes-not-exist.so.9
+[   27.950] [2] [BOX64] Warning: Cannot dlopen("libdoes-not-exist.so.9"/0x1a97e59105, 2)
+[   27.951] [1] dlopen: x86-64 library loaded, called, called back, closed
+[   27.952] [1] PASS
+[   27.953] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   27.954] STAGE x64-dlopen end rc=0
+[   27.957] TEST x64-dlopen PASS (exit 0, 183 ms)
+[   27.958] TEST x64-cxx begin: /usr/bin/box64
+[   27.959] STAGE x64-cxx begin
+[   27.961] STAGE next stop-threads begin
+[   27.962] STAGE next stop-threads end rc=0
+[   27.964] STAGE next close-fds begin
+[   27.966] STAGE next close-fds end rc=0
+[   27.967] STAGE next reset begin
+[   27.983] STAGE next reset end rc=0
+[   28.019] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 33 ms
+[   28.020] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   28.030] gx: 17 MB of code patched in 10 ms
+[   28.038] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   28.047] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   28.051] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   28.054] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   28.057] gx: clone(0x4111) asks for a process, which is not supported
+[   28.058] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   28.059] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   28.060] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   28.068] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   28.069] [2] [BOX64] Counted 20 Env var
+[   28.071] [2] [BOX64] Library search path: 
+[   28.072] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   28.074] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/cxx
+[   28.075] [2] [BOX64] BOX64ENV: Variables overridden:
+[   28.076] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   28.077] [2] 	BOX64_LOG=1
+[   28.078] [2] 	BOX64_NOBANNER=1
+[   28.080] [2] 	BOX64_NOSIGSEGV=1
+[   28.081] [2] 	BOX64_NOSIGILL=1
+[   28.082] [2] 	BOX64_DYNAREC=0
+[   28.086] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "cxx"
+[   28.099] [2] [BOX64] Warning: Mmap64 for (@0x7ffffffff000 0x275108) for elf "/usr/lib/box64-x86_64-linux-gnu/libstdc++.so.6" returned 0x1a99000000(0x1a99000000/0x1000) instead
+[   28.109] [2] [BOX64] Using emulated /usr/lib/box64-x86_64-linux-gnu/libstdc++.so.6
+[   28.112] [2] [BOX64] Warning: Mmap64 for (@0x7ffffffff000 0x2c3a8) for elf "/usr/lib/box64-x86_64-linux-gnu/libgcc_s.so.1" returned 0x1a97ed5000(0x1a97ed5000/0x1000) instead
+[   28.114] [2] [BOX64] Using emulated /usr/lib/box64-x86_64-linux-gnu/libgcc_s.so.1
+[   28.116] [2] [BOX64] Using native(wrapped) libc.so.6
+[   28.124] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   28.125] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   28.127] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   28.128] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   28.129] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   28.130] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   28.132] [2] [BOX64] Using native(wrapped) librt.so.1
+[   28.133] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   28.141] [2] [BOX64] Using native(wrapped) libm.so.6
+[   28.294] [1] cxx: exceptions through 21 frames, rethrow, across threads; std::thread x6, async
+[   28.296] [1] PASS
+[   28.297] gx: budgets after the program: kernel blocks 329 (at most 347 of 8000), code mappings 9 (at most 10), image pool 477 MB free of 512, process memory 6857 MB free
+[   28.299] STAGE x64-cxx end rc=0
+[   28.301] TEST x64-cxx PASS (exit 0, 342 ms)
+[   28.301] TEST x64-files begin: /usr/bin/box64
+[   28.302] STAGE x64-files begin
+[   28.304] STAGE next stop-threads begin
+[   28.305] STAGE next stop-threads end rc=0
+[   28.308] STAGE next close-fds begin
+[   28.309] STAGE next close-fds end rc=0
+[   28.311] STAGE next reset begin
+[   28.326] STAGE next reset end rc=0
+[   28.360] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 31 ms
+[   28.361] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   28.371] gx: 17 MB of code patched in 10 ms
+[   28.381] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   28.388] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   28.394] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   28.396] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   28.399] gx: clone(0x4111) asks for a process, which is not supported
+[   28.401] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   28.402] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   28.403] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   28.410] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   28.412] [2] [BOX64] Counted 20 Env var
+[   28.413] [2] [BOX64] Library search path: 
+[   28.414] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   28.415] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/files
+[   28.416] [2] [BOX64] BOX64ENV: Variables overridden:
+[   28.417] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   28.418] [2] 	BOX64_LOG=1
+[   28.419] [2] 	BOX64_NOBANNER=1
+[   28.420] [2] 	BOX64_NOSIGSEGV=1
+[   28.421] [2] 	BOX64_NOSIGILL=1
+[   28.422] [2] 	BOX64_DYNAREC=0
+[   28.423] [2] [BOX64] argv[1]="/mnt/game"
+[   28.431] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "files"
+[   28.441] [2] [BOX64] Using native(wrapped) libc.so.6
+[   28.449] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   28.450] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   28.452] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   28.453] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   28.454] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   28.455] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   28.456] [2] [BOX64] Using native(wrapped) librt.so.1
+[   28.458] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   29.171] [1] files: 4 MB written and read back in /mnt/game, 2000 random pieces
+[   29.172] [1] PASS
+[   29.174] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   29.175] STAGE x64-files end rc=0
+[   29.177] TEST x64-files PASS (exit 0, 875 ms)
+[   29.178] TEST x64-sockets begin: /usr/bin/box64
+[   29.179] STAGE x64-sockets begin
+[   29.181] STAGE next stop-threads begin
+[   29.183] STAGE next stop-threads end rc=0
+[   29.184] STAGE next close-fds begin
+[   29.186] STAGE next close-fds end rc=0
+[   29.187] STAGE next reset begin
+[   29.202] STAGE next reset end rc=0
+[   29.238] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 32 ms
+[   29.238] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   29.249] gx: 17 MB of code patched in 10 ms
+[   29.258] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   29.265] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   29.270] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   29.272] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   29.276] gx: clone(0x4111) asks for a process, which is not supported
+[   29.282] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   29.284] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   29.285] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   29.297] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   29.298] [2] [BOX64] Counted 20 Env var
+[   29.300] [2] [BOX64] Library search path: 
+[   29.301] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   29.302] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/sockets
+[   29.303] [2] [BOX64] BOX64ENV: Variables overridden:
+[   29.305] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   29.306] [2] 	BOX64_LOG=1
+[   29.307] [2] 	BOX64_NOBANNER=1
+[   29.308] [2] 	BOX64_NOSIGSEGV=1
+[   29.309] [2] 	BOX64_NOSIGILL=1
+[   29.310] [2] 	BOX64_DYNAREC=0
+[   29.311] [2] [BOX64] argv[1]="/mnt/data/nx2-test/echo.txt"
+[   29.314] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "sockets"
+[   29.325] [2] [BOX64] Using native(wrapped) libc.so.6
+[   29.333] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   29.334] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   29.336] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   29.337] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   29.338] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   29.339] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   29.340] [2] [BOX64] Using native(wrapped) librt.so.1
+[   29.342] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   30.009] gx: after 30 s
+[   30.021] gx: budgets now: kernel blocks 278 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6859 MB free
+[   30.241] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.2; redraws 40, draw ms p95 5.3
+[   30.990] [1] sockets: loopback TCP (1 MB each way) and UDP
+[   30.993] [1] sockets: 1 MB echoed by <mac-address>:28795 through the NAT
+[   30.994] [1] PASS
+[   30.995] gx: budgets after the program: kernel blocks 284 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6862 MB free
+[   30.996] STAGE x64-sockets end rc=0
+[   30.998] TEST x64-sockets PASS (exit 0, 1820 ms)
+[   30.998] TEST x64-bench begin: /usr/bin/box64
+[   30.999] STAGE x64-bench begin
+[   31.002] STAGE next stop-threads begin
+[   31.003] STAGE next stop-threads end rc=0
+[   31.005] STAGE next close-fds begin
+[   31.006] STAGE next close-fds end rc=0
+[   31.008] STAGE next reset begin
+[   31.023] STAGE next reset end rc=0
+[   31.064] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 37 ms
+[   31.064] gx: code of /usr/bin/box64 at 0x3cd1a00000-0x3cd2b2b000 (file offset 0)
+[   31.075] gx: 17 MB of code patched in 10 ms
+[   31.084] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x3cd2dc0000-0x3cd2de7000 (file offset 0)
+[   31.090] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x3cd2e20000-0x3cd2fcf000 (file offset 0)
+[   31.096] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x3cd2ff0000-0x3cd3091000 (file offset 0)
+[   31.098] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x3cd30a0000-0x3cd30c3000 (file offset 0)
+[   31.101] gx: clone(0x4111) asks for a process, which is not supported
+[   31.102] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   31.103] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   31.104] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   31.112] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   31.113] [2] [BOX64] Counted 20 Env var
+[   31.114] [2] [BOX64] Library search path: 
+[   31.115] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   31.116] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/bench
+[   31.117] [2] [BOX64] BOX64ENV: Variables overridden:
+[   31.118] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   31.119] [2] 	BOX64_LOG=1
+[   31.120] [2] 	BOX64_NOBANNER=1
+[   31.121] [2] 	BOX64_NOSIGSEGV=1
+[   31.122] [2] 	BOX64_NOSIGILL=1
+[   31.123] [2] 	BOX64_DYNAREC=0
+[   31.125] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "bench"
+[   31.134] [2] [BOX64] Using native(wrapped) libm.so.6
+[   31.135] [2] [BOX64] Using native(wrapped) libc.so.6
+[   31.143] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   31.144] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x3cd30d0000-0x3cd30f1000 (file offset 0)
+[   31.145] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   31.147] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   31.148] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   31.149] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   31.150] [2] [BOX64] Using native(wrapped) librt.so.1
+[   31.151] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   35.257] ui: frames 301 (starting): frame ms p50 16.7 p95 16.9 max 18.0; redraws 40, draw ms p95 5.3
+[   40.023] gx: after 40 s
+[   40.024] gx: budgets now: kernel blocks 267 (at most 347 of 8000), code mappings 9 (at most 10), image pool 489 MB free of 512, process memory 6862 MB free
+[   40.259] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.8; redraws 40, draw ms p95 5.3
+[   45.261] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.8; redraws 40, draw ms p95 5.3
+[   50.027] gx: after 50 s
+[   50.028] gx: budgets now: kernel blocks 267 (at most 347 of 8000), code mappings 9 (at most 10), image pool 489 MB free of 512, process memory 6862 MB free
+[   50.262] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.1; redraws 40, draw ms p95 5.3
+[   55.263] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.1; redraws 40, draw ms p95 5.2
+[   60.030] gx: after 60 s
+[   60.032] gx: budgets now: kernel blocks 267 (at most 347 of 8000), code mappings 9 (at most 10), image pool 489 MB free of 512, process memory 6862 MB free
+[   60.265] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.3; redraws 40, draw ms p95 5.2
+[   65.266] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.2; redraws 40, draw ms p95 5.2
+[   70.034] gx: after 70 s
+[   70.036] gx: budgets now: kernel blocks 267 (at most 347 of 8000), code mappings 9 (at most 10), image pool 489 MB free of 512, process memory 6862 MB free
+[   70.268] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.1; redraws 40, draw ms p95 5.2
+[   75.269] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.1; redraws 40, draw ms p95 5.2
+[   80.038] gx: after 80 s
+[   80.039] gx: budgets now: kernel blocks 267 (at most 347 of 8000), code mappings 9 (at most 10), image pool 489 MB free of 512, process memory 6862 MB free
+[   80.271] ui: frames 300 (starting): frame ms p50 16.7 p95 16.9 max 17.1; redraws 40, draw ms p95 5.2
+[   82.067] [1] bench: crc 7.342 s, mandel 23.705 s, sort 8.202 s, calls 11.593 s (work x1)
+[   82.069] [1] bench: score 88.2
+[   82.070] [1] PASS
+[   82.072] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   82.073] STAGE x64-bench end rc=0
+[   82.075] TEST x64-bench PASS (exit 0, 51076 ms)
+[   82.076] tests done: 15 passed, 0 failed, of 15
+[   82.077] gx: mapped files: 324 MB read in 610 ms, 283 ms patching code (4 ms of it opening and closing 30 veneer pools)
+[   82.078] gx: reads of the virtual counter made reads of the physical one: 0
+[   82.079] gx: guest memory: 230 MB committed at most, 45 MB at exit, 140498 MB of addresses, 0 pieces of shared memory at most
+[   82.080] gx: memory let go: 0 MB of code given back, 0 MB of data given back, 34 MB kept (33 MB of it accessible)
+[   82.081] gx: exit 0
+[   82.082] STAGE finished begin
+[   82.088] ui: the launcher is gone (tests done: 15 passed, 0 failed, of 15)
+[   82.089] ui: screen fatal
+[   85.271] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 17.5; redraws 16, draw ms p95 5.2
+[   87.067] gx: budgets after the program: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   87.069] gx: mapped files: 324 MB read in 610 ms, 283 ms patching code (4 ms of it opening and closing 30 veneer pools)
+[   87.070] gx: reads of the virtual counter made reads of the physical one: 0
+[   87.071] gx: guest memory: 230 MB committed at most, 45 MB at exit, 140498 MB of addresses, 0 pieces of shared memory at most
+[   87.072] gx: memory let go: 0 MB of code given back, 0 MB of data given back, 34 MB kept (33 MB of it accessible)
+[   87.073] gx: exit 0
+[   87.074] STAGE finished begin
+[   90.041] gx: after 90 s
+[   90.042] gx: budgets now: kernel blocks 282 (at most 347 of 8000), code mappings 9 (at most 10), image pool 487 MB free of 512, process memory 6863 MB free
+[   90.272] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 16.9; redraws 0, draw ms p95 5.2
+[   95.274] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 16.8; redraws 0, draw ms p95 5.2
+[  100.275] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 17.9; redraws 0, draw ms p95 5.2
+[  105.277] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 17.7; redraws 0, draw ms p95 5.2
+[  110.278] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 17.0; redraws 0, draw ms p95 5.2
+[  115.279] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 17.0; redraws 0, draw ms p95 5.2
+[  120.281] ui: frames 300 (fatal): frame ms p50 16.7 p95 16.8 max 16.9; redraws 0, draw ms p95 5.2
+[  124.265] ui: quit
+[  124.267] ui: frame times over the run: 7444 frames, p50 16.7 ms, p95 16.9 ms, max 31.5 ms
+[  124.268] gx: quit
