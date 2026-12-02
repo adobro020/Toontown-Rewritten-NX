@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-02 (Phase 8: bench done, merged in #33; first console run partial, fixes to re-run).
+Last updated: 2026-12-02 (Phase 8: done; two handheld console runs, the sound check skipped by the owner; Phase 9 next).
 
 ## Feasibility gates
 
@@ -27,7 +27,7 @@ Last updated: 2026-12-02 (Phase 8: bench done, merged in #33; first console run 
 | 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
 | 6 | Native login UI | **done** (2026-11-30; console run A passed, handheld, signed off; touch-only, sleep/wake and photos not run by the owner's decisions) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
 | 7 | Box64 interpreter (G5) | **done** (2026-12-01; console 15 of 15, handheld; merged in adobro020/ttr-nx2#28) | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-20261201-handheld.md` |
-| 8 | Display, audio, input | **bench done** (2026-12-01); two console runs 2026-12-02 (handheld): pictures, Joy-Con 2 mouse, pad, touch, software keyboard pass; five minutes of sound not run (ended early by choice) | see below; `docs/display-audio-input.md`; `docs/controls.md`; ADRs 0015-0017; `docs/hardware/phase-08-checklist.md` |
+| 8 | Display, audio, input | **done** (2026-12-02; bench, two handheld console runs; the five-minute sound check skipped by the owner's decision) | see below; `docs/display-audio-input.md`; `docs/controls.md`; ADRs 0015-0017; `docs/hardware/phase-08-checklist.md` |
 | 9 | First boot | not started | |
 | 10 | Staged-JIT dynarec (G6) | not started | |
 | 11 | Playable (G7) | not started | |
@@ -427,7 +427,7 @@ controller profile, display modes; default bindings provisional).
 | `make bench` and `make test-nx2like`: every graphics test's frame matches its golden image; the input echo receives every scripted event in order; the audio tests write the expected samples to the file sink | **done** | `display.sh plain`: `display plain: 10 passed, 0 failed`; `display.sh nx2like`: `display nx2like: 10 passed, 0 failed` (gl-triangle, gl-scene, gl-shader, gl-rtt: `0 of 921600 pixels off, match`; `input-echo: 23 events, ended by Escape`; `tone of 440.0 Hz for 0.999 s … as played`; `stream of 3.000 s, seconds at 300, 600, 900 Hz, longest silence inside 2 frames … as played`; the list in one process `7 passed`; constraints zero in every run; kernel blocks at most 77 of 8,000, code mappings at most 18 of 512). Whole suites (2026-12-01, the commit of this PR): `make bench`: `plain: 15 passed, 0 failed`; `python plain: 10 passed`; `adapter plain: 34 passed`; `box64 plain: 17 passed`; `display plain: 10 passed, 0 failed`. `make test-nx2like`: `nx2like: 20 passed`; `python nx2like: 10 passed`; `adapter nx2like: 34 passed`; `box64 nx2like: 18 passed`; `display nx2like: 10 passed, 0 failed`. Root image `1938dd13be58e2de916b9773bfdf2c372b56f4d89114f0d0a622488a4bea6fc0` (182 MiB), the same in every rebuild of the day |
 | No hostcall on the per-draw path takes a lock (review note in the PR); the mini game loop's hostcall overhead reported per frame | **done** | `docs/display-audio-input.md` "The per-draw path": a GL call is a five-instruction stub into `gx_hostcall` and the host's function, no lock, copy or bridge call. Mini loop (bench, plain / nx2-like, the final `make bench` / `make test-nx2like`): 2,438 / 2,371 fps, 593 GL calls per frame, 0.10 µs per call as the program sees it, 0.06 ms per frame (14 %) |
 | Hardware: each graphics test shows the expected picture (photo, frame capture) | **pass** (2026-12-02, second run) | all five captures match their golden images (at most 0.012 % of pixels off). The first run had missed and cut captures (fixed between the runs). `docs/hardware/phase-08-20261202-handheld.md` |
-| Hardware: audio plays five minutes with zero underruns in the log | **not run** (the owner ended both runs as the stream began) | everything played (the tone twice, 20 s of the stream) had 0 underruns |
+| Hardware: audio plays five minutes with zero underruns in the log | **skipped by the owner's decision** (2026-12-02) | not run on the console (both runs ended as the stream began); everything played (the tone twice, 20 s of the stream) had 0 underruns |
 | Hardware: pad, touch, Joy-Con 2 mouse, USB keyboard, USB mouse each pass the echo test (or recorded as unavailable) | **pad, touch, Joy-Con 2 mouse pass; USB not available** (2026-12-02) | first run: the mouse code read the merged Nmouse pointer (no sources set): fixed; second run: the right Joy-Con moved the pointer (2,312 motions) and clicked, every click twice (its shoulder is also ZR): fixed after, not yet on the console |
 | Hardware: text typed on the software keyboard arrives as key events | **pass** (2026-12-02) | `echo` arrived as four key presses with their text |
 | Hardware: dock and undock while the mini loop runs keeps rendering | **not run** (the owner's standing decision: handheld only) | the code is there (`data/display.json` `"auto"`, `nx_av_poll_mode()`); the bench's input echo checks the X side of a mode change |
@@ -740,7 +740,10 @@ firmware change.
     Please send the list (each action and its key) when you next run the
     game on the Mac; until then the built-in profile is marked provisional
     (`docs/controls.md`, ADR 0017).
-31. **Follow-ups found in Phase 8 (to file, your call).** (a) Draw the
+31. **Follow-ups found in Phase 8 (decided, 2026-12-02: filed).** Filed at
+    your approval: the pointer, adobro020/ttr-nx2#35; relative mode, #36;
+    the Panda3D rehearsal, #37; the one-click fix to confirm on the console,
+    #38. The five-minute sound check: skipped by your decision. Originally: (a) Draw the
     pointer: no X server draws a cursor and the shim does not (Phase 9,
     with the engine on screen). (b) A relative pointer mode, if Phase 9
     shows the engine needs one (Panda3D's comes from DGA, absent here).
