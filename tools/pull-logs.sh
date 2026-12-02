@@ -3,10 +3,13 @@
 #
 # Copies sdmc:/switch/ttr-nx2/logs/ from the console (OunceShell's FTP
 # server) into build/console-logs/<date-time>/ (git-ignored). Nothing on the
-# console is changed or deleted.
+# console is changed or deleted. With a folder under the app's (Phase 8:
+# data/nx2-test/frames, the frame captures), that folder instead, into
+# build/console-logs/<date-time>-<its last name>/.
 #
-#   tools/pull-logs.sh
+#   tools/pull-logs.sh [folder]
 #   make logs IP=<console> [PORT=<ftp port>]
+#   make frames IP=<console>
 #
 # Read what comes back before committing any of it under docs/hardware/:
 # the logs are filtered on the console (host/platform/log.c), but check.
@@ -17,9 +20,11 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 . "$root/tools/console-lib.sh"
 console_load "$root"
 
+what=${1:-logs}
 dest="$root/build/console-logs/$(date +%Y%m%d-%H%M%S)"
+[ "$what" = logs ] || dest="$dest-${what##*/}"
 mkdir -p "$dest"
-remote=$(remote_path logs)
+remote=$(remote_path "$what")
 
 start=$(date +%s)
 if ! lftp_run <<<"mirror --verbose=1 --no-perms \"$remote\" \"$dest\""; then
@@ -31,8 +36,8 @@ end=$(date +%s)
 
 count=$(find "$dest" -type f | wc -l | tr -d ' ')
 bytes=$(find "$dest" -type f -exec cat {} + | wc -c | tr -d ' ')
-echo "logs: $count files, $bytes bytes from $CONSOLE_IP:$CONSOLE_PORT in $((end - start)) s -> ${dest#"$root"/}"
-ln -sfn "$(basename "$dest")" "$root/build/console-logs/latest"
+echo "$what: $count files, $bytes bytes from $CONSOLE_IP:$CONSOLE_PORT in $((end - start)) s -> ${dest#"$root"/}"
+[ "$what" != logs ] || ln -sfn "$(basename "$dest")" "$root/build/console-logs/latest"
 
 if [ -f "$dest/probe-results.jsonl" ]; then
     python3 "$root/tools/probe_report.py" summary "$dest/probe-results.jsonl" || true

@@ -29,7 +29,7 @@ HELLO_DIR := tests/toolchain/hello
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
         rootfs-lock fixture fake-api-console deploy-python \
         adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
-        box64-gx x86-tests box64-perf box64-console deploy-box64
+        box64-gx x86-tests box64-perf box64-console deploy-box64 deploy-display frames shim-coverage
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -411,6 +411,30 @@ deploy-box64:
 	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE7)/data/nx2-test/list.txt:data/nx2-test/list.txt \
 	  $(CONSOLE_STAGE7)/data/nx2-test/echo.txt:data/nx2-test/echo.txt"
+
+# --- Phase 8 on the console (docs/hardware/phase-08-checklist.md) ------------
+# `make deploy-display`: the NRO, the root, and data/nx2-test/list.txt saying
+# "display" (the display list, no login). DISPLAY=1920x1080 or auto writes
+# that into data/display.json (1280x720 otherwise). `make frames` pulls the
+# frame captures afterwards. Uploads only when the console's owner asked.
+CONSOLE_STAGE8 := build/console-stage-08
+deploy-display:
+	@mkdir -p $(CONSOLE_STAGE8)/data/nx2-test
+	@echo display >$(CONSOLE_STAGE8)/data/nx2-test/list.txt
+	@printf '{"resolution": "%s"}\n' "$(or $(DISPLAY),1280x720)" >$(CONSOLE_STAGE8)/data/display.json
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE8)/data/nx2-test/list.txt:data/nx2-test/list.txt \
+	  $(CONSOLE_STAGE8)/data/display.json:data/display.json"
+
+frames:
+	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/pull-logs.sh data/nx2-test/frames
+
+# The symbol coverage report (tools/shim_coverage.py): every X11, GL, GLX and
+# audio import of the engine exported by what the guest gives Box64.
+shim-coverage: image-bench
+	$(DOCKER_RUN) $(BENCH_IMAGE) bash -c 'out=$$(mktemp -d) && guest/shims/build.sh $$out >/dev/null && \
+	  python3 tools/shim_coverage.py docs/recon/engine-91bff107-imports.txt $$out/usr/lib/aarch64-linux-gnu \
+	  /usr/lib/aarch64-linux-gnu/libopenal.so.1 /usr/lib/aarch64-linux-gnu/libsndio.so.7 guest/shims'
 
 # Re-resolve rootfs/requirements.lock (asks PyPI): when a pin moves.
 rootfs-lock: image-bench

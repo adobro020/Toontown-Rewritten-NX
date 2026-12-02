@@ -75,6 +75,22 @@ judge() {   # judge <name> <log> <exit code> [extra check result: 0 good]
 	return 1
 }
 
+if [ "$MODE" = plain ]; then
+	echo "== display $MODE: the engine's X11, GL, GLX and audio imports against the shims"
+	log=$LOGS/coverage.md
+	if "$ROOT/guest/shims/build.sh" "$work/shims" >/dev/null &&
+		python3 "$ROOT/tools/shim_coverage.py" "$ROOT/docs/recon/engine-91bff107-imports.txt" \
+			"$work/shims/usr/lib/aarch64-linux-gnu" /usr/lib/aarch64-linux-gnu/libopenal.so.1 \
+			/usr/lib/aarch64-linux-gnu/libsndio.so.7 "$ROOT/guest/shims" >"$log" 2>&1; then
+		passed=$((passed + 1))
+		note "PASS  coverage ($(grep -c '| none |' "$log") of 6 groups complete; $(grep -o 'failure, logged once ([0-9]*)' "$log"))"
+	else
+		failed=$((failed + 1))
+		note "FAIL  coverage, see ${log#"$ROOT"/}"
+		cat "$log" >&2
+	fi
+fi
+
 echo "== display $MODE: graphics, one gx process each, frame 3 against its golden image"
 for t in gl-triangle gl-scene gl-shader gl-rtt; do
 	log=$LOGS/$t.log

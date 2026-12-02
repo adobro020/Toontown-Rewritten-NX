@@ -27,7 +27,7 @@ trap 'rm -rf "$GEN"' EXIT
 
 CFLAGS=(-O2 -std=gnu11 -Wall -Wextra -Werror -fPIC -fvisibility=hidden "-ffile-prefix-map=$HERE=."
 	-I"$HERE" -I"$HERE/x11")
-LDFLAGS=(-shared "-Wl,--build-id=none" -Wl,-z,defs)
+LDFLAGS=(-shared "-Wl,--build-id=none" "-Wl,-z,defs")
 so() {   # so <soname> <sources and libraries...>
 	local name=$1
 	shift
