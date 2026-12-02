@@ -28,7 +28,8 @@ HELLO_DIR := tests/toolchain/hello
         hello probe nro bench test test-nx2like rootfs deploy logs logserver \
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
         rootfs-lock fixture fake-api-console deploy-python \
-        adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui
+        adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
+        box64-gx x86-tests box64-perf box64-console deploy-box64
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -50,6 +51,9 @@ help:
 	@echo "make gui-mac       the login UI on the Mac: build, render every screen (build/gui-mac/png)"
 	@echo "make gui-mac-run   the login UI in a window against the real adapter and the fake API"
 	@echo "make gui-golden    accept the rendered screens as host/gui/golden/ (after a deliberate change)"
+	@echo "make box64-gx      Box64 for gx: v0.4.4 + box64/patches, interpreter only (box64/build/)"
+	@echo "make x86-tests     the x86-64 test programs (tests/guest/x86_64) in docker/ref-amd64"
+	@echo "make box64-perf    the benchmark: native, stock Box64, ours on Linux and on gx (docs/perf/box64.md)"
 	@echo "make nro | bench | test-nx2like | rootfs  (later phases)"
 
 doctor:
@@ -226,10 +230,11 @@ guardrails:
 
 lint:
 	shellcheck -x tools/*.sh tools/github/*.sh tools/ref/*.sh .githooks/pre-commit \
-	  runtime/*.sh runtime/lkl/build.sh tests/bench/*.sh rootfs/*.sh host/gui/build-mock.sh
+	  runtime/*.sh runtime/lkl/build.sh tests/bench/*.sh rootfs/*.sh host/gui/build-mock.sh \
+	  box64/*.sh tests/guest/x86_64/build.sh
 	$(PYTHON) -m py_compile tools/guardrails/check.py tests/unit/*.py \
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
-	  tools/ref/*.py tools/logserver.py tools/probe_report.py tests/bench/lib/*.py \
+	  tools/ref/*.py tools/logserver.py tools/probe_report.py tools/echo_server.py tests/bench/lib/*.py \
 	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py \
 	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py \
 	  tools/gui_session.py tests/gui/*.py host/gui/tools/embed.py
@@ -314,10 +319,13 @@ PY_ENV = -e HOME=/tmp $(if $(TTR_LIVE),-e TTR_LIVE=1)
 # container, and the console's list with the C driver. A 2 MB tmpfs is the
 # disk-full scenario's small file system.
 ADAPTER_ENV = $(PY_ENV) --tmpfs /nx2-small:rw,size=2m,mode=1777 -e NX2_SMALL_FS=/nx2-small
+# Then Box64 (Phase 7): the x86-64 programs one per process, their list in
+# one process as the console runs it, and Box64's own test suite.
 bench: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh plain
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh plain
 	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh plain
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64.sh plain
 
 # The same under the console's constraints (ADR 0010), plus a deliberate
 # violation of each of C1-C4 and C6.
@@ -325,14 +333,17 @@ test-nx2like: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/run.sh nx2like
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh nx2like
 	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh nx2like
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64.sh nx2like
 
 # The 100 MB patch fixture of the guest's tests (build/fixtures/).
 fixture:
 	python3 tools/make_fixture.py build/fixtures/nx2-fixture.bz2
 
-# The patch series applies cleanly to the pinned Chromium NX (ADR 0008).
+# The patch series apply cleanly to the pinned Chromium NX (ADR 0008) and
+# the pinned Box64 (box64/patches, Phase 7).
 series-check:
 	runtime/series.sh check
+	box64/series.sh check
 
 # The console test build: build/nx/ttr-nx2.nro and rootfs.ext4 (the guest's
 # root, make rootfs; it runs /etc/console.txt, Phase 4's Python tests).
@@ -349,10 +360,51 @@ nro: lkl-nx rootfs
 # (mmdebstrap, chroot), then given back to this user. Asks snapshot.debian.org,
 # GitHub (python-build-standalone) and PyPI; the downloads are hash-checked and
 # kept in build/rootfs-downloads/. UPDATE_LOCK=1 accepts a changed Debian set.
-rootfs: image-bench
+rootfs: image-bench box64-gx x86-tests
 	@mkdir -p build
 	$(DOCKER) run --rm -v "$(ROOT):/work" -w /work $(if $(UPDATE_LOCK),-e UPDATE_LOCK=1) $(BENCH_IMAGE) \
 	  bash -c 'rootfs/build.sh; rc=$$?; chown -R $(USER_IDS) build/rootfs build/rootfs-downloads rootfs; exit $$rc'
+
+# --- Phase 7: Box64 on gx (box64/, docs/box64-notes.md, docs/perf/box64.md) ---
+# Box64 v0.4.4 with box64/patches, generic ARM64, recompiler off, PIE, in
+# box64/build/ (incremental: the series is applied again only when it
+# changes).
+box64-gx: image-bench
+	$(DOCKER_RUN) $(BENCH_IMAGE) box64/build.sh
+
+# The x86-64 test programs, in docker/ref-amd64 (x86-64; on an arm64 machine
+# without x86-64 emulation, CI hands them over from its x86-64 job).
+X86_SRC := $(wildcard tests/guest/x86_64/*.c tests/guest/x86_64/*.cpp tests/guest/x86_64/*.h) \
+           tests/guest/x86_64/build.sh
+build/x86_64/.stamp: $(X86_SRC)
+	@$(MAKE) --no-print-directory image-ref
+	rm -rf build/x86_64 && mkdir -p build/x86_64
+	$(DOCKER_RUN) --platform linux/amd64 $(REF_IMAGE) tests/guest/x86_64/build.sh build/x86_64
+	@touch $@
+x86-tests: build/x86_64/.stamp
+
+# The benchmark (tests/guest/x86_64/bench.c) five ways in the bench
+# container: natively (aarch64 build), stock Box64 with and without its
+# recompiler, our build on Linux, our build on gx (plain and nx2-like).
+box64-perf: image-bench box64-bench box64-gx x86-tests bench-build rootfs
+	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64-perf.sh
+
+# The console (docs/hardware/phase-07-checklist.md): `make box64-console` in
+# one terminal (the echo server on this Mac, writing the list choice and the
+# echo address into build/console-stage-07/), then `make deploy-box64` in
+# another. Both only when the console's owner asked for the run.
+CONSOLE_STAGE7 := build/console-stage-07
+box64-console:
+	@[ -n "$(ADVERTISE)" ] || { echo "box64-console: no address; ADVERTISE=<this Mac's IP>" >&2; exit 1; }
+	python3 tools/echo_server.py --bind 0.0.0.0 --port 28795 --advertise $(ADVERTISE) \
+	  --stage $(CONSOLE_STAGE7) --list x86_64
+
+deploy-box64:
+	@[ -e $(CONSOLE_STAGE7)/data/nx2-test/echo.txt ] || \
+	  { echo "deploy-box64: start make box64-console first" >&2; exit 1; }
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE7)/data/nx2-test/list.txt:data/nx2-test/list.txt \
+	  $(CONSOLE_STAGE7)/data/nx2-test/echo.txt:data/nx2-test/echo.txt"
 
 # Re-resolve rootfs/requirements.lock (asks PyPI): when a pin moves.
 rootfs-lock: image-bench

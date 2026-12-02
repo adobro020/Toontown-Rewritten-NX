@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Tue, 1 Dec 2026 00:00:01 +0000
+Subject: [PATCH] Bridges go anywhere when there is no memory below 2 GB
+
+Why: bricks of bridges are asked for with MAP_32BIT (0c27b82ff: x86 JIT
+code may near-call a wrapped function). When the host has no free memory
+below 2 GB, box_mmap fails both tries and Box64 carries on with a NULL
+brick ("will probably crash later"), and it did: under TTR NX2's gx the
+guest's memory is one arena far above 4 GB (on Switch 2 its regions are
+placed at random in a 39-bit space), so the first bridge crashed Box64.
+Now the brick is placed anywhere after a failed MAP_32BIT try, and
+MAP_32BIT is not asked again (each try costs the host two refused calls).
+An x86 program that near-calls a bridge from code above 2 GB is what is
+lost, as it would be on any such host.
+
+Upstream: could be offered as it is.
+---
+ src/tools/bridge.c | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+diff --git a/src/tools/bridge.c b/src/tools/bridge.c
+index cdd99d8..6ce630f 100644
+--- a/src/tools/bridge.c
++++ b/src/tools/bridge.c
+@@ -53,9 +53,20 @@ brick_t* NewBrick(void* old, int is32bits)
+         if(old)
+             old = old + NBRICK * sizeof(onebridge_t);
+     }
+-    void* ptr = box_mmap(old, NBRICK * sizeof(onebridge_t), PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | ((!is32bits && box64_wine)?0:0x40) | MAP_ANONYMOUS, -1, 0); // 0x40 is MAP_32BIT
++    // Below 2 GB when the host can (x86 JIT code may near-call a bridge, see
++    // 0c27b82ff). A host may have no memory there at all (a 39-bit address
++    // space whose regions are placed at random, or a guest arena far above
++    // 4 GB): then bricks go anywhere, and MAP_32BIT is not asked again.
++    static int no_low_memory = 0;
++    int low = (!is32bits && box64_wine)?0:(no_low_memory?0:0x40);   // 0x40 is MAP_32BIT
++    void* ptr = box_mmap(old, NBRICK * sizeof(onebridge_t), PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | low | MAP_ANONYMOUS, -1, 0);
+     if(ptr == MAP_FAILED)
+-        ptr = box_mmap(NULL, NBRICK * sizeof(onebridge_t), PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | ((!is32bits && box64_wine)?0:0x40) | MAP_ANONYMOUS, -1, 0);
++        ptr = box_mmap(NULL, NBRICK * sizeof(onebridge_t), PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | low | MAP_ANONYMOUS, -1, 0);
++    if(ptr == MAP_FAILED && low && !is32bits) {
++        no_low_memory = 1;
++        printf_log(LOG_INFO, "No memory below 2GB for bridges, placing them anywhere\n");
++        ptr = box_mmap(NULL, NBRICK * sizeof(onebridge_t), PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++    }
+     if(ptr == MAP_FAILED) {
+         printf_log(LOG_NONE, "Warning, cannot allocate 0x%lx aligned bytes for bridge, will probably crash later\n", NBRICK*sizeof(onebridge_t));
+     }

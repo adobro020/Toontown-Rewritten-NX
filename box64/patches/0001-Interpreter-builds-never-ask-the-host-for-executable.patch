@@ -1,0 +1,160 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Tue, 1 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Interpreter builds never ask the host for executable memory
+
+Why: a build without the dynamic recompiler never runs x86 code, nor any
+code it generated, on the host CPU: the interpreter only reads it. Yet it
+asked the host for PROT_EXEC on bridges (RWX), on x86 ELF segments and on
+every guest mprotect. Some hosts refuse memory that is writable and
+executable at once, or anonymous executable memory at all: TTR NX2's
+host (Horizon under kaiHEN, run through the gx guest executor) ends or
+refuses such a request (its constraint C2). HOST_PROT() drops PROT_EXEC
+from what the host is asked when DYNAREC is off; Box64's own protection
+table (memprot) keeps the guest's protection unchanged, so the emulated
+program sees what it asked for. Builds with DYNAREC are unchanged.
+
+Upstream: could be offered as it is (no effect on dynarec builds; an
+interpreter build then runs on W^X hosts).
+---
+ src/core.c                |  4 ++--
+ src/custommem.c           |  4 ++--
+ src/elfs/elfloader.c      |  8 ++++----
+ src/include/os.h          | 13 +++++++++++++
+ src/os/os_linux.c         |  4 ++--
+ src/wrapped/wrappedlibc.c |  2 +-
+ 6 files changed, 24 insertions(+), 11 deletions(-)
+
+diff --git a/src/core.c b/src/core.c
+index c33c384..ccb8830 100644
+--- a/src/core.c
++++ b/src/core.c
+@@ -1389,9 +1389,9 @@ int initialize(int argc, const char **argv, char** env, x64emu_t** emulator, elf
+             printf_log(LOG_INFO, "Patched heroic!\n");
+             uintptr_t page = ((uintptr_t)&address[0x422f6e1])&~(box64_pagesize-1);
+             int prot = getProtection(page);
+-            mprotect((void*)page, box64_pagesize, PROT_READ|PROT_WRITE|PROT_EXEC);
++            mprotect((void*)page, box64_pagesize, HOST_PROT(PROT_READ|PROT_WRITE|PROT_EXEC));
+             address[0x422f6e1]=0x90; address[0x422f6e2]=0x90;
+-            mprotect((void*)page, box64_pagesize, prot);
++            mprotect((void*)page, box64_pagesize, HOST_PROT(prot));
+         }
+     }
+     if(ElfCheckIfUseTCMallocMinimal(elf_header)) {
+diff --git a/src/custommem.c b/src/custommem.c
+index d051998..b960633 100644
+--- a/src/custommem.c
++++ b/src/custommem.c
+@@ -2617,7 +2617,7 @@ void updateProtection(uintptr_t addr, size_t size, uint32_t prot)
+         if(!(never)) {
+             if(dyn && (prot&PROT_WRITE)) {   // need to remove the write protection from this block
+                 dyn = PROT_DYNAREC;
+-                int ret = mprotect((void*)cur, bend-cur, prot&~PROT_WRITE);
++                int ret = mprotect((void*)cur, bend-cur, HOST_PROT(prot&~PROT_WRITE));
+                 dynarec_log(LOG_DEBUG, " mprotect %p:%p 0x%hhx => %d\n", (void*)cur, (void*)(bend-1), prot&~PROT_WRITE, ret);
+             } else if(dyn && !(prot&PROT_WRITE)) {
+                 dyn = PROT_DYNAREC_R;
+@@ -2704,7 +2704,7 @@ void refreshProtection(uintptr_t addr)
+     uint32_t prot;
+     uintptr_t bend;
+     if (rb_get_end(memprot, addr, &prot, &bend)) {
+-        int ret = mprotect((void*)(addr&~(box64_pagesize-1)), box64_pagesize, prot&~PROT_CUSTOM);
++        int ret = mprotect((void*)(addr&~(box64_pagesize-1)), box64_pagesize, HOST_PROT(prot&~PROT_CUSTOM));
+         dynarec_log(LOG_DEBUG, "refreshProtection(%p): %p/0x%x (ret=%d/%s)\n", (void*)addr, (void*)(addr&~(box64_pagesize-1)), prot, ret, ret?strerror(errno):"ok");
+     }
+     UNLOCK_PROT();
+diff --git a/src/elfs/elfloader.c b/src/elfs/elfloader.c
+index 89c248e..cde9493 100644
+--- a/src/elfs/elfloader.c
++++ b/src/elfs/elfloader.c
+@@ -457,7 +457,7 @@ int AllocLoadElfMemory(box64context_t* context, elfheader_t* head, int mainbin)
+             for(uintptr_t page = start; page < end; page += box64_pagesize) {
+                 uint32_t prot = getProtection(page);
+                 if(prot && !(prot & PROT_WRITE))
+-                    mprotect((void*)page, box64_pagesize, prot & ~PROT_CUSTOM);
++                    mprotect((void*)page, box64_pagesize, HOST_PROT(prot & ~PROT_CUSTOM));
+             }
+         }
+     }
+@@ -1661,11 +1661,11 @@ void PatchLoadedDynamicSection(elfheader_t* h)
+     for(uintptr_t page = page_addr; page < page_end; page += box64_pagesize) {
+         uint32_t old_prot = getProtection(page);
+         if(old_prot && !(old_prot & PROT_WRITE)) {
+-            if(mprotect((void*)page, box64_pagesize, (old_prot | PROT_WRITE) & ~PROT_CUSTOM)) {
++            if(mprotect((void*)page, box64_pagesize, HOST_PROT((old_prot | PROT_WRITE) & ~PROT_CUSTOM))) {
+                 for(uintptr_t restore = page_addr; restore < page; restore += box64_pagesize) {
+                     uint32_t restore_prot = getProtection(restore);
+                     if(restore_prot && !(restore_prot & PROT_WRITE))
+-                        mprotect((void*)restore, box64_pagesize, restore_prot & ~PROT_CUSTOM);
++                        mprotect((void*)restore, box64_pagesize, HOST_PROT(restore_prot & ~PROT_CUSTOM));
+                 }
+                 return;
+             }
+@@ -1693,7 +1693,7 @@ void PatchLoadedDynamicSection(elfheader_t* h)
+         for(uintptr_t page = page_addr; page < page_end; page += box64_pagesize) {
+             uint32_t old_prot = getProtection(page);
+             if(old_prot && !(old_prot & PROT_WRITE))
+-                mprotect((void*)page, box64_pagesize, old_prot & ~PROT_CUSTOM);
++                mprotect((void*)page, box64_pagesize, HOST_PROT(old_prot & ~PROT_CUSTOM));
+         }
+     }
+ 
+diff --git a/src/include/os.h b/src/include/os.h
+index 30ac5de..7b4bdd3 100644
+--- a/src/include/os.h
++++ b/src/include/os.h
+@@ -36,6 +36,19 @@ void* WinCalloc(size_t nmemb, size_t size);
+ void WinFree(void* ptr);
+ #endif
+ 
++// What the host is asked for when Box64 maps or protects memory. A build
++// without the dynamic recompiler never runs x86 code (nor any code it made)
++// on the host CPU: the interpreter only reads it. Such a build keeps
++// PROT_EXEC in its own protection table (memprot), which is what the
++// emulated program sees, and never asks the host for executable memory. On
++// hosts that refuse memory writable and executable at once, or anonymous
++// executable memory at all, bridges and x86 mappings then still work.
++#ifdef DYNAREC
++#define HOST_PROT(prot) (prot)
++#else
++#define HOST_PROT(prot) ((prot) & ~PROT_EXEC)
++#endif
++
+ void* InternalMmap(void* addr, unsigned long length, int prot, int flags, int fd, ssize_t offset);
+ int InternalMunmap(void* addr, unsigned long length);
+ 
+diff --git a/src/os/os_linux.c b/src/os/os_linux.c
+index effac55..bb7b9c2 100644
+--- a/src/os/os_linux.c
++++ b/src/os/os_linux.c
+@@ -164,7 +164,7 @@ int IsAddrElfOrFileMapped(uintptr_t addr)
+ void* InternalMmap(void* addr, unsigned long length, int prot, int flags, int fd, ssize_t offset)
+ {
+ #if 1 // def STATICBUILD
+-    void* ret = (void*)syscall(__NR_mmap, addr, length, prot, flags, fd, offset);
++    void* ret = (void*)syscall(__NR_mmap, addr, length, HOST_PROT(prot), flags, fd, offset);
+ #else
+     static int grab = 1;
+     typedef void* (*pFpLiiiL_t)(void*, unsigned long, int, int, int, size_t);
+@@ -172,7 +172,7 @@ void* InternalMmap(void* addr, unsigned long length, int prot, int flags, int fd
+     if (grab) {
+         libc_mmap64 = dlsym(RTLD_NEXT, "mmap64");
+     }
+-    void* ret = libc_mmap64(addr, length, prot, flags, fd, offset);
++    void* ret = libc_mmap64(addr, length, HOST_PROT(prot), flags, fd, offset);
+ #endif
+     return ret;
+ }
+diff --git a/src/wrapped/wrappedlibc.c b/src/wrapped/wrappedlibc.c
+index c995a0c..a0c9cda 100644
+--- a/src/wrapped/wrappedlibc.c
++++ b/src/wrapped/wrappedlibc.c
+@@ -3772,7 +3772,7 @@ EXPORT int my_mprotect(x64emu_t* emu, void *addr, unsigned long len, int prot)
+     if(emu && (BOX64ENV(log)>=LOG_DEBUG || BOX64ENV(dynarec_log)>=LOG_DEBUG)) {printf_log(LOG_NONE, "mprotect(%p, 0x%lx, 0x%x)\n", addr, len, prot);}
+     if(prot&PROT_WRITE)
+         prot|=PROT_READ;    // PROT_READ is implicit with PROT_WRITE on x86_64
+-    int ret = mprotect(addr, len, prot);
++    int ret = mprotect(addr, len, HOST_PROT(prot));
+     if(!ret && len) {
+         updateProtection((uintptr_t)addr, len, prot);
+     }

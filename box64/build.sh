@@ -1,0 +1,75 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-only
+#
+# Box64 for gx (Phase 7): the pinned tag plus box64/patches/, generic ARM64,
+# recompiler off, position independent, built in docker/bench-arm64
+# (make box64-gx). Output under box64/build/ (git-ignored):
+#
+#   box64/build/src/      the patched tree (box64/series.sh apply)
+#   box64/build/gx/       the CMake build; box64/build/gx/box64 is the program
+#   box64/build/stage/    `cmake --install` into a staging root: the x86-64
+#                         libraries Box64 ships (libstdc++, libgcc_s, ...) and
+#                         its rc file, which rootfs/build.sh copies into the image
+#
+# Options and why (docs/box64-notes.md §1):
+#   ARM64=ON          generic ARMv8 target: the console's cores (Cortex-A78C)
+#                     need nothing a board profile adds, and no CPU tuning
+#                     flags that the bench's Apple cores would run differently
+#   ARM_DYNAREC=OFF   interpreter only (Phase 7); no executable memory (C2)
+#   NOLOADADDR=ON     no fixed -Ttext-segment: Debian's GCC then links a PIE
+#                     (ET_DYN), the only kind gx's loader accepts, and gx
+#                     chooses where it goes (its image window)
+#   STATICBUILD       not used: marked "not working" upstream, and Box64 must
+#                     dlopen the native libraries it wraps through glibc's ld.so
+#   RelWithDebInfo    -O2 with symbols: the bench's backtraces name functions
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+SRC=$HERE/build/src
+BLD=$HERE/build/gx
+STAGE=$HERE/build/stage
+STAMP=$HERE/build/SERIES
+
+# Rebuild the source tree when the series changes.
+shopt -s nullglob
+want=$(cat "$HERE"/series.sh "$HERE"/patches/*.patch | git hash-object --stdin)
+shopt -u nullglob
+same_series() {   # the tree in $SRC is the series (it was just exported from it)
+	local tmp base rc=1
+	[ -d "$SRC/.git" ] || return 1
+	tmp=$(mktemp -d)
+	base=$(git -C "$SRC" rev-list --max-parents=0 HEAD)
+	git -C "$SRC" format-patch -q --no-signature --zero-commit --no-numbered -o "$tmp" "$base"..HEAD
+	diff -rq "$tmp" "$HERE/patches" >/dev/null && git -C "$SRC" diff --quiet HEAD && rc=0
+	rm -rf "$tmp"
+	return $rc
+}
+if [ "$(cat "$STAMP" 2>/dev/null)" != "$want" ]; then
+	if ! same_series; then
+		"$HERE"/series.sh apply "$SRC"
+		rm -rf "$BLD"
+	fi
+	echo "$want" >"$STAMP"
+fi
+
+# Same source, same bytes (CLAUDE.md rule 9). Box64's CMake asks git for the
+# commit in its banner, from the build folder: GIT_DIR points it at the
+# patched tree, whose commits have fixed authors and dates, so the banner
+# shows the series' head (not this repository's commit, which changes with
+# every unrelated edit). Its banner also prints __DATE__/__TIME__, which GCC
+# takes from SOURCE_DATE_EPOCH: the pinned tag's commit time.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'
+export GIT_DIR=$SRC/.git
+export SOURCE_DATE_EPOCH=1785663119   # v0.4.4 (git log -1 --format=%ct)
+if [ ! -f "$BLD/build.ninja" ]; then
+	cmake -S "$SRC" -B "$BLD" -G Ninja \
+		-D ARM64=ON -D ARM_DYNAREC=OFF -D NOLOADADDR=ON \
+		-D CMAKE_BUILD_TYPE=RelWithDebInfo
+fi
+cmake --build "$BLD" -j"$(nproc)"
+rm -rf "$STAGE"
+DESTDIR=$STAGE cmake --install "$BLD" >/dev/null
+type=$(readelf -h "$BLD/box64" | sed -n 's/^ *Type: *\([A-Z]*\).*/\1/p')
+[ "$type" = DYN ] || { echo "box64/build.sh: box64 is $type, gx loads only DYN (PIE)" >&2; exit 1; }
+"$BLD/box64" --version
+echo "box64/build.sh: $BLD/box64 (PIE, interpreter only) and $STAGE ready"
