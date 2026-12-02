@@ -67,10 +67,19 @@ gap Phase 10's recompiler (G6: at least ten times the interpreter) is for.
 - The image: `/usr/bin/box64` 19.1 MB (stripped), the x86-64 libstdc++ and
   libgcc_s 2.7 MB, our tests 1.1 MB; the root image 178 MB (was 150).
 
-## Console
+## Console (2026-12-01, handheld, build `aa1848d5761a`)
 
-Pending the handheld run (`docs/hardware/phase-07-checklist.md`): the same
-benchmark in the console's list (`x64-bench`) prints its score. The
-console's Cortex-A78C cores are expected slower than the M4's; Phase 2's
-interpreter-only run on the M4 already missed a heartbeat once (STATUS
-question 10).
+| Part | console | bench (nx2-like, same list) | ratio |
+|---|---|---|---|
+| crc | 7.342 s | 1.552 s | 4.7× |
+| mandel | 23.705 s | 4.860 s | 4.9× |
+| sort | 8.202 s | 1.831 s | 4.5× |
+| calls | 11.593 s | 2.772 s | 4.2× |
+| **score** | **88.2** | 402.0 | 4.6× |
+
+The console's six cores (Cortex-A78C) run Box64's interpreter about 4.6
+times slower than the M4, evenly across the parts. Against the M4's native
+score (22,682) that is about 1/250. The allocator test took 24.0 s there
+(5.0 s on the bench), and the whole list 82 s. A 300 ms `usleep` in the
+`time` test measured 0.473 s on the console (0.347 s on the bench).
+`docs/hardware/phase-07-20261201-handheld.md`.

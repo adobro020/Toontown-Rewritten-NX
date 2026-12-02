@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-02 (Phase 7: bench and nx2-like done, G5 passed on the bench; the handheld console run is pending the owner).
+Last updated: 2026-12-01 (Phase 7: done; console 15 of 15 handheld, G5 passed; merged as `0d8d07b`).
 
 ## Feasibility gates
 
@@ -10,7 +10,7 @@ Last updated: 2026-12-02 (Phase 7: bench and nx2-like done, G5 passed on the ben
 | G2 | Unmodified TTREngine runs under stock Box64 on ARM64 Linux? | Phase 2 | **passed** (2026-11-24): offline to the title screen; logged in by the human to the toon selection screen with dynarec and interpreter | offline (network off, placeholder cookie): window, GLX context, OpenAL, fonts, title screen at ~68 fps (llvmpipe) with the dynarec. Toon selection needs the human's login: `docs/recon/human-run.md`. `docs/recon/engine-91bff107.md` §3–4 |
 | G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | **passed with limits** (2026-11-29, handheld) | guest memory 8,512 MiB once the heap is given back; JIT regions up to 256 MB, range publish 0.024–0.55 ms, but only ~270 small scattered regions live; GL 4.6 Compatibility Profile with fixed-function when asked for explicitly; DNS + TCP 443 work; software keyboard in text and password modes. Kernel blocks refused at ~10,460 (2 MB system resource). Budgets below. `docs/hardware/probe-summary.md`, `docs/hardware/probe-20261129-handheld.json`. Docked and the destructive probes not run (owner's decision) |
 | G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | **passed** (2026-11-29, handheld) | console, build `da00f68669b5`: `tests done: 9 passed, 0 failed, of 9`: the launcher's 23 imports and its own 4 (1.905 s from start to "imports done"), TLS with the certificate checked and refused when it should be, Fernet and Argon2id with the launcher's parameters, the keyring backend, folder listings, eight downloads at once, the 100 MB patch work; 19 code mappings of 512. Two earlier attempts failed outside Python (the test's server; the arena), both fixed with tests. Bench: plain and nx2-like 10 of 10. `docs/hardware/phase-04-20261129-handheld.md` |
-| G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | **passed on the bench, plain and nx2-like (2026-12-02); console run pending the owner** | 15 x86-64 programs of ours (dynamic and static, threads and TLS, SSE/x87, allocator, sockets through the NAT, `dlopen` of an x86-64 library, C++ exceptions and `std::thread`, setjmp, clocks and rdtsc, files on `game/`, signal handlers, a benchmark) pass one process each and in one list; Box64's own suite 30 of 34 with the other 4 classified (fork, a delivered signal, two non-PIE programs); **no start-up step and no test needs a delivered signal**; nx2-like counts no request for memory writable and executable, code among data or shared memory. Two Box64 patches (policy), three gx patches (ordinary Linux). `docs/box64-notes.md`, `docs/perf/box64.md`, Phase 7 below |
+| G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | **passed** (2026-12-01, handheld) | console, build `aa1848d5761a`: `tests done: 15 passed, 0 failed, of 15`. Our x86-64 programs under Box64 (interpreter only): dynamic and static, threads and TLS, SSE/x87, allocator, `dlopen` of an x86-64 library, C++ exceptions and `std::thread`, setjmp, clocks, files on the card's `game/`, 1 MB through the NAT to the Mac, signal handlers never called, ptrace(TRACEME) = 0. Benchmark **88.2** (the bench's M4: about 400). Kernel blocks at most 347 of 8,000, code mappings at most 10 of 512, no shared memory, no counter reads to rewrite. Bench, plain and nx2-like: the same 15, and Box64's own suite 30 of 34 with the other 4 classified. **No start-up step and no test needs a delivered signal.** `docs/hardware/phase-07-20261201-handheld.md`, `docs/box64-notes.md`, `docs/perf/box64.md` |
 | G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | open | — |
 | G7 | Game playable at Phase 11 frame-rate targets? | Phase 11 | open | — |
 | G8 | Public release acceptable to the TTR team's rules? | before Phase 12 (human) | open (partly decided) | 2026-11-24: the human chose to make the **repository public** now. Whether a public *release* is acceptable to the TTR team is still open and still needed before Phase 12. |
@@ -26,7 +26,7 @@ Last updated: 2026-12-02 (Phase 7: bench and nx2-like done, G5 passed on the ben
 | 4 | Python guest (G4) | **done** (2026-11-30; console 9 of 9, handheld) | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
 | 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
 | 6 | Native login UI | **done** (2026-11-30; console run A passed, handheld, signed off; touch-only, sleep/wake and photos not run by the owner's decisions) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
-| 7 | Box64 interpreter (G5) | **bench done** (2026-12-02); handheld console run pending the owner | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-checklist.md` |
+| 7 | Box64 interpreter (G5) | **done** (2026-12-01; console 15 of 15, handheld; merged in adobro020/ttr-nx2#28) | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-20261201-handheld.md` |
 | 8 | Display, audio, input | not started | |
 | 9 | First boot | not started | |
 | 10 | Staged-JIT dynarec (G6) | not started | |
@@ -346,8 +346,8 @@ Deviations from the phase prompt, with reasons:
 
 ### Phase 7 acceptance
 
-Branch `phase-07/box64-interpreter` (from `origin/main` `af82a9a`; local
-commits, not pushed). Box64 v0.4.4 + `box64/patches/` (2 patches), banner
+Branch `phase-07/box64-interpreter` (from `origin/main` `af82a9a`), merged
+in adobro020/ttr-nx2#28 as `0d8d07b` (2026-12-01, all five checks green). Box64 v0.4.4 + `box64/patches/` (2 patches), banner
 `Box64 v0.4.4 5b67616`; gx series 15 patches (13-15 new). Root image
 `rootfs.ext4` SHA-256 `e9eeb74b19fe2255d0923fd83616dd242bc8eb97ed4e235842a436b95a7af037`
 (178 MiB), the same in two consecutive builds (`make box64-perf`, then
@@ -363,7 +363,7 @@ summary is quoted from `make bench`'s output).
 | nx2-like: no memory writable and executable, no shared memory (counters zero); memory-record and JIT-mapping peaks under budget | **done** | `PASS  constraints: in 49 runs, nothing writable and executable, no code among data, no shared memory` (each log's `gx: constraints at exit: asked for memory writable and executable 0, code among data 0, shared memory 0`); peaks over every run: kernel blocks 82 of 8,000, code mappings 10 of 512, image pool 43 MB, data 199 MB |
 | Our build on gx within 15% of stock Box64's interpreter on the same container | **done** | `make box64-perf` (median of 3): stock interpreter 406.7, ours on gx plain 403.5 (−0.8%), nx2-like 406.5 (−0.0%), ours on Linux 403.3; native 22,682, stock recompiler 16,221. `docs/perf/box64.md` |
 | Each patch in `box64/patches/` applies cleanly to the pinned tag and states its reason | **done** | `box64/series.sh check`: `series: 2 patches apply cleanly to v0.4.4` (refuses a patch without `Why:` and `Upstream:`); in `make series-check` and CI. Both "could be offered as it is" |
-| Hardware: the same list passes on the console; benchmark score recorded; G5 marked | **pending human** | `docs/hardware/phase-07-checklist.md` (handheld only, the owner's standing decision). G5 above: passed on the bench, console pending |
+| Hardware: the same list passes on the console; benchmark score recorded; G5 marked | **done** (handheld, 2026-12-01, build `aa1848d5761a`) | `tests done: 15 passed, 0 failed, of 15` in 82 s; `bench: score 88.2` (crc 7.3 s, mandel 23.7 s, sort 8.2 s, calls 11.6 s); `ptrace(PTRACE_TRACEME) = 0`; `1 MB echoed by <mac-address>:28795 through the NAT`; peaks 347 kernel blocks, 10 code mappings. G5 marked passed above. Verdict and findings: `docs/hardware/phase-07-20261201-handheld.md`; log `docs/hardware/runs/20261201-phase07-handheld/runtime.log` |
 
 Built and checked here: `make lint` (shellcheck of the new scripts, Python
 compile); unit tests (`tests/unit`: 74 passed, the list selector's C test
@@ -521,6 +521,8 @@ firmware change.
    or Box64 answering for it. The console's answer comes with the Phase 7
    run (`x64-ptrace` in the list). Mentioning the check in the G8
    conversation with the TTR team stays your call.
+   *Console, 2026-12-01:* `ptrace(PTRACE_TRACEME) = 0, errno 0` (Phase 7
+   run, handheld). Settled: no decision needed.
 7. **Human run (done 2026-11-24).** Both modes reached the toon selection
    screen. The first attempt used `STRACE=1` and exited at the engine's
    `ptrace` check; logged-in runs now refuse strace. Still missing: your
@@ -540,6 +542,11 @@ firmware change.
     the server's heartbeat once and reconnected; when (loading or idle) is
     unknown. Phase 7's console interpreter will be slower still; plan for
     it.
+    *Phase 7 update (2026-12-01):* measured: the console runs Box64's
+    interpreter about 4.6× slower than the bench's M4 (benchmark 88.2
+    against about 400; native M4 22,682), and a 0.3 s sleep took 0.473 s
+    there. The engine under the interpreter on the console will be very
+    slow; the recompiler (Phase 10, G6) is the answer.
 11. **Required CI check for `probe.nro` (decided, 2026-11-29).** At your
     request, `tools/github/setup-project.sh protect` was re-run after PR #7
     merged: "build probe.nro (devkit container)" is now required on `main`
@@ -644,12 +651,14 @@ firmware change.
     (1280×720, run A); no issue needed. (c) The update screen's counting,
     found in run A, is fixed after the run and not yet run on the console:
     a check in Phase 9's first install, adobro020/ttr-nx2#27.
-28. **Phase 7 console run (pending, your call).** Handheld only, about 15
-    minutes: `docs/hardware/phase-07-checklist.md` (`make nro`, `make
-    box64-console`, `make deploy-box64`; about 210 MB to upload). It
-    leaves `data/nx2-test/list.txt` on the card, which makes the app run
-    the x86-64 test list instead of the login: delete it afterwards (step
-    6). G5 is marked from that log.
+28. **Phase 7 console run (done, 2026-12-01, handheld).** 15 of 15, score
+    88.2. Delete `data/nx2-test/list.txt` and `echo.txt` from the card if
+    not done yet (the app runs the x86-64 list while `list.txt` is there).
+    Two findings to file, your call: (a) the end-of-run report appeared
+    twice, 5 s apart, after the list was done (harmless here, unexplained,
+    new with this build); (b) a 0.3 s sleep took 0.473 s on the console
+    (0.347 s on the bench), which matters for frame pacing and heartbeats
+    (question 10). `docs/hardware/phase-07-20261201-handheld.md`.
 29. **Follow-ups found in Phase 7 (decided, 2026-12-02: filed).** (a) The engine's
     bundled `libopenal.so.1` needs an x86-64 `libatomic.so.1`, which Box64
     does not ship: Phase 9 adds Debian's amd64 `libatomic1` or a wrapper,

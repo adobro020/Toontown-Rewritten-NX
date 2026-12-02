@@ -136,7 +136,7 @@ score. Docked: not run (your decision; nothing here depends on the mode).
 
 | Item | Result | Initials |
 |---|---|---|
-| 15 of 15 passed on the console | | |
-| Benchmark score | | |
-| Echo server saw 1 MB | | |
-| `list.txt` deleted afterwards | | |
+| 15 of 15 passed on the console | passed, 2026-12-01, handheld (build `aa1848d5761a`; read out by the owner, the same in the log) | |
+| Benchmark score | 88.2 | |
+| Echo server saw 1 MB | yes: `sent and got back 1048576 bytes` | |
+| `list.txt` deleted afterwards | (owner) | |
