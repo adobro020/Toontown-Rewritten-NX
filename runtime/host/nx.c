@@ -18,6 +18,11 @@
 // "@ui"; it hands the screen over at the handoff, and this file then waits
 // for the list to end and leaves (C9).
 //
+// Phase 8: the display, audio and input the guest's shims use (nx_av.c,
+// host/bridge/av.h), the guest's from the handoff on. The display test list
+// (data/nx2-test/list.txt saying "display") has no login: the screen is the
+// guest's from the start.
+//
 // Added here: the host log with its redaction filter and stage markers
 // (host/platform/log.c, under sdmc:/switch/ttr-nx2/logs/), the bridge, the
 // host pipes, hostfs mounts of the app's own folders, a test list run in
@@ -59,6 +64,7 @@
 #include "log.h"
 #include "gq.h"
 #include "gui_nx.h"
+#include "nx_av.h"
 
 #ifndef TTR_COMMIT
 #define TTR_COMMIT "unknown"
@@ -74,7 +80,9 @@
 #define HOST_HEAP (2048UL << 20)
 #define KERNEL_MEM "256M"
 #define MAIN_STACK (4UL << 20)
-#define THREAD_STACK (2UL << 20)
+// 4 MB: a guest thread's GL calls run on its host stack (gx_hostcall), and
+// Zink compiles shaders on the calling thread (Budgets item 5, Phase 8).
+#define THREAD_STACK (4UL << 20)
 #define GUEST_PRIO 0x3B   // the only priority Horizon time-slices
 #define KERNEL_PRIO 0x2C
 
@@ -1193,6 +1201,7 @@ void host_exit(int code)
 	}
 	hostpipes_finish();
 	gmem_report();
+	nx_av_report();
 	log_printf("gx: exit %d\n", code);
 	stage_begin("finished");
 	log_flush();
@@ -1590,6 +1599,22 @@ static void watchdog(void *arg)
 
 // ---------- main ----------
 
+// Whether the card's data/nx2-test/list.txt names the display list (read
+// here, before the runtime: it decides whether the login UI runs at all).
+static int display_list(void)
+{
+	char line[40] = "";
+	FILE *f = fopen(APP_DIR "/data/nx2-test/list.txt", "r");
+
+	if (!f)
+		return 0;
+	if (!fgets(line, sizeof(line), f))
+		line[0] = 0;
+	fclose(f);
+	line[strcspn(line, "\r\n")] = 0;
+	return !strcmp(line, "display");
+}
+
 int main(int argc, char **argv)
 {
 	static Thread watchdog_thread;
@@ -1610,10 +1635,11 @@ int main(int argc, char **argv)
 	mkdir(APP_DIR "/data", 0777);
 	log_init(since_start);
 	log_open_file(LOG_PATH);
-	log_printf("ttr-nx2 (unofficial) Phase 7 build %s: %d cores (mask %#lx), host heap %lu MB, "
+	log_printf("ttr-nx2 (unofficial) Phase 8 build %s: %d cores (mask %#lx), host heap %lu MB, "
 		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
+	nx_av_init();
 	gq_init(&ui_out);
 	gui_nx_prepare();
 	if (R_SUCCEEDED(threadCreate(&watchdog_thread, watchdog, NULL, NULL, 0x10000, GUEST_PRIO, -2))) {
@@ -1624,14 +1650,32 @@ int main(int argc, char **argv)
 	// threadGetSelf() is not what LKL needs (Chromium NX).
 	if (start_thread(run, NULL, MAIN_STACK))
 		log_printf("gx: cannot start the runtime\n");
-	snprintf(version, sizeof(version), "0.7.0 (%.12s)", TTR_COMMIT);
-	ui = gui_nx_run(&gui);
-	if (ui == 1) {
-		// The game's turn: the UI is gone for good. The test list ends when
-		// the stub engine does; then back to the HOME menu (C9).
-		log_printf("gx: handed over; waiting for the list to end\n");
-		while (appletMainLoop() && !finished)
+	snprintf(version, sizeof(version), "0.8.0 (%.12s)", TTR_COMMIT);
+	if (display_list()) {
+		// Phase 8's display, input and audio tests: no login, the screen
+		// is the guest's from the start.
+		log_printf("gx: the display list: no login UI\n");
+		nx_av_start(cores);
+		while (appletMainLoop() && !finished) {
+			nx_av_poll_mode();
 			svcSleepThread(50000000ULL);
+		}
+		log_printf("gx: tests done: %d passed, %d failed, of %d\n", status_total - status_failed, status_failed,
+			   status_total);
+		ui = 0;
+	} else {
+		ui = gui_nx_run(&gui);
+	}
+	if (ui == 1) {
+		// The game's turn: the UI is gone for good, the screen, sound and
+		// controls are the guest's. The test list ends when the stub engine
+		// does; then back to the HOME menu (C9).
+		log_printf("gx: handed over; waiting for the list to end\n");
+		nx_av_start(cores);
+		while (appletMainLoop() && !finished) {
+			nx_av_poll_mode();
+			svcSleepThread(50000000ULL);
+		}
 		log_printf("gx: tests done: %d passed, %d failed, of %d\n", status_total - status_failed, status_failed,
 			   status_total);
 	} else if (ui < 0) {
