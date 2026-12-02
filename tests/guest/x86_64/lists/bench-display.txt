@@ -3,8 +3,10 @@
 # not outlive it: the bridge lets go of them at each program's end). The
 # scripted input test runs on its own (tests/bench/display.sh): its script
 # starts at the first poll of input, which here would be the first program's.
+# gl-scene, the second, captures its frame 3: frames are counted per program
+# (the first console run captured only the first program's).
 gl-triangle  /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-triangle
-gl-scene     /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-scene
+gl-scene     NX2_GL_CAPTURE=/mnt/data/frames/list-gl-scene NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-scene
 gl-shader    /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-shader
 gl-rtt       /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-rtt
 audio-tone   /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/audio tone

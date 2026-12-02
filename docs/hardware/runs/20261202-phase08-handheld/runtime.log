@@ -1,0 +1,874 @@
+[    0.001] ttr-nx2 (unofficial) Phase 8 build 9f24bb3c65c1: 6 cores (mask 0x3f), host heap 2048 MB, kernel 256M
+[    0.004] input: profile "default (provisional)"
+[    0.008] STAGE kernel begin
+[    0.011] gx: the display list: no login UI
+[    0.013] STAGE display-mode begin
+[    0.015] gx: network device 0, resolver from the console's settings
+[    0.015] STAGE display-mode end rc=0
+[    0.025] display: 1280x720
+[    0.035] STAGE audio-out begin
+[    0.036] STAGE input-start begin
+[    0.039] STAGE input-start end rc=0
+[    0.046] input: pad, touch screen, USB keyboard and mouse, Joy-Con 2 mouse (Nmouse)
+[    0.050] [    0.025520] lkl_pci lkl_pci: probe with driver lkl_pci failed with error -1
+[    0.051] STAGE audio-out end rc=0
+[    0.053] audio: audio out 48000 Hz, 2 channels, format 2; 3 buffers of 1024 frames
+[    0.071] [    0.046544] Warning: unable to open an initial console.
+[    0.072] STAGE kernel end rc=0
+[    0.075] STAGE root begin
+[    0.080] STAGE root end rc=0
+[    0.086] gx: /switch/ttr-nx2/data on /mnt/data: mounted
+[    0.087] gx: /switch/ttr-nx2/game on /mnt/game: mounted
+[    0.089] gx: /switch/ttr-nx2/cache on /mnt/cache: mounted
+[    0.091] STAGE cache-tmp begin
+[    0.095] STAGE cache-tmp end rc=0
+[    0.096] gx: /mnt/cache/tmp emptied: 0 file(s), 0 bytes
+[    0.097] gx: layout: programs and libraries at 399 GB, data at 93-221 GB, window 306 GB (arena 512 GB)
+[    0.098] gx: data at 0x1779e00000, 127 GB of addresses, 6879 MB of memory; programs and libraries at 0x63e0400000, 1052 MB of addresses, 512 MB of memory; heap 2048 MB
+[    0.102] gx: budgets before the first program: kernel blocks 162 (at most 162 of 8000), code mappings 0 (at most 0), image pool 512 MB free of 512, process memory 6879 MB free
+[    0.104] gx: /mnt/data/nx2-test/list.txt chose /etc/console-display.txt
+[    0.106] TEST gl-triangle begin: /usr/bin/box64
+[    0.107] STAGE gl-triangle begin
+[    0.109] gx: 8 programs in /etc/console-display.txt
+[    0.143] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 31 ms
+[    0.144] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[    0.155] gx: 17 MB of code patched in 10 ms
+[    0.165] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[    0.173] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[    0.179] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[    0.183] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[    0.189] gx: clone(0x4111) asks for a process, which is not supported
+[    0.190] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.191] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.192] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.207] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.209] [2] [BOX64] Counted 22 Env var
+[    0.210] [2] [BOX64] Library search path: 
+[    0.211] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.212] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-triangle
+[    0.214] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.215] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.216] [2] 	BOX64_LOG=1
+[    0.217] [2] 	BOX64_NOBANNER=1
+[    0.218] [2] 	BOX64_NOSIGSEGV=1
+[    0.219] [2] 	BOX64_NOSIGILL=1
+[    0.221] [2] 	BOX64_DYNAREC=0
+[    0.224] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-triangle"
+[    0.228] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x63e1ad0000-0x63e1b25000 (file offset 0)
+[    0.231] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x63e1b30000-0x63e1b73000 (file offset 0)
+[    0.234] gx: code of /usr/lib/libnx2host.so at 0x63e1b80000-0x63e1ba1000 (file offset 0)
+[    0.235] STAGE gl-egl begin
+[    0.270] STAGE gl-egl end rc=0
+[    0.272] gl: EGL 1.4 (Mesa Project), window 1280x720
+[    0.289] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    0.290] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    0.292] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    0.293] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x63e1bb0000-0x63e1bd1000 (file offset 0)
+[    0.309] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    0.311] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x63e1be0000-0x63e1c01000 (file offset 0)
+[    0.326] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    0.328] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x63e1c10000-0x63e1c31000 (file offset 0)
+[    0.330] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    0.331] [2] [BOX64] Using native(wrapped) libc.so.6
+[    0.347] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    0.348] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c40000-0x63e1c61000 (file offset 0)
+[    0.350] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    0.351] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    0.353] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    0.354] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    0.355] [2] [BOX64] Using native(wrapped) librt.so.1
+[    0.357] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c70000-0x63e1ca2000 (file offset 0)
+[    0.360] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1cb0000-0x63e1cd1000 (file offset 0)
+[    0.362] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    0.363] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    0.364] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    0.365] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    0.367] guest info: x11: window 0x200001 is called "gl-triangle"
+[    0.374] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    0.378] gl: GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.379] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.474] guest info: gl: frame 3 captured (1280x720) to /mnt/data/nx2-test/frames/gl-triangle-3.png
+[    0.483] guest info: x11: display closed; 5 events made
+[    0.484] [1] PASS
+[    0.486] gx: budgets after the program: kernel blocks 348 (at most 348 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    0.487] STAGE gl-triangle end rc=0
+[    0.488] TEST gl-triangle PASS (exit 0, 382 ms)
+[    0.489] TEST gl-scene begin: /usr/bin/box64
+[    0.491] STAGE gl-scene begin
+[    0.493] STAGE next stop-threads begin
+[    0.495] STAGE next stop-threads end rc=0
+[    0.497] STAGE next close-fds begin
+[    0.499] STAGE next close-fds end rc=0
+[    0.500] gl: 5 frames on the window
+[    0.501] STAGE next reset begin
+[    0.602] STAGE next reset end rc=0
+[    0.635] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 29 ms
+[    0.635] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[    0.646] gx: 17 MB of code patched in 10 ms
+[    0.654] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[    0.662] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[    0.667] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[    0.670] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[    0.671] gx: fresh memory is not cleared: cleared here
+[    0.673] gx: clone(0x4111) asks for a process, which is not supported
+[    0.675] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    0.676] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    0.677] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    0.692] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    0.694] [2] [BOX64] Counted 22 Env var
+[    0.695] [2] [BOX64] Library search path: 
+[    0.696] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    0.697] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-scene
+[    0.698] [2] [BOX64] BOX64ENV: Variables overridden:
+[    0.699] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    0.700] [2] 	BOX64_LOG=1
+[    0.701] [2] 	BOX64_NOBANNER=1
+[    0.702] [2] 	BOX64_NOSIGSEGV=1
+[    0.703] [2] 	BOX64_NOSIGILL=1
+[    0.704] [2] 	BOX64_DYNAREC=0
+[    0.707] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-scene"
+[    0.709] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x63e1ad0000-0x63e1b25000 (file offset 0)
+[    0.711] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x63e1b30000-0x63e1b73000 (file offset 0)
+[    0.713] gx: code of /usr/lib/libnx2host.so at 0x63e1b80000-0x63e1ba1000 (file offset 0)
+[    0.731] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    0.733] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    0.734] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    0.735] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x63e1bb0000-0x63e1bd1000 (file offset 0)
+[    0.751] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    0.752] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x63e1be0000-0x63e1c01000 (file offset 0)
+[    0.768] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    0.769] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x63e1c10000-0x63e1c31000 (file offset 0)
+[    0.771] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    0.773] [2] [BOX64] Using native(wrapped) libc.so.6
+[    0.788] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    0.789] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c40000-0x63e1c61000 (file offset 0)
+[    0.791] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    0.792] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    0.793] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    0.794] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    0.795] [2] [BOX64] Using native(wrapped) librt.so.1
+[    0.797] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c70000-0x63e1ca2000 (file offset 0)
+[    0.798] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1cb0000-0x63e1cd1000 (file offset 0)
+[    0.800] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    0.801] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    0.802] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    0.803] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    0.804] guest info: x11: window 0x200001 is called "gl-scene"
+[    0.808] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    0.809] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    0.966] guest info: x11: display closed; 5 events made
+[    0.968] [1] PASS
+[    0.969] gx: budgets after the program: kernel blocks 366 (at most 366 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    0.970] STAGE gl-scene end rc=0
+[    0.972] TEST gl-scene PASS (exit 0, 483 ms)
+[    0.973] TEST gl-shader begin: /usr/bin/box64
+[    0.974] STAGE gl-shader begin
+[    0.976] STAGE next stop-threads begin
+[    0.978] STAGE next stop-threads end rc=0
+[    0.979] STAGE next close-fds begin
+[    0.981] STAGE next close-fds end rc=0
+[    0.983] gl: 10 frames on the window
+[    0.984] STAGE next reset begin
+[    1.085] STAGE next reset end rc=0
+[    1.119] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 30 ms
+[    1.119] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[    1.130] gx: 17 MB of code patched in 10 ms
+[    1.139] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[    1.146] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[    1.151] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[    1.154] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[    1.156] gx: clone(0x4111) asks for a process, which is not supported
+[    1.158] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    1.159] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    1.160] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    1.176] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    1.177] [2] [BOX64] Counted 22 Env var
+[    1.178] [2] [BOX64] Library search path: 
+[    1.179] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    1.180] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-shader
+[    1.181] [2] [BOX64] BOX64ENV: Variables overridden:
+[    1.182] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    1.183] [2] 	BOX64_LOG=1
+[    1.185] [2] 	BOX64_NOBANNER=1
+[    1.186] [2] 	BOX64_NOSIGSEGV=1
+[    1.187] [2] 	BOX64_NOSIGILL=1
+[    1.188] [2] 	BOX64_DYNAREC=0
+[    1.190] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-shader"
+[    1.192] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x63e1ad0000-0x63e1b25000 (file offset 0)
+[    1.194] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x63e1b30000-0x63e1b73000 (file offset 0)
+[    1.196] gx: code of /usr/lib/libnx2host.so at 0x63e1b80000-0x63e1ba1000 (file offset 0)
+[    1.215] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    1.216] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    1.217] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    1.219] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x63e1bb0000-0x63e1bd1000 (file offset 0)
+[    1.234] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    1.236] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x63e1be0000-0x63e1c01000 (file offset 0)
+[    1.251] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    1.252] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x63e1c10000-0x63e1c31000 (file offset 0)
+[    1.254] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    1.256] [2] [BOX64] Using native(wrapped) libc.so.6
+[    1.271] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    1.272] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c40000-0x63e1c61000 (file offset 0)
+[    1.274] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    1.275] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    1.276] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    1.277] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    1.278] [2] [BOX64] Using native(wrapped) librt.so.1
+[    1.279] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c70000-0x63e1ca2000 (file offset 0)
+[    1.281] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1cb0000-0x63e1cd1000 (file offset 0)
+[    1.282] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    1.284] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    1.285] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    1.286] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    1.288] guest info: x11: window 0x200001 is called "gl-shader"
+[    1.292] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    1.293] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    1.392] guest info: x11: display closed; 5 events made
+[    1.394] [1] PASS
+[    1.395] gx: budgets after the program: kernel blocks 370 (at most 370 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    1.396] STAGE gl-shader end rc=0
+[    1.399] TEST gl-shader PASS (exit 0, 425 ms)
+[    1.399] TEST gl-rtt begin: /usr/bin/box64
+[    1.400] STAGE gl-rtt begin
+[    1.402] STAGE next stop-threads begin
+[    1.404] STAGE next stop-threads end rc=0
+[    1.406] STAGE next close-fds begin
+[    1.407] STAGE next close-fds end rc=0
+[    1.409] gl: 15 frames on the window
+[    1.410] STAGE next reset begin
+[    1.510] STAGE next reset end rc=0
+[    1.544] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 30 ms
+[    1.545] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[    1.556] gx: 17 MB of code patched in 10 ms
+[    1.565] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[    1.571] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[    1.575] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[    1.578] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[    1.580] gx: clone(0x4111) asks for a process, which is not supported
+[    1.582] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    1.583] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    1.584] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    1.599] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    1.601] [2] [BOX64] Counted 22 Env var
+[    1.602] [2] [BOX64] Library search path: 
+[    1.603] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    1.604] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/gl-rtt
+[    1.605] [2] [BOX64] BOX64ENV: Variables overridden:
+[    1.607] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    1.608] [2] 	BOX64_LOG=1
+[    1.609] [2] 	BOX64_NOBANNER=1
+[    1.610] [2] 	BOX64_NOSIGSEGV=1
+[    1.611] [2] 	BOX64_NOSIGILL=1
+[    1.612] [2] 	BOX64_DYNAREC=0
+[    1.614] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "gl-rtt"
+[    1.616] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x63e1ad0000-0x63e1b25000 (file offset 0)
+[    1.619] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x63e1b30000-0x63e1b73000 (file offset 0)
+[    1.620] gx: code of /usr/lib/libnx2host.so at 0x63e1b80000-0x63e1ba1000 (file offset 0)
+[    1.639] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    1.640] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    1.641] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    1.642] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x63e1bb0000-0x63e1bd1000 (file offset 0)
+[    1.658] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    1.659] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x63e1be0000-0x63e1c01000 (file offset 0)
+[    1.674] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    1.675] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x63e1c10000-0x63e1c31000 (file offset 0)
+[    1.677] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    1.679] [2] [BOX64] Using native(wrapped) libc.so.6
+[    1.694] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    1.695] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c40000-0x63e1c61000 (file offset 0)
+[    1.697] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    1.698] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    1.700] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    1.701] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    1.702] [2] [BOX64] Using native(wrapped) librt.so.1
+[    1.703] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c70000-0x63e1ca2000 (file offset 0)
+[    1.705] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1cb0000-0x63e1cd1000 (file offset 0)
+[    1.706] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    1.708] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    1.709] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    1.710] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    1.711] guest info: x11: window 0x200001 is called "gl-rtt"
+[    1.715] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    1.717] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    1.790] guest info: x11: display closed; 5 events made
+[    1.792] [1] PASS
+[    1.793] gx: budgets after the program: kernel blocks 370 (at most 370 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[    1.795] STAGE gl-rtt end rc=0
+[    1.797] TEST gl-rtt PASS (exit 0, 397 ms)
+[    1.797] TEST audio-tone begin: /usr/bin/box64
+[    1.798] STAGE audio-tone begin
+[    1.800] STAGE next stop-threads begin
+[    1.802] STAGE next stop-threads end rc=0
+[    1.804] STAGE next close-fds begin
+[    1.805] STAGE next close-fds end rc=0
+[    1.807] gl: 20 frames on the window
+[    1.807] STAGE next reset begin
+[    1.908] STAGE next reset end rc=0
+[    1.939] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 27 ms
+[    1.940] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[    1.950] gx: 17 MB of code patched in 10 ms
+[    1.959] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[    1.966] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[    1.971] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[    1.973] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[    1.976] gx: clone(0x4111) asks for a process, which is not supported
+[    1.977] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    1.978] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    1.979] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    1.994] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    1.996] [2] [BOX64] Counted 20 Env var
+[    1.997] [2] [BOX64] Library search path: 
+[    1.998] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    1.999] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/audio
+[    2.000] [2] [BOX64] BOX64ENV: Variables overridden:
+[    2.001] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    2.002] [2] 	BOX64_LOG=1
+[    2.003] [2] 	BOX64_NOBANNER=1
+[    2.004] [2] 	BOX64_NOSIGSEGV=1
+[    2.005] [2] 	BOX64_NOSIGILL=1
+[    2.006] [2] 	BOX64_DYNAREC=0
+[    2.007] [2] [BOX64] argv[1]="tone"
+[    2.010] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "audio"
+[    2.015] gx: code of /usr/lib/aarch64-linux-gnu/libopenal.so.1.19.1 at 0x63e1ad0000-0x63e1bc6000 (file offset 0)
+[    2.019] gx: code of /usr/lib/aarch64-linux-gnu/libsndio.so.7.2 at 0x63e1bd0000-0x63e1bf3000 (file offset 0)
+[    2.021] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c00000-0x63e1c21000 (file offset 0)
+[    2.023] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x63e1c30000-0x63e1c51000 (file offset 0)
+[    2.025] gx: code of /usr/lib/aarch64-linux-gnu/libasound.so.2 at 0x63e1c60000-0x63e1c81000 (file offset 0)
+[    2.026] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c90000-0x63e1cc2000 (file offset 0)
+[    2.028] gx: code of /usr/lib/libnx2host.so at 0x63e1cd0000-0x63e1cf1000 (file offset 0)
+[    2.029] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1d00000-0x63e1d21000 (file offset 0)
+[    2.046] [2] [BOX64] Using native(wrapped) libopenal.so.1
+[    2.047] [2] [BOX64] Using native(wrapped) libm.so.6
+[    2.049] [2] [BOX64] Using native(wrapped) libc.so.6
+[    2.064] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    2.066] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    2.067] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    2.068] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    2.069] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    2.070] [2] [BOX64] Using native(wrapped) librt.so.1
+[    2.071] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    2.078] audio: stream 1 open, 48000 Hz stereo, 3072 frames
+[    2.080] [1] OpenAL: OpenAL Community, 1.1 ALSOFT 1.19.1, device "OpenAL Soft"
+[    2.106] [1] tone: 440 Hz for 1 s
+[    3.331] audio: stream 1 closed, 0 underruns
+[    3.335] [1] PASS
+[    3.336] gx: budgets after the program: kernel blocks 373 (at most 373 of 8000), code mappings 16 (at most 18), image pool 483 MB free of 512, process memory 6861 MB free
+[    3.337] STAGE audio-tone end rc=0
+[    3.339] TEST audio-tone PASS (exit 0, 1542 ms)
+[    3.340] TEST input-echo begin: /usr/bin/box64
+[    3.341] STAGE input-echo begin
+[    3.343] STAGE next stop-threads begin
+[    3.344] STAGE next stop-threads end rc=0
+[    3.346] STAGE next close-fds begin
+[    3.348] STAGE next close-fds end rc=0
+[    3.349] gl: 20 frames on the window
+[    3.349] STAGE next reset begin
+[    3.451] STAGE next reset end rc=0
+[    3.485] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 31 ms
+[    3.485] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[    3.496] gx: 17 MB of code patched in 10 ms
+[    3.505] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[    3.511] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[    3.517] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[    3.519] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[    3.522] gx: clone(0x4111) asks for a process, which is not supported
+[    3.523] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[    3.524] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[    3.525] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[    3.540] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[    3.542] [2] [BOX64] Counted 20 Env var
+[    3.543] [2] [BOX64] Library search path: 
+[    3.544] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[    3.545] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/input-echo
+[    3.546] [2] [BOX64] BOX64ENV: Variables overridden:
+[    3.547] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[    3.548] [2] 	BOX64_LOG=1
+[    3.549] [2] 	BOX64_NOBANNER=1
+[    3.550] [2] 	BOX64_NOSIGSEGV=1
+[    3.551] [2] 	BOX64_NOSIGILL=1
+[    3.552] [2] 	BOX64_DYNAREC=0
+[    3.552] [2] [BOX64] argv[1]="--seconds"
+[    3.553] [2] [BOX64] argv[2]="180"
+[    3.556] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "input-echo"
+[    3.557] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x63e1ad0000-0x63e1b25000 (file offset 0)
+[    3.559] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x63e1b30000-0x63e1b73000 (file offset 0)
+[    3.561] gx: code of /usr/lib/libnx2host.so at 0x63e1b80000-0x63e1ba1000 (file offset 0)
+[    3.579] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[    3.580] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[    3.582] [2] [BOX64] Using native(wrapped) libX11.so.6
+[    3.583] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x63e1bb0000-0x63e1bd1000 (file offset 0)
+[    3.599] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[    3.600] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x63e1be0000-0x63e1c01000 (file offset 0)
+[    3.615] [2] [BOX64] Using native(wrapped) libXau.so.6
+[    3.617] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x63e1c10000-0x63e1c31000 (file offset 0)
+[    3.618] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[    3.620] [2] [BOX64] Using native(wrapped) libc.so.6
+[    3.635] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[    3.636] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c40000-0x63e1c61000 (file offset 0)
+[    3.638] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[    3.639] [2] [BOX64] Using native(wrapped) libdl.so.2
+[    3.640] [2] [BOX64] Using native(wrapped) libutil.so.1
+[    3.641] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[    3.642] [2] [BOX64] Using native(wrapped) librt.so.1
+[    3.643] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c70000-0x63e1ca2000 (file offset 0)
+[    3.645] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1cb0000-0x63e1cd1000 (file offset 0)
+[    3.647] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[    3.649] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[    3.650] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[    3.651] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[    3.652] guest info: x11: window 0x200001 is called "input-echo"
+[    3.656] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[    3.657] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[    3.658] [1] input-echo: ready (interactive: + or Escape ends)
+[   10.008] gx: after 10 s
+[   10.010] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   11.718] [1] event KeyPress Control_L
+[   11.935] [1] event KeyRelease Control_L
+[   13.469] [1] event KeyPress Delete 
+[   13.669] [1] event KeyRelease Delete
+[   14.686] [1] event KeyPress Return
+[   14.869] [1] event KeyRelease Return
+[   16.703] [1] event KeyPress Prior
+[   16.886] [1] event KeyRelease Prior
+[   17.420] [1] event KeyPress Next
+[   17.603] [1] event KeyRelease Next
+[   18.604] [1] event ButtonPress 3 640 360
+[   18.804] [1] event ButtonRelease 3 640 360
+[   19.770] [1] event ButtonPress 1 640 360
+[   19.971] [1] event ButtonRelease 1 640 360
+[   20.012] gx: after 20 s
+[   20.013] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   21.137] [1] event KeyPress Up
+[   21.221] [1] event KeyPress Prior
+[   21.371] [1] event KeyRelease Prior
+[   21.372] [1] event KeyRelease Up
+[   21.821] [1] event KeyPress Down
+[   22.088] [1] event KeyRelease Down
+[   22.304] [1] event KeyPress Left
+[   22.521] [1] event KeyRelease Left
+[   22.638] [1] event KeyPress Right
+[   22.821] [1] event KeyRelease Right
+[   27.539] [1] event MotionNotify 640 359
+[   27.541] [1] event MotionNotify 641 356
+[   27.556] [1] event MotionNotify 643 354
+[   27.557] [1] event MotionNotify 646 350
+[   27.573] [1] event MotionNotify 649 345
+[   27.574] [1] event MotionNotify 653 340
+[   27.589] [1] event MotionNotify 657 334
+[   27.590] [1] event MotionNotify 662 328
+[   27.606] [1] event MotionNotify 667 323
+[   27.607] [1] event MotionNotify 672 317
+[   27.623] [1] event MotionNotify 676 311
+[   27.624] [1] event MotionNotify 681 306
+[   27.639] [1] event MotionNotify 686 300
+[   27.640] [1] event MotionNotify 692 295
+[   27.656] [1] event MotionNotify 697 289
+[   27.657] [1] event MotionNotify 702 284
+[   27.673] [1] event MotionNotify 707 278
+[   27.674] [1] event MotionNotify 713 273
+[   27.689] [1] event MotionNotify 718 268
+[   27.690] [1] event MotionNotify 723 263
+[   27.706] [1] event MotionNotify 729 257
+[   27.707] [1] event MotionNotify 734 252
+[   27.723] [1] event MotionNotify 740 247
+[   27.724] [1] event MotionNotify 745 242
+[   27.739] [1] event MotionNotify 751 237
+[   27.740] [1] event MotionNotify 756 232
+[   27.756] [1] event MotionNotify 762 227
+[   27.757] [1] event MotionNotify 767 222
+[   27.773] [1] event MotionNotify 773 217
+[   27.774] [1] event MotionNotify 779 212
+[   27.789] [1] event MotionNotify 784 207
+[   27.790] [1] event MotionNotify 790 202
+[   27.806] [1] event MotionNotify 795 197
+[   27.807] [1] event MotionNotify 801 192
+[   27.823] [1] event MotionNotify 807 187
+[   27.824] [1] event MotionNotify 812 182
+[   27.839] [1] event MotionNotify 818 177
+[   27.841] [1] event MotionNotify 823 172
+[   27.856] [1] event MotionNotify 829 167
+[   27.857] [1] event MotionNotify 835 162
+[   27.873] [1] event MotionNotify 840 157
+[   27.874] [1] event MotionNotify 846 152
+[   27.889] [1] event MotionNotify 852 147
+[   27.891] [1] event MotionNotify 857 143
+[   27.906] [1] event MotionNotify 863 138
+[   27.907] [1] event MotionNotify 869 133
+[   27.923] [1] event MotionNotify 875 128
+[   27.924] [1] event MotionNotify 881 124
+[   27.940] [1] event MotionNotify 887 120
+[   27.941] [1] event MotionNotify 893 115
+[   27.956] [1] event MotionNotify 899 111
+[   27.957] [1] event MotionNotify 906 108
+[   27.973] [1] event MotionNotify 913 104
+[   27.974] [1] event MotionNotify 919 101
+[   27.990] [1] event MotionNotify 925 98
+[   27.991] [1] event MotionNotify 930 97
+[   28.006] [1] event MotionNotify 934 96
+[   28.007] [1] event MotionNotify 938 96
+[   28.023] [1] event MotionNotify 941 96
+[   28.024] [1] event MotionNotify 944 96
+[   28.040] [1] event MotionNotify 946 96
+[   28.041] [1] event MotionNotify 948 96
+[   28.056] [1] event MotionNotify 951 96
+[   28.057] [1] event MotionNotify 953 96
+[   28.073] [1] event MotionNotify 955 96
+[   28.074] [1] event MotionNotify 957 96
+[   28.090] [1] event MotionNotify 959 96
+[   28.091] [1] event MotionNotify 960 98
+[   28.106] [1] event MotionNotify 962 99
+[   28.107] [1] event MotionNotify 964 101
+[   28.123] [1] event MotionNotify 965 103
+[   28.124] [1] event MotionNotify 967 104
+[   28.140] [1] event MotionNotify 968 106
+[   28.141] [1] event MotionNotify 969 107
+[   28.156] [1] event MotionNotify 969 109
+[   28.157] [1] event MotionNotify 969 111
+[   28.173] [1] event MotionNotify 969 112
+[   28.174] [1] event MotionNotify 969 114
+[   28.190] [1] event MotionNotify 969 116
+[   28.191] [1] event MotionNotify 969 118
+[   28.206] [1] event MotionNotify 969 120
+[   28.207] [1] event MotionNotify 969 122
+[   28.223] [1] event MotionNotify 969 125
+[   28.224] [1] event MotionNotify 969 128
+[   28.240] [1] event MotionNotify 969 132
+[   28.241] [1] event MotionNotify 969 136
+[   28.256] [1] event MotionNotify 969 140
+[   28.257] [1] event MotionNotify 969 146
+[   28.273] [1] event MotionNotify 969 152
+[   28.274] [1] event MotionNotify 968 159
+[   28.290] [1] event MotionNotify 966 166
+[   28.291] [1] event MotionNotify 964 173
+[   28.306] [1] event MotionNotify 962 181
+[   28.307] [1] event MotionNotify 960 188
+[   28.323] [1] event MotionNotify 958 195
+[   28.324] [1] event MotionNotify 956 202
+[   28.340] [1] event MotionNotify 954 210
+[   28.341] [1] event MotionNotify 952 217
+[   28.357] [1] event MotionNotify 950 224
+[   28.358] [1] event MotionNotify 948 231
+[   28.373] [1] event MotionNotify 946 238
+[   28.374] [1] event MotionNotify 944 245
+[   28.390] [1] event MotionNotify 941 253
+[   28.391] [1] event MotionNotify 939 260
+[   28.407] [1] event MotionNotify 936 267
+[   28.408] [1] event MotionNotify 934 274
+[   28.423] [1] event MotionNotify 931 281
+[   28.424] [1] event MotionNotify 928 288
+[   28.440] [1] event MotionNotify 925 295
+[   28.441] [1] event MotionNotify 923 302
+[   28.457] [1] event MotionNotify 920 309
+[   28.458] [1] event MotionNotify 917 315
+[   28.473] [1] event MotionNotify 914 322
+[   28.475] [1] event MotionNotify 911 329
+[   28.490] [1] event MotionNotify 908 335
+[   28.491] [1] event MotionNotify 906 339
+[   28.507] [1] event MotionNotify 906 341
+[   30.015] gx: after 30 s
+[   30.017] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   30.290] [1] event MotionNotify 395 473
+[   30.291] [1] event ButtonPress 1 395 473
+[   30.307] [1] event MotionNotify 395 473
+[   30.308] [1] event MotionNotify 395 473
+[   30.324] [1] event MotionNotify 395 473
+[   30.325] [1] event MotionNotify 395 473
+[   30.340] [1] event MotionNotify 395 473
+[   30.342] [1] event MotionNotify 395 473
+[   30.357] [1] event MotionNotify 395 473
+[   30.358] [1] event MotionNotify 395 473
+[   30.374] [1] event ButtonRelease 1 395 473
+[   30.774] [1] event MotionNotify 808 495
+[   30.775] [1] event ButtonPress 1 808 495
+[   30.791] [1] event MotionNotify 808 495
+[   30.792] [1] event MotionNotify 808 495
+[   30.807] [1] event MotionNotify 808 495
+[   30.808] [1] event MotionNotify 808 495
+[   30.824] [1] event MotionNotify 808 495
+[   30.825] [1] event MotionNotify 808 495
+[   30.841] [1] event MotionNotify 808 495
+[   30.842] [1] event MotionNotify 808 495
+[   30.857] [1] event ButtonRelease 1 808 495
+[   31.224] [1] event MotionNotify 357 325
+[   31.225] [1] event ButtonPress 1 357 325
+[   31.226] [1] event MotionNotify 357 325
+[   31.241] [1] event MotionNotify 357 325
+[   31.242] [1] event MotionNotify 357 325
+[   31.257] [1] event ButtonRelease 1 357 325
+[   40.019] gx: after 40 s
+[   40.020] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   50.023] gx: after 50 s
+[   50.023] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   51.197] [1] event KeyPress Next
+[   51.347] [1] event KeyRelease Next
+[   52.764] [1] event ButtonPress 1 357 325
+[   52.914] [1] event ButtonRelease 1 357 325
+[   57.882] [1] event MotionNotify 359 323
+[   57.883] [1] event MotionNotify 361 320
+[   57.898] [1] event MotionNotify 365 317
+[   57.899] [1] event MotionNotify 368 313
+[   57.915] [1] event MotionNotify 373 309
+[   57.916] [1] event MotionNotify 377 305
+[   57.932] [1] event MotionNotify 381 301
+[   57.933] [1] event MotionNotify 385 297
+[   57.948] [1] event MotionNotify 390 292
+[   57.949] [1] event MotionNotify 394 288
+[   57.965] [1] event MotionNotify 398 284
+[   57.966] [1] event MotionNotify 402 280
+[   57.982] [1] event MotionNotify 405 276
+[   57.983] [1] event MotionNotify 409 272
+[   57.999] [1] event MotionNotify 413 267
+[   58.000] [1] event MotionNotify 417 263
+[   58.015] [1] event MotionNotify 421 259
+[   58.016] [1] event MotionNotify 425 255
+[   58.032] [1] event MotionNotify 429 251
+[   58.033] [1] event MotionNotify 433 247
+[   58.048] [1] event MotionNotify 437 243
+[   58.050] [1] event MotionNotify 441 238
+[   58.065] [1] event MotionNotify 445 234
+[   58.066] [1] event MotionNotify 448 230
+[   58.082] [1] event MotionNotify 452 226
+[   58.083] [1] event MotionNotify 455 222
+[   58.099] [1] event MotionNotify 459 219
+[   58.100] [1] event MotionNotify 462 215
+[   58.115] [1] event MotionNotify 465 212
+[   58.116] [1] event MotionNotify 467 209
+[   58.132] [1] event MotionNotify 470 206
+[   58.133] [1] event MotionNotify 472 203
+[   58.149] [1] event MotionNotify 474 200
+[   58.150] [1] event MotionNotify 476 198
+[   58.165] [1] event MotionNotify 477 197
+[   58.166] [1] event MotionNotify 477 195
+[   58.182] [1] event MotionNotify 477 194
+[   58.183] [1] event MotionNotify 477 192
+[   58.199] [1] event MotionNotify 477 191
+[   58.200] [1] event MotionNotify 477 190
+[   60.025] gx: after 60 s
+[   60.027] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   70.029] gx: after 70 s
+[   70.030] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   71.664] STAGE input-keyboard begin
+[   78.352] STAGE input-keyboard end rc=0
+[   78.410] [1] event KeyPress e e
+[   78.411] [1] event KeyRelease e
+[   78.412] [1] event KeyPress c c
+[   78.413] [1] event KeyRelease c
+[   78.414] [1] event KeyPress h h
+[   78.415] [1] event KeyRelease h
+[   78.416] [1] event KeyPress o o
+[   78.417] [1] event KeyRelease o
+[   80.032] gx: after 80 s
+[   80.034] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   88.239] [1] event KeyPress Escape
+[   88.439] [1] event KeyRelease Escape
+[   88.522] guest info: x11: display closed; 228 events made
+[   88.524] [1] input-echo: 223 events, ended by Escape
+[   88.525] [1] PASS
+[   88.527] gx: budgets after the program: kernel blocks 370 (at most 373 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[   88.528] STAGE input-echo end rc=0
+[   88.530] TEST input-echo PASS (exit 0, 85189 ms)
+[   88.530] TEST mini-loop begin: /usr/bin/box64
+[   88.531] STAGE mini-loop begin
+[   88.533] STAGE next stop-threads begin
+[   88.535] STAGE next stop-threads end rc=0
+[   88.537] STAGE next close-fds begin
+[   88.539] STAGE next close-fds end rc=0
+[   88.541] gl: 5108 frames on the window
+[   88.541] STAGE next reset begin
+[   88.642] STAGE next reset end rc=0
+[   88.674] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 28 ms
+[   88.675] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[   88.686] gx: 17 MB of code patched in 10 ms
+[   88.695] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[   88.701] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[   88.706] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[   88.709] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[   88.712] gx: clone(0x4111) asks for a process, which is not supported
+[   88.713] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[   88.714] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[   88.715] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[   88.730] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[   88.732] [2] [BOX64] Counted 20 Env var
+[   88.733] [2] [BOX64] Library search path: 
+[   88.734] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[   88.735] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/mini-loop
+[   88.736] [2] [BOX64] BOX64ENV: Variables overridden:
+[   88.737] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[   88.738] [2] 	BOX64_LOG=1
+[   88.739] [2] 	BOX64_NOBANNER=1
+[   88.740] [2] 	BOX64_NOSIGSEGV=1
+[   88.742] [2] 	BOX64_NOSIGILL=1
+[   88.743] [2] 	BOX64_DYNAREC=0
+[   88.744] [2] [BOX64] argv[1]="60"
+[   88.746] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "mini-loop"
+[   88.754] gx: code of /usr/lib/aarch64-linux-gnu/libGL.so.1 at 0x63e1ad0000-0x63e1b25000 (file offset 0)
+[   88.756] gx: code of /usr/lib/aarch64-linux-gnu/libX11.so.6 at 0x63e1b30000-0x63e1b73000 (file offset 0)
+[   88.758] gx: code of /usr/lib/libnx2host.so at 0x63e1b80000-0x63e1ba1000 (file offset 0)
+[   88.776] [2] [BOX64] Using native(wrapped) libOpenGL.so.0
+[   88.777] [2] [BOX64] Using native(wrapped) libGLX.so.0
+[   88.778] [2] [BOX64] Using native(wrapped) libX11.so.6
+[   88.779] gx: code of /usr/lib/aarch64-linux-gnu/libxcb.so.1 at 0x63e1bb0000-0x63e1bd1000 (file offset 0)
+[   88.795] [2] [BOX64] Using native(wrapped) libxcb.so.1
+[   88.796] gx: code of /usr/lib/aarch64-linux-gnu/libXau.so.6 at 0x63e1be0000-0x63e1c01000 (file offset 0)
+[   88.812] [2] [BOX64] Using native(wrapped) libXau.so.6
+[   88.813] gx: code of /usr/lib/aarch64-linux-gnu/libXdmcp.so.6 at 0x63e1c10000-0x63e1c31000 (file offset 0)
+[   88.815] [2] [BOX64] Using native(wrapped) libXdmcp.so.6
+[   88.816] [2] [BOX64] Using native(wrapped) libc.so.6
+[   88.832] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[   88.833] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c40000-0x63e1c61000 (file offset 0)
+[   88.835] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[   88.836] [2] [BOX64] Using native(wrapped) libdl.so.2
+[   88.837] [2] [BOX64] Using native(wrapped) libutil.so.1
+[   88.838] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[   88.839] [2] [BOX64] Using native(wrapped) librt.so.1
+[   88.840] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c70000-0x63e1ca2000 (file offset 0)
+[   88.842] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1cb0000-0x63e1cd1000 (file offset 0)
+[   88.844] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[   88.845] guest info: libX11 (ttr-nx2 shim): display :0, one screen 1280x720
+[   88.846] guest info: libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 16 missing; screen 1280x720
+[   88.847] guest info: x11: window 0x200001 made (asked 1280x720; it fills the screen, 1280x720)
+[   88.848] guest info: x11: window 0x200001 is called "mini-loop"
+[   88.852] gl: context 1 (asked for 2.1, flags 0; given compatibility)
+[   88.854] [1] window 1280x720, GL 4.6 (Compatibility Profile) Mesa 26.2.2 (git-06d7dbdf83), GLSL 4.60, renderer zink Vulkan 1.4(Switch 2 GPU (NVK model 0x808) (MESA_NVK))
+[   89.791] [1] mini-loop: 60 frames, 64.2 fps
+[   90.036] gx: after 90 s
+[   90.038] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[   90.791] [1] mini-loop: 120 frames, 62.0 fps
+[   91.791] [1] mini-loop: 180 frames, 61.3 fps
+[   92.791] [1] mini-loop: 240 frames, 61.0 fps
+[   93.792] [1] mini-loop: 300 frames, 60.8 fps
+[   94.792] [1] mini-loop: 360 frames, 60.6 fps
+[   95.792] [1] mini-loop: 420 frames, 60.5 fps
+[   96.793] [1] mini-loop: 480 frames, 60.5 fps
+[   97.793] [1] mini-loop: 540 frames, 60.4 fps
+[   98.793] [1] mini-loop: 600 frames, 60.4 fps
+[   99.793] [1] mini-loop: 660 frames, 60.3 fps
+[  100.040] gx: after 100 s
+[  100.042] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  100.794] [1] mini-loop: 720 frames, 60.3 fps
+[  101.794] [1] mini-loop: 780 frames, 60.3 fps
+[  102.794] [1] mini-loop: 840 frames, 60.3 fps
+[  103.795] [1] mini-loop: 900 frames, 60.2 fps
+[  104.795] [1] mini-loop: 960 frames, 60.2 fps
+[  105.795] [1] mini-loop: 1020 frames, 60.2 fps
+[  106.796] [1] mini-loop: 1080 frames, 60.2 fps
+[  107.796] [1] mini-loop: 1140 frames, 60.2 fps
+[  108.796] [1] mini-loop: 1200 frames, 60.2 fps
+[  109.796] [1] mini-loop: 1260 frames, 60.2 fps
+[  110.044] gx: after 110 s
+[  110.046] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  110.797] [1] mini-loop: 1320 frames, 60.2 fps
+[  111.797] [1] mini-loop: 1380 frames, 60.2 fps
+[  112.797] [1] mini-loop: 1440 frames, 60.1 fps
+[  113.797] [1] mini-loop: 1500 frames, 60.1 fps
+[  114.798] [1] mini-loop: 1560 frames, 60.1 fps
+[  115.798] [1] mini-loop: 1620 frames, 60.1 fps
+[  116.798] [1] mini-loop: 1680 frames, 60.1 fps
+[  117.799] [1] mini-loop: 1740 frames, 60.1 fps
+[  118.799] [1] mini-loop: 1800 frames, 60.1 fps
+[  119.799] [1] mini-loop: 1860 frames, 60.1 fps
+[  120.048] gx: after 120 s
+[  120.050] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  120.799] [1] mini-loop: 1920 frames, 60.1 fps
+[  121.800] [1] mini-loop: 1980 frames, 60.1 fps
+[  122.800] [1] mini-loop: 2040 frames, 60.1 fps
+[  123.800] [1] mini-loop: 2100 frames, 60.1 fps
+[  124.801] [1] mini-loop: 2160 frames, 60.1 fps
+[  125.801] [1] mini-loop: 2220 frames, 60.1 fps
+[  126.801] [1] mini-loop: 2280 frames, 60.1 fps
+[  127.801] [1] mini-loop: 2340 frames, 60.1 fps
+[  128.802] [1] mini-loop: 2400 frames, 60.1 fps
+[  129.802] [1] mini-loop: 2460 frames, 60.1 fps
+[  130.052] gx: after 130 s
+[  130.054] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  130.803] [1] mini-loop: 2520 frames, 60.1 fps
+[  131.803] [1] mini-loop: 2580 frames, 60.1 fps
+[  132.803] [1] mini-loop: 2640 frames, 60.1 fps
+[  133.803] [1] mini-loop: 2700 frames, 60.1 fps
+[  134.804] [1] mini-loop: 2760 frames, 60.1 fps
+[  135.804] [1] mini-loop: 2820 frames, 60.1 fps
+[  136.804] [1] mini-loop: 2880 frames, 60.1 fps
+[  137.804] [1] mini-loop: 2940 frames, 60.1 fps
+[  138.805] [1] mini-loop: 3000 frames, 60.1 fps
+[  139.805] [1] mini-loop: 3060 frames, 60.1 fps
+[  140.056] gx: after 140 s
+[  140.057] gx: budgets now: kernel blocks 359 (at most 373 of 8000), code mappings 17 (at most 18), image pool 487 MB free of 512, process memory 6862 MB free
+[  140.805] [1] mini-loop: 3120 frames, 60.1 fps
+[  141.806] [1] mini-loop: 3180 frames, 60.1 fps
+[  142.806] [1] mini-loop: 3240 frames, 60.1 fps
+[  143.806] [1] mini-loop: 3300 frames, 60.1 fps
+[  144.806] [1] mini-loop: 3360 frames, 60.1 fps
+[  145.807] [1] mini-loop: 3420 frames, 60.1 fps
+[  146.807] [1] mini-loop: 3480 frames, 60.1 fps
+[  147.807] [1] mini-loop: 3540 frames, 60.0 fps
+[  148.808] [1] mini-loop: 3600 frames, 60.0 fps
+[  148.924] guest info: x11: display closed; 8 events made
+[  148.926] [1] mini-loop: 3603 frames in 60.0 s: 60.0 fps (slowest frame 28.2 ms)
+[  148.928] [1] mini-loop: 593 GL calls per frame; one host call 0.44 us; host calls 0.26 ms per frame (2% of the frame)
+[  148.929] [1] mini-loop: input latency (event read to frame shown) 16.6 ms over 3 events
+[  148.930] [1] PASS
+[  148.931] gx: budgets after the program: kernel blocks 370 (at most 373 of 8000), code mappings 17 (at most 18), image pool 485 MB free of 512, process memory 6863 MB free
+[  148.932] STAGE mini-loop end rc=0
+[  148.934] TEST mini-loop PASS (exit 0, 60403 ms)
+[  148.935] TEST audio-stream begin: /usr/bin/box64
+[  148.936] STAGE audio-stream begin
+[  148.938] STAGE next stop-threads begin
+[  148.940] STAGE next stop-threads end rc=0
+[  148.942] STAGE next close-fds begin
+[  148.943] STAGE next close-fds end rc=0
+[  148.945] gl: 8711 frames on the window
+[  148.946] STAGE next reset begin
+[  149.046] STAGE next reset end rc=0
+[  149.078] gx: mmap of 17 MB of file 6 at 0 (prot 5, flags 0x10): 28 ms
+[  149.079] gx: code of /usr/bin/box64 at 0x63e0400000-0x63e152b000 (file offset 0)
+[  149.089] gx: 17 MB of code patched in 10 ms
+[  149.098] gx: code of /lib/aarch64-linux-gnu/ld-linux-aarch64.so.1 at 0x63e17c0000-0x63e17e7000 (file offset 0)
+[  149.104] gx: code of /lib/aarch64-linux-gnu/libc.so.6 at 0x63e1820000-0x63e19cf000 (file offset 0)
+[  149.109] gx: code of /lib/aarch64-linux-gnu/libm.so.6 at 0x63e19f0000-0x63e1a91000 (file offset 0)
+[  149.111] gx: code of /lib/aarch64-linux-gnu/libresolv.so.2 at 0x63e1aa0000-0x63e1ac3000 (file offset 0)
+[  149.114] gx: clone(0x4111) asks for a process, which is not supported
+[  149.115] [2] [BOX64] Running on Unknown CPU with 6 cores, pagesize: 4096
+[  149.116] [2] [BOX64] Will use time-based emulation for RDTSC, even if hardware counters are available
+[  149.117] [2] [BOX64] Will use software counter measured at 1.0 GHz emulating 2.0 GHz
+[  149.132] [2] [BOX64] Didn't detect 48bits of address space, considering it's 39bits
+[  149.133] [2] [BOX64] Counted 20 Env var
+[  149.134] [2] [BOX64] Library search path: 
+[  149.135] [2] [BOX64] Binary search path: ./:bin/:/opt/python/bin/:/usr/bin/:/bin/
+[  149.136] [2] [BOX64] Looking for /opt/ttr-nx2/tests/x86_64/audio
+[  149.138] [2] [BOX64] BOX64ENV: Variables overridden:
+[  149.139] [2] 	BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+[  149.140] [2] 	BOX64_LOG=1
+[  149.141] [2] 	BOX64_NOBANNER=1
+[  149.142] [2] 	BOX64_NOSIGSEGV=1
+[  149.143] [2] 	BOX64_NOSIGILL=1
+[  149.144] [2] 	BOX64_DYNAREC=0
+[  149.145] [2] [BOX64] argv[1]="stream"
+[  149.146] [2] [BOX64] argv[2]="300"
+[  149.148] [2] [BOX64] Warning, could not allocate text video memory[BOX64] Rename process to "audio"
+[  149.150] gx: code of /usr/lib/aarch64-linux-gnu/libopenal.so.1.19.1 at 0x63e1ad0000-0x63e1bc6000 (file offset 0)
+[  149.152] gx: code of /usr/lib/aarch64-linux-gnu/libsndio.so.7.2 at 0x63e1bd0000-0x63e1bf3000 (file offset 0)
+[  149.154] gx: code of /lib/aarch64-linux-gnu/libpthread.so.0 at 0x63e1c00000-0x63e1c21000 (file offset 0)
+[  149.155] gx: code of /lib/aarch64-linux-gnu/libdl.so.2 at 0x63e1c30000-0x63e1c51000 (file offset 0)
+[  149.157] gx: code of /usr/lib/aarch64-linux-gnu/libasound.so.2 at 0x63e1c60000-0x63e1c81000 (file offset 0)
+[  149.159] gx: code of /usr/lib/aarch64-linux-gnu/libbsd.so.0.11.7 at 0x63e1c90000-0x63e1cc2000 (file offset 0)
+[  149.160] gx: code of /usr/lib/libnx2host.so at 0x63e1cd0000-0x63e1cf1000 (file offset 0)
+[  149.162] gx: code of /usr/lib/aarch64-linux-gnu/libmd.so.0.0.5 at 0x63e1d00000-0x63e1d21000 (file offset 0)
+[  149.178] [2] [BOX64] Using native(wrapped) libopenal.so.1
+[  149.179] [2] [BOX64] Using native(wrapped) libm.so.6
+[  149.181] [2] [BOX64] Using native(wrapped) libc.so.6
+[  149.196] [2] [BOX64] Using native(wrapped) ld-linux-x86-64.so.2
+[  149.198] [2] [BOX64] Using native(wrapped) libpthread.so.0
+[  149.199] [2] [BOX64] Using native(wrapped) libdl.so.2
+[  149.200] [2] [BOX64] Using native(wrapped) libutil.so.1
+[  149.201] [2] [BOX64] Using native(wrapped) libresolv.so.2
+[  149.202] [2] [BOX64] Using native(wrapped) librt.so.1
+[  149.203] [2] [BOX64] Using native(wrapped) libbsd.so.0
+[  149.205] audio: stream 1 open, 48000 Hz stereo, 3072 frames
+[  149.208] [1] OpenAL: OpenAL Community, 1.1 ALSOFT 1.19.1, device "OpenAL Soft"
+[  149.209] [1] stream: 300 s of 300/600/900 Hz, 0.1 s buffers at 44.1 kHz
+[  150.059] gx: after 150 s
+[  150.061] gx: budgets now: kernel blocks 373 (at most 373 of 8000), code mappings 16 (at most 18), image pool 483 MB free of 512, process memory 6852 MB free
+[  160.063] gx: after 160 s
+[  160.064] gx: budgets now: kernel blocks 373 (at most 373 of 8000), code mappings 16 (at most 18), image pool 483 MB free of 512, process memory 6852 MB free
+[  170.066] gx: after 170 s
+[  170.068] gx: budgets now: kernel blocks 373 (at most 373 of 8000), code mappings 16 (at most 18), image pool 483 MB free of 512, process memory 6852 MB free

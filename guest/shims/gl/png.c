@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 #include "glshim.h"
 
 static uint32_t crc_table[256];
@@ -102,6 +103,11 @@ int nx2gl_write_png(const char *path, const uint8_t *rgba, int width, int height
 			     !chunk(f, "IEND", NULL, 0)
 		     ? 0
 		     : -1;
+	// On the card before anything else happens: the first console run's
+	// capture was cut short, its end still in the kernel's cache when the
+	// process was ended.
+	if (fflush(f) || fsync(fileno(f)))
+		rc = -1;
 	if (fclose(f))
 		rc = -1;
 	free(z);

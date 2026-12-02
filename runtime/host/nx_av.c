@@ -309,15 +309,105 @@ static void software_keyboard(void)
 	memset(text, 0, sizeof(text));
 }
 
+// The Joy-Con 2 mouse (Nmouse), each Joy-Con on its own handle. The first
+// console run (2026-12-02) read only the merged pointer, which follows the
+// sources hidSetMergedNmouseSourceTypes() chose, and none had been: nothing
+// came. Each device's samples with delta are read instead, newest first, the
+// ones not seen yet used oldest first: the movement (bit 1 of flags, "the
+// sensor tracked", is counted, not required), the buttons, the wheel. A
+// device whose deltas stay 0 while its position moves gets the position's
+// change. The counts go to the log at each program's end (nx_av_report()).
+#define NM_DEVICES 4
+static struct {
+	HidNmouseHandle handle;
+	int used;
+	u64 last_sample;
+	u32 buttons;
+	s32 x, y;
+} nm_dev[NM_DEVICES];
+static volatile uint64_t nm_samples, nm_moved, nm_untracked;
+static volatile int nm_devices_seen;
+static int nm_logged;
+
+static void joycon_mouse(void)
+{
+	HidNmouseHandle handles[HID_NMOUSE_HANDLES_PER_NPAD * 9];
+	s32 count = 0;
+
+	if (R_FAILED(hidGetAllNmouseHandles(handles, (s32)(sizeof(handles) / sizeof(handles[0])), &count)))
+		return;
+	for (s32 h = 0; h < count; h++) {
+		HidNmouseStateWithDelta st[16];
+		size_t n = 0;
+		u32 types = 0;
+		int d;
+
+		for (d = 0; d < NM_DEVICES; d++)
+			if (nm_dev[d].used && !memcmp(&nm_dev[d].handle, &handles[h], sizeof(handles[h])))
+				break;
+		if (d == NM_DEVICES) {
+			for (d = 0; d < NM_DEVICES && nm_dev[d].used; d++)
+				;
+			if (d == NM_DEVICES)
+				continue;
+			memset(&nm_dev[d], 0, sizeof(nm_dev[d]));
+			nm_dev[d].handle = handles[h];
+			nm_dev[d].used = 1;
+			hidGetNmouseTypeSet(handles[h], &types);
+			nm_devices_seen++;
+			log_printf("input: Joy-Con mouse device %d seen (types %#x)\n", d, types);
+		}
+		if (R_FAILED(hidGetNmouseStatesWithDelta(handles[h], st, 16, &n)))
+			continue;
+		for (size_t i = n; i-- > 0;) {
+			HidNmouseStateWithDelta *s = &st[i];
+			s32 dx = s->delta_x, dy = s->delta_y;
+
+			if (s->sampling_number <= nm_dev[d].last_sample)
+				continue;
+			if (!nm_dev[d].last_sample) {
+				// The first look: only where it is.
+				nm_dev[d].last_sample = s->sampling_number;
+				nm_dev[d].x = s->x;
+				nm_dev[d].y = s->y;
+				nm_dev[d].buttons = s->buttons;
+				continue;
+			}
+			nm_dev[d].last_sample = s->sampling_number;
+			nm_samples++;
+			if (!dx && !dy) {
+				dx = s->x - nm_dev[d].x;
+				dy = s->y - nm_dev[d].y;
+			}
+			nm_dev[d].x = s->x;
+			nm_dev[d].y = s->y;
+			if (!(s->flags & 2))
+				nm_untracked++;
+			if (dx || dy) {
+				nm_moved++;
+				push(NX2_EV_RELATIVE, 0, 0, dx, dy);
+			}
+			// A few samples in the log, for the next run's reading.
+			if ((dx || dy || s->buttons != nm_dev[d].buttons) && nm_logged < 12) {
+				nm_logged++;
+				log_printf("input: Joy-Con mouse %d: delta %d,%d at %d,%d of %dx%d, buttons %#x, flags %#x\n", d,
+					   s->delta_x, s->delta_y, s->x, s->y, s->width, s->height, s->buttons, s->flags);
+			}
+			mouse_buttons(s->buttons, &nm_dev[d].buttons);
+			if (s->wheel_delta_y)
+				wheel(s->wheel_delta_y > 0 ? 1 : -1);
+		}
+	}
+}
+
 static void input_poll(void *arg)
 {
 	PadState pad;
 	HidTouchScreenState touch = { 0 };
 	HidMouseState mouse = { 0 };
 	HidKeyboardState keys = { 0 }, last_keys = { 0 };
-	HidNmouseHandle nm;
-	u64 last_mouse_sample = 0, last_nm_sample = 0;
-	u32 last_mouse_buttons = 0, last_nm_buttons = 0;
+	u64 last_mouse_sample = 0;
+	u32 last_mouse_buttons = 0;
 	int touching = 0, have_nmouse;
 	uint64_t next = armTicksToNs(armGetSystemTick());
 
@@ -329,6 +419,14 @@ static void input_poll(void *arg)
 	hidInitializeKeyboard();
 	hidInitializeMouse();
 	have_nmouse = R_SUCCEEDED(hidInitializeNmouse(NULL, 0, (s32)mode_w, (s32)mode_h, HidNmousePointerType_Default));
+	if (have_nmouse) {
+		// The merged pointer follows only the sources chosen here (none
+		// until then); we read each device anyway (joycon_mouse()).
+		Result rc = hidSetMergedNmouseSourceTypes(HidNmouseType_JoyLeft | HidNmouseType_JoyRight);
+
+		if (R_FAILED(rc))
+			log_printf("input: Nmouse: merged sources not set (0x%x)\n", rc);
+	}
 	stage_end("input-start", 0);
 	log_printf("input: pad, touch screen, USB keyboard and mouse%s\n",
 		   have_nmouse ? ", Joy-Con 2 mouse (Nmouse)" : "; no Joy-Con 2 mouse (Nmouse refused)");
@@ -365,28 +463,8 @@ static void input_poll(void *arg)
 			if (mouse.wheel_delta_y)
 				wheel(mouse.wheel_delta_y > 0 ? 1 : -1);
 		}
-		// The Joy-Con 2 mouse: the merged pointer's samples since the last
-		// look (Phase 1 read only positions, which stayed 0: the movement
-		// is in the samples with delta, when bit 1 of flags says the sensor
-		// tracked).
-		if (have_nmouse && R_SUCCEEDED(hidGetMergedNmouseHandle(&nm))) {
-			HidNmouseStateWithDelta st[16];
-			size_t n = 0;
-
-			if (R_SUCCEEDED(hidGetNmouseStatesWithDelta(nm, st, 16, &n))) {
-				// Newest first: walk back to front.
-				for (size_t i = n; i-- > 0;) {
-					if (st[i].sampling_number <= last_nm_sample)
-						continue;
-					last_nm_sample = st[i].sampling_number;
-					if ((st[i].flags & 2) && (st[i].delta_x || st[i].delta_y))
-						push(NX2_EV_RELATIVE, 0, 0, st[i].delta_x, st[i].delta_y);
-					mouse_buttons(st[i].buttons, &last_nm_buttons);
-					if (st[i].wheel_delta_y)
-						wheel(st[i].wheel_delta_y > 0 ? 1 : -1);
-				}
-			}
-		}
+		if (have_nmouse)
+			joycon_mouse();
 		// A USB keyboard: keys that changed.
 		if (hidGetKeyboardStates(&keys, 1)) {
 			for (int k = 0; k < 232; k++) {
@@ -474,4 +552,7 @@ void nx_av_report(void)
 		   (unsigned long long)gl_frames(), (unsigned long long)a.played, (unsigned long long)a.underruns,
 		   (unsigned long long)a.silent, (unsigned long long)device_dry, (unsigned long long)polls,
 		   (unsigned long long)events, (unsigned long long)dropped);
+	log_printf("av: Joy-Con mouse: %d device(s) seen, %llu samples, %llu moved, %llu not tracked\n",
+		   nm_devices_seen, (unsigned long long)nm_samples, (unsigned long long)nm_moved,
+		   (unsigned long long)nm_untracked);
 }

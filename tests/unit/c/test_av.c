@@ -138,6 +138,23 @@ static void test_pointer_text_queue(void)
 	CHECK(n == 8 && evs[0].code == 'h' && evs[2].code == 0xe9 && evs[4].code == '!' &&
 		      evs[6].code == (0x1000000 | 0x20ac) && evs[0].flags == 1 && evs[1].flags == 0,
 	      "text: h, e-acute, !, euro as press/release pairs (n=%ld)", n);
+	// Two sources holding button 1 (a Joy-Con's shoulder as mouse and as
+	// ZR): one press, one release.
+	{
+		struct nx2host_input_event b = { NX2_EV_BUTTON, 1, 1, 0, 0, 0 };
+
+		input_service_push(&b);
+		input_service_push(&b);
+		b.flags = 0;
+		input_service_push(&b);
+		n = poll_all();
+		CHECK(n == 1 && evs[0].flags == 1, "two presses of one button: one event (n=%ld)", n);
+		input_service_push(&b);
+		n = poll_all();
+		CHECK(n == 1 && evs[0].flags == 0, "the last release passes (n=%ld)", n);
+		input_service_push(&b);
+		CHECK(poll_all() == 0, "a release of a button not held: nothing");
+	}
 	input_service_mode(1920, 1080);
 	n = poll_all();
 	CHECK(n == 1 && evs[0].type == NX2_EV_MODE && evs[0].x == 1920, "a mode change");

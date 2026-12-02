@@ -88,15 +88,18 @@ Note anything that differs from what is written, with roughly when.
    3. move the **right stick**: the cross should move;
    4. **touch** the screen in two or three places: the cross should jump
       there;
-   5. **Joy-Con 2 mouse**: put a Joy-Con on the table on its side and slide
-      it; press its shoulder button (a click). Note whether the cross moved;
+   5. **Joy-Con 2 mouse**: take a Joy-Con off, put it on the table on its
+      side and slide it; press its shoulder button (a click). Note whether
+      the cross moved, and which Joy-Con you used (the first run's build
+      read the wrong pointer: fixed, and the log now counts the samples);
    6. if attached: **USB mouse** (move, click) and **USB keyboard** (type
       `hello`);
    7. press **X**: the software keyboard opens. Type **`echo`** and OK.
       Bars should be added for the letters;
    8. press **+** to end the echo (or wait out the three minutes).
-4. **Spinning cubes** for a minute (8 rows of blue-ish cubes). Nothing to
-   do; if the picture stutters, note it.
+4. **Spinning cubes** for a minute (8 rows of 8 small cubes in blues, pinks
+   and greys, each turning). Nothing to do; if the picture stutters, note
+   it. (The first run's build showed none: a bug in the test, fixed.)
 5. **Five minutes of tones**: three tones (low, middle, high), a second
    each, round and round. **Listen for gaps or crackles**; note any, with
    roughly when. (This is the "zero underruns" check; the log counts them
@@ -121,7 +124,8 @@ and close the game.
    ```
 
    `make logs` copies `logs/` into `build/console-logs/<date>/`; `make
-   frames` copies `data/nx2-test/frames/` (four PNG files) into
+   frames` copies `data/nx2-test/frames/` (five PNG files: the four
+   pictures and one of the cubes) into
    `build/console-logs/<date>-frames/`.
 
 ## 6. Put the login back

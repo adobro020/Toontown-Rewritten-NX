@@ -56,6 +56,7 @@ static uint32_t screen_w = 1280, screen_h = 720;
 static int32_t px, py;               // the pointer
 static int64_t frac_x, frac_y;       // sub-pixel stick movement, in 1/65536 pixels
 static int relative, cursor_on, keyboard_wanted;
+static int holders[8];               // sources holding each X button down
 static uint64_t last_buttons, last_pad_ns;
 static int stick_down[4];
 
@@ -222,6 +223,19 @@ static void push_locked(const struct nx2host_input_event *in)
 		}
 		break;
 	case NX2_EV_BUTTON:
+		// Two sources may hold one button: a Joy-Con 2 in mouse mode sends
+		// its shoulder as the mouse's button and as the pad's ZR (button 1
+		// in the default profile; the second console run saw every click
+		// twice). The first press and the last release pass.
+		if (ev.code >= 1 && ev.code <= 7) {
+			if (ev.flags & 1) {
+				if (holders[ev.code]++)
+					return;
+			} else {
+				if (!holders[ev.code] || --holders[ev.code])
+					return;
+			}
+		}
 		ev.x = px;
 		ev.y = py;
 		break;
@@ -447,6 +461,7 @@ static void input_on_exec(void)
 {
 	host_lock_acquire(lock);
 	q_count = 0;
+	memset(holders, 0, sizeof(holders));
 	relative = 0;
 	cursor_on = 0;
 	keyboard_wanted = 0;
