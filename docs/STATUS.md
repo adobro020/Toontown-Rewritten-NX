@@ -650,14 +650,15 @@ firmware change.
     leaves `data/nx2-test/list.txt` on the card, which makes the app run
     the x86-64 test list instead of the login: delete it afterwards (step
     6). G5 is marked from that log.
-29. **Follow-ups found in Phase 7 (to file, your call).** (a) The engine's
+29. **Follow-ups found in Phase 7 (decided, 2026-12-02: filed).** (a) The engine's
     bundled `libopenal.so.1` needs an x86-64 `libatomic.so.1`, which Box64
-    does not ship: Phase 9 adds Debian's amd64 `libatomic1` or a wrapper.
-    (b) Box64's bundled x86-64 `libstdc++`/`libgcc_s` are GPL binaries: a
-    release must offer GCC 14's source or take Debian's amd64 packages
-    (whose source Debian keeps) instead; Phase 12. (c) gx ignores `mmap`
-    hints (Linux uses a free hinted range): harmless for Box64 (it accepts
-    the address given, with a warning in plain mode), recorded. Issues #10
+    does not ship: Phase 9 adds Debian's amd64 `libatomic1` or a wrapper,
+    adobro020/ttr-nx2#29. (b) Box64's bundled x86-64 `libstdc++`/`libgcc_s`
+    are GPL binaries: a release must offer GCC 14's source or take Debian's
+    amd64 packages (whose source Debian keeps) instead; Phase 12, #30.
+    (c) gx ignores `mmap` hints (Linux uses a free hinted range): harmless
+    for Box64 (it accepts the address given, with a warning in plain mode),
+    #31 (low priority, no milestone). Issues #10
     (RWX: solved for the interpreter; the recompiler's part stays for
     Phase 10), #11 (lscpu: fails cleanly, nothing to change) and #13 (x86
     files in the image window: solved by gx patch 0014) can be closed or
