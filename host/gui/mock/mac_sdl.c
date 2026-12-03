@@ -251,9 +251,6 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    /* The window opens where macOS puts it and is not raised or moved
-       between desktops: the owner's choice (2026-12-02). Started from a
-       terminal it may open behind other windows (Cmd-Tab to ttr-nx2-gui). */
     make_texture();
     tk_canvas_init(&canvas, fb_w, fb_h);
     ui_host host = { .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
@@ -274,21 +271,7 @@ int main(int argc, char **argv)
         while (SDL_PollEvent(&ev)) {
             tk_input in = { 0 };
             if (ev.type == SDL_QUIT) {
-                /* Say why the program ends: a window that closed itself
-                   on the owner's Mac left nothing to go on. */
-                log_printf("ui: quit asked (window closed, Cmd-Q or a signal)\n");
                 running = 0;
-            } else if (ev.type == SDL_WINDOWEVENT && (ev.window.event == SDL_WINDOWEVENT_CLOSE ||
-                                                      ev.window.event == SDL_WINDOWEVENT_HIDDEN ||
-                                                      ev.window.event == SDL_WINDOWEVENT_SHOWN ||
-                                                      ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST ||
-                                                      ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)) {
-                static const char *const names[] = { [SDL_WINDOWEVENT_SHOWN] = "shown",
-                                                     [SDL_WINDOWEVENT_HIDDEN] = "hidden",
-                                                     [SDL_WINDOWEVENT_FOCUS_GAINED] = "focus gained",
-                                                     [SDL_WINDOWEVENT_FOCUS_LOST] = "focus lost",
-                                                     [SDL_WINDOWEVENT_CLOSE] = "close" };
-                log_printf("ui: window %s\n", names[ev.window.event]);
             } else if (ev.type == SDL_KEYDOWN && !ev.key.repeat) {
                 if (ev.key.keysym.sym == SDLK_F5) {
                     fb_w = fb_w == 1920 ? 1280 : 1920;
