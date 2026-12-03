@@ -47,6 +47,10 @@ static void settings_load(ui *u)
     size_t n;
     json_doc *d;
 
+    /* The game log is on unless the player turned it off: the owner's
+       decision of 2026-12-02 (ADR 0019); its lines are redacted. The
+       runtime reads the same default (session_parse_game_log). */
+    u->game_log = 1;
     settings_path(u, path, sizeof(path), "");
     f = fopen(path, "rb");
     if (!f)
@@ -59,7 +63,7 @@ static void settings_load(ui *u)
         return;
     }
     u->notice_ok = json_int(json_root(d), "notice", 0) >= NOTICE_VERSION;
-    u->game_log = json_bool(json_root(d), "game_log", 0);
+    u->game_log = json_bool(json_root(d), "game_log", 1);
     json_free(d);
 }
 

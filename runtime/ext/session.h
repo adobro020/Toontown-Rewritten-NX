@@ -23,8 +23,9 @@
 //
 // The game log: after the handoff the guest's stdout and stderr are the
 // engine's. They reach the host log only when the player turned "Keep the
-// game's log" on (data/ui.json "game_log"), and then through the redaction
-// filter like every line; otherwise they are counted, not kept.
+// game's log" on (data/ui.json "game_log"; on unless turned off), and then
+// through the redaction filter like every line; otherwise they are counted,
+// not kept.
 #pragma once
 
 #include <stddef.h>
@@ -93,8 +94,9 @@ int session_game_log(void);
 // are counted (session_game_lines_dropped()).
 int session_keep_console_line(void);
 unsigned long session_game_lines_dropped(void);
-// "game_log": true in a ui.json text (no JSON library: the host has none on
-// the bench, and the file is the UI's, one line).
+// "game_log" in a ui.json text, 1 when the key is missing (the default is
+// on); no JSON library: the host has none on the bench, and the file is the
+// UI's, one line.
 int session_parse_game_log(const char *ui_json);
 // Reads ui.json at this host path and sets the switch from it (off if the
 // file is missing). Returns the switch.

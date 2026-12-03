@@ -482,7 +482,7 @@ console runs the game), ADR 0023 (the bench's live view).
 
 | Criterion | State | Evidence |
 |---|---|---|
-| Bench, nx2-like, human-run with a real account: toon selection (screenshot), then a playground; no "unimplemented symbol" or "unknown syscall" lines | **pending human** | the run sheet is ready: `docs/hardware/phase-09-bench-run.md` (`make bench-play`: the login UI on the Mac, the runtime and the real game in `docker/bench-arm64`, the game in a browser at `127.0.0.1:8099`). Without a login, offline (placeholder cookie, unreachable game server), the real engine reaches the title screen on the bench in both modes (plain: first window 141 s after the handoff, 43 fps at the title; nx2-like: 131 s, 40 fps), with every constraint at zero and none of those lines in its log |
+| Bench, nx2-like, human-run with a real account: toon selection (screenshot), then a playground; no "unimplemented symbol" or "unknown syscall" lines | **skipped** (the owner, 2026-12-02: straight to the console run) | the run sheet is ready: `docs/hardware/phase-09-bench-run.md` (`make bench-play`: the login UI on the Mac, the runtime and the real game in `docker/bench-arm64`, the game in a browser at `127.0.0.1:8099`). Without a login, offline (placeholder cookie, unreachable game server), the real engine reaches the title screen on the bench in both modes (plain: first window 141 s after the handoff, 43 fps at the title; nx2-like: 131 s, 40 fps), with every constraint at zero and none of those lines in its log |
 | Every problem found during rehearsal has a regression test that fails without its fix | **done** for the problems found so far (list below) | each fix's test is named beside it; the human's logged-in run may add more |
 | The cookie test passes in CI | **done** (bench; CI runs the same `make bench` and `make test-nx2like`) | `tests/engine/test_engine.py` through `tests/bench/engine.sh`: a known fake cookie and the stub game server's token are in no file under `logs/`, `data/`, `cache/` or the install folder and in no line sent to the log server (plain and base64), with the game log off and on; `== engine plain: … 1 passed`, `== engine nx2like: … 1 passed` |
 | Hardware, human-run with a real account (login and download from the UI; the window, toon selection, a playground, moving with the controller; sound; fifteen minutes; quit to HOME; logs scanned with `tools/scan-logs.sh`) | **pending human** | `docs/hardware/phase-09-checklist.md` (handheld; sessions A and B) |
@@ -574,8 +574,14 @@ Deviations from the phase prompt, with reasons:
 Decided by the owner (2026-12-02): screenshots of the game's screens from
 the human runs may be committed under `docs/hardware/` as evidence (the
 repository's own assets stay original, rule 8).
-The game's log may go to the card (question 9): on for the human runs,
-redacted; the raw file with the token stays in memory.
+The bench rehearsal with a real account is skipped (the owner, 2026-12-02):
+the console run is the first logged-in run; the toon selection and the
+playground are seen there first.
+The game's log may go to the card (question 9): "Keep the game's log" is
+now on by default (ADR 0019 amended), redacted; the raw file with the token
+stays in memory. Tests: `test_session_c.py` (the default), GUI scenario 14
+(the toggle on, then off), the engine test (off when saved off; on with no
+`ui.json`).
 
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
@@ -711,8 +717,8 @@ firmware change.
    (2026-12-02): "log to sd card is fine". Taken as: the game's log goes to
    the card's `logs/runtime.log` through the redaction filter ("Keep the
    game's log" on in both run sheets); the engine's raw `game/logs/` file,
-   with the token in clear, stays in memory (rule 4). The switch's default
-   stays off for other users.
+   with the token in clear, stays in memory (rule 4). Then (same day) the
+   switch's default became on for everyone (ADR 0019 amended).
 10. **Heartbeats under the interpreter.** The interpreter-only run missed
     the server's heartbeat once and reconnected; when (loading or idle) is
     unknown. Phase 7's console interpreter will be slower still; plan for

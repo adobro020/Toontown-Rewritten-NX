@@ -60,8 +60,8 @@ tell the two apart.) The terminal says where the log is and where the
 game's window will be. A window titled **TTR NX2 (unofficial)** opens with
 the login screen.
 
-Before logging in: **Settings → Keep the game's log → On** (your decision
-of 2026-12-02: the game's log may go to the log on disk). The engine's own
+Before logging in, check **Settings → Keep the game's log** says **On**
+(the default since your decision of 2026-12-02; tap it if it says Off). The engine's own
 lines then reach the log, through the redaction filter: its
 `Successful login:` line arrives as `[REDACTED]`. The engine's own log
 file (`game/logs/`, with the token in clear) still stays in memory.

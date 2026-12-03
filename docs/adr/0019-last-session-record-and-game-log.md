@@ -44,5 +44,9 @@ when the user turns on "game log", and always filtered.
 ## Consequences
 
 - A few small writes to the card per session.
-- The game log is off by default: a crash report holds the runtime's lines
-  and the breadcrumbs, not the engine's own, unless the user turned it on.
+- The game log is **on by default** (the owner's decision of 2026-12-02,
+  amending this record, which first had it off): a crash report holds the
+  engine's own lines too, redacted, unless the user turned it off. The
+  engine's raw `game/logs/` file, with the login token in clear, still
+  stays in memory (ADR 0018). A `ui.json` written before the change keeps
+  the "off" it saved: the setting is the player's once saved.

@@ -163,7 +163,8 @@ def test_engine_start_cookie_and_game_log(engine_run: tuple[Session, GameServer,
     session.secrets.append(password)
     gx_log = session.dirs.logs / "gx.log"
 
-    # 1. The game log off (no ui.json: the UI's default).
+    # 1. The game log off (Settings, "Keep the game's log" turned off).
+    (session.dirs.data / "ui.json").write_text('{"notice":1,"game_log":false}\n')
     assert play(session, log_server, password) == 0, gx_log.read_text()[-3000:]
     assert game_server.cookies == [session.fake.cookie], "the engine sent the play cookie"
     first = gx_log.read_text()
@@ -184,9 +185,9 @@ def test_engine_start_cookie_and_game_log(engine_run: tuple[Session, GameServer,
     else:
         assert mode & 0o111, oct(mode)
 
-    # 2. The game log on (Settings, "Keep the game's log"): the engine's lines
-    # in the log, its token redacted; the previous session read at start.
-    (session.dirs.data / "ui.json").write_text('{"notice":1,"game_log":true}\n')
+    # 2. The game log on (no ui.json: the default, ADR 0019): the engine's
+    # lines in the log, its token redacted; the previous session read at start.
+    (session.dirs.data / "ui.json").unlink()
     session.fake.replay()
     assert play(session, log_server, password) == 0
     assert len(game_server.cookies) == 2 and game_server.cookies[1] == session.fake.cookie

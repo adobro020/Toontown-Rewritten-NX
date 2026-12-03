@@ -464,8 +464,10 @@ int session_parse_game_log(const char *text)
 {
 	const char *p = text ? strstr(text, "\"game_log\"") : NULL;
 
+	// On unless the player turned it off: the owner's decision of
+	// 2026-12-02 (ADR 0019). The lines still pass the redaction filter.
 	if (!p)
-		return 0;
+		return 1;
 	p += strlen("\"game_log\"");
 	while (*p == ' ' || *p == '\t' || *p == ':')
 		p++;
