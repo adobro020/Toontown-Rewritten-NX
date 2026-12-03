@@ -57,8 +57,10 @@ make bench-play
 
 (`MODE=plain` for the plain bench if nx2-like mode fails and you want to
 tell the two apart.) The terminal says where the log is and where the
-game's window will be. A window titled **TTR NX2 (unofficial)** opens with
-the login screen.
+game's window will be. A window titled **TTR NX2 (unofficial) - Mac mock**
+opens with the login screen: **this window, not the browser, is where you
+log in**. It comes to the front by itself (over a full-screen app too); if
+you do not see it, Cmd-Tab to `ttr-nx2-gui`.
 
 Before logging in, check **Settings → Keep the game's log** says **On**
 (the default since your decision of 2026-12-02; tap it if it says Off). The engine's own
@@ -79,8 +81,9 @@ file (`game/logs/`, with the token in clear) still stays in memory.
 
 ## 4. The game (the browser)
 
-1. Open <http://127.0.0.1:8099/>. Until the engine's first window you see
-   "waiting for the first frame" (about 2½ minutes).
+1. Open <http://127.0.0.1:8099/>. Until the engine's first window the page
+   says "No picture yet" (about 2½ minutes after the update); if it says
+   "The bench is not running", `make bench-play` has stopped.
 2. **Click the picture once** so keyboard and mouse go to the game. The
    mouse is the game's mouse; the arrow keys walk; Ctrl jumps; Enter opens
    the chat.
