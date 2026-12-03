@@ -106,8 +106,10 @@ def main() -> int:
                threading.Thread(target=copy_lines, args=(guest.stdout, ui.stdin), daemon=True)]
     for t in threads:
         t.start()
-    print(f"bench_play: {args.mode}; log in with the UI window (your own account, typed by you).\n"
-          f"bench_play: after the update the game's window is at http://127.0.0.1:{args.port}/\n"
+    print(f"bench_play: {args.mode}; log in with the UI window, \"TTR NX2 (unofficial) - Mac mock\"\n"
+          f"bench_play: (your own account, typed by you; if it is hidden, Cmd-Tab to ttr-nx2-gui).\n"
+          f"bench_play: after the update the game's picture is at http://127.0.0.1:{args.port}/\n"
+          f"bench_play: (that page stays empty until the game opens its window).\n"
           f"bench_play: the host log is {run / 'logs' / 'gx.log'}", file=sys.stderr)
     try:
         rc = guest.wait()

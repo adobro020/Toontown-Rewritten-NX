@@ -251,6 +251,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
+    /* Started from a terminal (make bench-play, gui-mac-run) the program is
+       not an app bundle, and macOS leaves its window behind the terminal:
+       the person saw nothing. Raise it and take the focus. */
+    SDL_RaiseWindow(win);
     make_texture();
     tk_canvas_init(&canvas, fb_w, fb_h);
     ui_host host = { .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
