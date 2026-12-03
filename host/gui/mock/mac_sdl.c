@@ -302,7 +302,21 @@ int main(int argc, char **argv)
         while (SDL_PollEvent(&ev)) {
             tk_input in = { 0 };
             if (ev.type == SDL_QUIT) {
+                /* Say why the program ends: a window that closed itself
+                   on the owner's Mac left nothing to go on. */
+                log_printf("ui: quit asked (window closed, Cmd-Q or a signal)\n");
                 running = 0;
+            } else if (ev.type == SDL_WINDOWEVENT && (ev.window.event == SDL_WINDOWEVENT_CLOSE ||
+                                                      ev.window.event == SDL_WINDOWEVENT_HIDDEN ||
+                                                      ev.window.event == SDL_WINDOWEVENT_SHOWN ||
+                                                      ev.window.event == SDL_WINDOWEVENT_FOCUS_LOST ||
+                                                      ev.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)) {
+                static const char *const names[] = { [SDL_WINDOWEVENT_SHOWN] = "shown",
+                                                     [SDL_WINDOWEVENT_HIDDEN] = "hidden",
+                                                     [SDL_WINDOWEVENT_FOCUS_GAINED] = "focus gained",
+                                                     [SDL_WINDOWEVENT_FOCUS_LOST] = "focus lost",
+                                                     [SDL_WINDOWEVENT_CLOSE] = "close" };
+                log_printf("ui: window %s\n", names[ev.window.event]);
             } else if (ev.type == SDL_KEYDOWN && !ev.key.repeat) {
                 if (ev.key.keysym.sym == SDLK_F5) {
                     fb_w = fb_w == 1920 ? 1280 : 1920;
