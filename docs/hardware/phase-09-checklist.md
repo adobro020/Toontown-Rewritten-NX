@@ -9,8 +9,9 @@ docked runs). Two sessions, which may be on the same day:
 - **B. Life cycle** (about 45 minutes): sleep, HOME, a lost connection, a
   close from the HOME menu, and the notice the next start shows.
 
-Do the **bench run first** (`docs/hardware/phase-09-bench-run.md`): it is
-the same build on the Mac, where failures are visible.
+The bench rehearsal (`docs/hardware/phase-09-bench-run.md`) is skipped by
+your decision of 2026-12-02: this is the first run with a login, so the
+whole log matters, even from a run that fails early.
 
 You need the console with kaiHEN working (firmware 23.0.1, kaiHEN
 20261117.1, as before), its Joy-Con 2, the Mac on the same Wi-Fi with
