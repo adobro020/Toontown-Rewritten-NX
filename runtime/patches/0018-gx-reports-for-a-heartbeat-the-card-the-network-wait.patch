@@ -1,0 +1,293 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: series <series@invalid>
+Date: Wed, 2 Dec 2026 22:54:10 -0500
+Subject: [PATCH] gx: reports for a heartbeat: the card, the network, waiting
+ threads
+
+Why: on the console the launcher's download stopped after about 40 MB,
+twice, with nothing in the log to say whether the network, the card or a
+thread of the program had stopped. hostfs_nx_card_report() says what the
+card was asked to write and which write or flush has not come back;
+nat_report() says the bytes each way and each open connection's buffer
+and window; the thread report also shows threads that have waited
+seconds in one syscall, with how long; the kernel memory report adds
+Dirty and Writeback. TTR NX2's heartbeat calls them (runtime/host/nx.c).
+---
+ gx/gsys.c      | 15 ++++++++---
+ gx/gx.h        |  6 +++++
+ gx/hostfs_nx.c | 70 +++++++++++++++++++++++++++++++++++++++++++++++---
+ gx/nat.c       | 47 +++++++++++++++++++++++++++++++++
+ 4 files changed, 131 insertions(+), 7 deletions(-)
+
+diff --git a/gx/gsys.c b/gx/gsys.c
+index f400454..9cd3399 100644
+--- a/gx/gsys.c
++++ b/gx/gsys.c
+@@ -948,9 +948,13 @@ static void report_thread(struct gx_thread *t, uint64_t elapsed)
+ 	uint64_t used = cpu - t->reported_cpu_ns, calls = t->syscalls - t->reported_syscalls;
+ 	long nr = t->nr;
+ 
++	uint64_t waited = nr >= 0 ? host_now_ns() - t->since : 0;
++
+ 	t->reported_cpu_ns = cpu;
+ 	t->reported_syscalls = t->syscalls;
+-	if (elapsed && used * 100 / elapsed < 1 && !calls)
++	/* A thread that has waited seconds in one syscall is shown too: a
++	 * download that stops is threads that wait, not threads that work. */
++	if (elapsed && used * 100 / elapsed < 1 && !calls && waited < 5000000000ULL)
+ 		return;
+ 	host_log("  [%d] %-15s %3lu%% of a processor, %6lu syscalls, now in ", t->tid,
+ 		 t->name[0] ? t->name : "-", elapsed ? (unsigned long)(used * 100 / elapsed) : 0,
+@@ -958,13 +962,15 @@ static void report_thread(struct gx_thread *t, uint64_t elapsed)
+ 	if (nr < 0)
+ 		host_log("its own code\n");
+ 	else
+-		host_log("syscall %ld(%#lx, %#lx, %#lx)\n", nr, (unsigned long)t->args[0],
+-			 (unsigned long)t->args[1], (unsigned long)t->args[2]);
++		host_log("syscall %ld(%#lx, %#lx, %#lx) for %lu ms\n", nr, (unsigned long)t->args[0],
++			 (unsigned long)t->args[1], (unsigned long)t->args[2],
++			 (unsigned long)(waited / 1000000));
+ }
+ 
+ void gx_report_kernel_memory(void)
+ {
+-	static const char *const wanted[] = { "MemTotal", "MemFree", "Cached", "Unevictable", "Slab" };
++	static const char *const wanted[] = { "MemTotal", "MemFree", "Cached", "Unevictable", "Slab",
++							       "Dirty", "Writeback" };
+ 	char text[2048], line[160] = "gx: kernel memory:";
+ 	long free_kb = 0, cached_kb = 0;
+ 	int fd = lkl_sys_open("/proc/meminfo", LKL_O_RDONLY, 0);
+@@ -1147,6 +1153,7 @@ long gx_do_syscall(struct gx_frame *f)
+ 		leave_for_exec(self);
+ 	for (int i = 0; i < 4; i++)
+ 		self->args[i] = f->x[i];
++	self->since = host_now_ns();
+ 	self->nr = f->x[8];
+ 	self->syscalls++;
+ 	if (!self->host_id)
+diff --git a/gx/gx.h b/gx/gx.h
+index 85f91a8..563b306 100644
+--- a/gx/gx.h
++++ b/gx/gx.h
+@@ -62,6 +62,7 @@ struct gx_thread {
+ 	 * first arguments, for gx_report_threads(). */
+ 	volatile long nr;
+ 	volatile uint64_t args[4];
++	volatile uint64_t since;  /* host_now_ns() when it entered that syscall */
+ 	/* For the same report: what the host knows the thread as, the name the
+ 	 * guest gave it, and what it had used when last reported. */
+ 	uint64_t host_id;
+@@ -158,6 +159,11 @@ extern __thread struct gx_thread *gx_current;
+ /* Says where every guest thread is: what a host shows when the guest seems
+  * stuck. */
+ void gx_report_threads(void);
++/* What the card was asked to write and the write that has not come back
++ * (hostfs_nx.c), and what the network carried (nat.c), for a host's
++ * heartbeat: a download that stops says on which side. */
++void hostfs_nx_card_report(void);
++void nat_report(void);
+ void gx_report_syscall_cost(void);
+ /* Says how the kernel's own memory is doing (its /proc/meminfo, in short):
+  * files of its memory filesystems and its network buffers all come out of
+diff --git a/gx/hostfs_nx.c b/gx/hostfs_nx.c
+index 4ef9567..0228392 100644
+--- a/gx/hostfs_nx.c
++++ b/gx/hostfs_nx.c
+@@ -265,13 +265,77 @@ static struct hfile *hfiles;
+ #define RCAP (64 << 10)
+ #define WCAP (256 << 10)
+ 
++/* For hostfs_nx_card_report(): what the card was asked to write, and the call
++ * that has not come back yet, if any (read without the lock: a heartbeat
++ * must not wait behind the call it reports). */
++static volatile uint64_t card_writes, card_bytes, card_flushes, card_slowest_ns;
++static volatile uint64_t card_pending_since;   /* 0: none */
++static volatile unsigned card_pending_len;
++static char card_pending_path[64];
++
++static void card_begin(const char *path, unsigned len)
++{
++	size_t n = strlen(path);
++	const char *tail = n >= sizeof(card_pending_path) ? path + n - (sizeof(card_pending_path) - 1) : path;
++
++	strcpy(card_pending_path, tail);
++	card_pending_len = len;
++	card_pending_since = host_now_ns();
++}
++
++static void card_end(void)
++{
++	uint64_t took = host_now_ns() - card_pending_since;
++
++	if (took > card_slowest_ns)
++		card_slowest_ns = took;
++	card_pending_since = 0;
++}
++
++static Result card_write(struct hfile *h, u64 off, const void *buf, unsigned len)
++{
++	Result rc;
++
++	card_begin(h->path, len);
++	rc = fsFileWrite(&h->f, off, buf, len, FsWriteOption_None);
++	card_end();
++	card_writes++;
++	card_bytes += len;
++	return rc;
++}
++
++static Result card_flush(struct hfile *h)
++{
++	Result rc;
++
++	card_begin(h->path, 0);
++	rc = fsFileFlush(&h->f);
++	card_end();
++	card_flushes++;
++	return rc;
++}
++
++void hostfs_nx_card_report(void)
++{
++	uint64_t since = card_pending_since;
++
++	host_log("gx: card: %llu writes, %llu MB, %llu flushes; slowest %llu ms\n",
++		 (unsigned long long)card_writes, (unsigned long long)(card_bytes >> 20),
++		 (unsigned long long)card_flushes, (unsigned long long)(card_slowest_ns / 1000000));
++	card_slowest_ns = 0;
++	if (since)
++		host_log("gx: card: a %s of %u bytes to ...%s waiting for %llu ms\n",
++			 card_pending_len ? "write" : "flush", card_pending_len, card_pending_path,
++			 (unsigned long long)((host_now_ns() - since) / 1000000));
++}
++
+ /* What was gathered, written; with the lock held. */
+ static Result flush_write(struct hfile *h)
+ {
+ 	Result rc = 0;
+ 
+ 	if (h->wlen && h->open)
+-		rc = fsFileWrite(&h->f, h->woff, h->wbuf, h->wlen, FsWriteOption_None);
++		rc = card_write(h, h->woff, h->wbuf, h->wlen);
+ 	if (R_FAILED(rc) && errors_said++ < 10)
+ 		host_log("gx: hostfs: %u bytes of %s not written (%#x)\n", h->wlen, h->path, rc);
+ 	h->wlen = 0;
+@@ -716,7 +780,7 @@ static int hfs_write(int fd, unsigned long long *offset, const char *buf, int le
+ 		rc = flush_write(h);
+ 		if (R_SUCCEEDED(rc)) {
+ 			if (len >= WCAP || (!h->wbuf && !(h->wbuf = malloc(WCAP)))) {
+-				rc = fsFileWrite(&h->f, off, buf, len, FsWriteOption_None);
++				rc = card_write(h, off, buf, len);
+ 			} else {
+ 				memcpy(h->wbuf, buf, len);
+ 				h->woff = off;
+@@ -751,7 +815,7 @@ static int hfs_fsync(int fd, int datasync)
+ 	mutexLock(&lock);
+ 	rc = flush_write(h);
+ 	if (R_SUCCEEDED(rc))
+-		rc = fsFileFlush(&h->f);
++		rc = card_flush(h);
+ 	mutexUnlock(&lock);
+ 	return R_FAILED(rc) ? error_of(rc) : 0;
+ }
+diff --git a/gx/nat.c b/gx/nat.c
+index d8f540e..2b80988 100644
+--- a/gx/nat.c
++++ b/gx/nat.c
+@@ -123,8 +123,12 @@ struct nat {
+ 	uint16_t ip_id;
+ 	struct tcp_conn tcp[MAX_TCP];
+ 	struct udp_flow udp[MAX_UDP];
++	/* For nat_report(): bytes each way and the device's work so far. */
++	uint64_t bytes_in, bytes_out, frames_rx, frames_tx, polls;
+ };
+ 
++static struct nat *the_nat;   /* nat_report()'s: one device per process */
++
+ static uint64_t now_ms(void)
+ {
+ 	struct timespec ts;
+@@ -461,6 +465,7 @@ static void tcp_input(struct nat *nat, uint32_t remote, const uint8_t *tcp, size
+ 			 * will send it again. */
+ 			taken = n > 0 ? n : 0;
+ 			c->rcv_nxt += taken;
++			nat->bytes_out += taken;
+ 		}
+ 		if ((flags & TH_FIN) && seq + data_len == c->rcv_nxt && taken == data_len &&
+ 		    !c->guest_fin) {
+@@ -512,6 +517,7 @@ static void tcp_host_event(struct nat *nat, struct tcp_conn *c, int revents)
+ 				c->timer = now_ms();
+ 			c->active = now_ms();
+ 			c->buf_len += n;
++			nat->bytes_in += n;
+ 		} else if (n == 0) {
+ 			c->host_eof = 1;
+ 		} else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+@@ -727,6 +733,7 @@ static int nat_tx(struct lkl_netdev *nd, struct iovec *iov, int cnt)
+ 		return total;
+ 
+ 	pthread_mutex_lock(&nat->lock);
++	nat->frames_tx++;
+ 	if (get16(frame + 12) == 0x0806) {
+ 		arp_input(nat, frame, len);
+ 	} else if (get16(frame + 12) == 0x0800 && (ip[0] >> 4) == 4) {
+@@ -755,6 +762,7 @@ static int nat_rx(struct lkl_netdev *nd, struct iovec *iov, int cnt)
+ 
+ 	pthread_mutex_lock(&nat->lock);
+ 	if (nat->count) {
++		nat->frames_rx++;
+ 		f = &nat->queue[nat->head];
+ 		len = f->len;
+ 		for (int i = 0; i < cnt && done < f->len; i++) {
+@@ -792,6 +800,7 @@ static int nat_poll(struct lkl_netdev *nd)
+ 			pthread_mutex_unlock(&nat->lock);
+ 			return LKL_DEV_NET_POLL_HUP;
+ 		}
++		nat->polls++;
+ 		tcp_timers(nat, now);
+ 		udp_timers(nat, now);
+ 		if (nat->count) {
+@@ -941,5 +950,43 @@ struct lkl_netdev *nat_create(uint32_t dns, uint32_t dns2, uint8_t mac[6])
+ 	for (int i = 0; i < MAX_UDP; i++)
+ 		nat->udp[i].fd = -1;
+ 	memcpy(mac, guest_mac, 6);
++	the_nat = nat;
+ 	return &nat->dev;
+ }
++
++/* One line for the network, then one per open TCP connection (at most 8):
++ * what came from the host and waits for the guest to take it (buffered),
++ * what the guest has not acked, the window it last offered. The lock is
++ * only tried: a heartbeat must never wait on the device. */
++void nat_report(void)
++{
++	struct nat *nat = the_nat;
++	uint64_t now = now_ms();
++	int shown = 0, open = 0;
++
++	if (!nat)
++		return;
++	if (pthread_mutex_trylock(&nat->lock)) {
++		host_log("gx: nat: busy (its lock is held)\n");
++		return;
++	}
++	for (int i = 0; i < MAX_TCP; i++)
++		open += nat->tcp[i].state == T_OPEN;
++	host_log("gx: nat: %llu KB in, %llu KB out; frames to the kernel %llu (%d queued), from it %llu; "
++		 "%llu polls; %d TCP open\n",
++		 (unsigned long long)(nat->bytes_in >> 10), (unsigned long long)(nat->bytes_out >> 10),
++		 (unsigned long long)nat->frames_rx, nat->count, (unsigned long long)nat->frames_tx,
++		 (unsigned long long)nat->polls, open);
++	for (int i = 0; i < MAX_TCP && shown < 8; i++) {
++		struct tcp_conn *c = &nat->tcp[i];
++
++		if (c->state != T_OPEN)
++			continue;
++		shown++;
++		host_log("  tcp :%u -> port %u: %u B buffered, %u unacked, window %u%s%s, idle %llu ms\n",
++			 c->gport, c->rport, c->buf_len, c->snd_nxt - c->snd_una, c->guest_window,
++			 c->host_eof ? ", host closed" : "", c->guest_fin ? ", guest closed" : "",
++			 (unsigned long long)(now - c->active));
++	}
++	pthread_mutex_unlock(&nat->lock);
++}
