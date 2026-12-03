@@ -16,8 +16,11 @@ guest {"type":"settings","stored_accounts":false,"encrypted":true,"install_dir":
 guest {"type":"result","command":"set_setting","outcome":"ok"}
 guest {"type":"ready"}
 expect screen settings
+# The game log is on by default (ADR 0019); one tap turns it off.
+expect widget "Keep the game's log" on
 tap "Keep the game's log"
 expect nothing-sent
+expect widget "Keep the game's log" off
 tap "Storage used"
 expect screen storage
 expect text "Game files (game): 210.6 MB"

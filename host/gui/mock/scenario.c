@@ -31,7 +31,7 @@
 //   expect keyboard password|username|text | keyboard-calls N
 //   expect sent <fragment>...       the next line the UI sent holds them all
 //   expect nothing-sent | spinner on|off | release | quit | handoff-answered
-//   expect widget "<label>" enabled|disabled
+//   expect widget "<label>" enabled|disabled|on|off
 //   await screen <name> [seconds]   (--stdio) frames until that screen
 //   await eof [seconds]             (--stdio) frames until the guest closes
 //
@@ -250,7 +250,7 @@ static void ensure_ui(void)
         snprintf(path, sizeof(path), "%s/ui.json", R.data_dir);
         FILE *f = fopen(path, "w");
         if (f) {
-            fputs("{\"notice\":1,\"game_log\":false}\n", f);
+            fputs("{\"notice\":1}\n", f); /* game_log: the UI's default */
             fclose(f);
         }
     }
@@ -436,7 +436,11 @@ static void expect(char **a, int n)
     } else if (!strcmp(what, "widget")) {
         const tk_widget *w = n > 3 ? widget(a[2]) : NULL;
         int disabled = w && (w->flags & TKF_DISABLED);
-        if (w && (!strcmp(a[3], "enabled") ? disabled : !disabled))
+        int on = w && (w->flags & TKF_ON);
+        if (w && (!strcmp(a[3], "on") || !strcmp(a[3], "off"))) {
+            if (on != !strcmp(a[3], "on"))
+                fail("toggle \"%s\" is %s", a[2], on ? "on" : "off");
+        } else if (w && (!strcmp(a[3], "enabled") ? disabled : !disabled))
             fail("widget \"%s\" is %s", a[2], disabled ? "disabled" : "enabled");
     } else {
         fail("unknown expectation %s", what);

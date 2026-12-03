@@ -232,13 +232,15 @@ int main(void)
 	CHECK(session_parse_game_log("{\"notice\":1,\"game_log\":true}") == 1, "true");
 	CHECK(session_parse_game_log("{\"notice\":1, \"game_log\" : true }") == 1, "with spaces");
 	CHECK(session_parse_game_log("{\"notice\":1,\"game_log\":false}") == 0, "false");
-	CHECK(session_parse_game_log("{\"notice\":1}") == 0, "missing");
-	CHECK(session_parse_game_log("") == 0 && session_parse_game_log(NULL) == 0, "empty");
+	CHECK(session_parse_game_log("{\"notice\":1}") == 1, "missing: on by default");
+	CHECK(session_parse_game_log("") == 1 && session_parse_game_log(NULL) == 1, "no file: on by default");
 	{
 		char ui[300];
 
 		snprintf(ui, sizeof(ui), "%s/ui.json", dir);
-		CHECK(session_load_ui(ui) == 0, "no ui.json: off");
+		CHECK(session_load_ui(ui) == 1, "no ui.json: on (the default)");
+		put(ui, "{\"notice\":2,\"game_log\":false}\n", "wb");
+		CHECK(session_load_ui(ui) == 0 && session_game_log() == 0, "ui.json off");
 		put(ui, "{\"notice\":2,\"game_log\":true}\n", "wb");
 		CHECK(session_load_ui(ui) == 1 && session_game_log() == 1, "ui.json on");
 		remove(ui);

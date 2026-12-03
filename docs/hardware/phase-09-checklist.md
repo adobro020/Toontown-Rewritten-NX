@@ -75,8 +75,10 @@ shared.
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the
    game again holding R, hbmenu, **TTR NX2 (unofficial)**.
-2. The login screen. First **Settings → Keep the game's log → On** (your
-   decision of 2026-12-02), then back. The setting is kept for session B.
+2. The login screen. First open **Settings** and check that **Keep the
+   game's log** says **On** (the default now; an earlier build may have
+   saved Off on your card: tap it to turn it on), then back. The setting is
+   kept for session B.
 3. Log in with your account: the software keyboard for
    the fields (A on a field, or touch it). If asked, the ToonGuard or
    authenticator code.

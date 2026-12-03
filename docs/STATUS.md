@@ -574,8 +574,11 @@ Deviations from the phase prompt, with reasons:
 Decided by the owner (2026-12-02): screenshots of the game's screens from
 the human runs may be committed under `docs/hardware/` as evidence (the
 repository's own assets stay original, rule 8).
-The game's log may go to the card (question 9): on for the human runs,
-redacted; the raw file with the token stays in memory.
+The game's log may go to the card (question 9): "Keep the game's log" is
+now on by default (ADR 0019 amended), redacted; the raw file with the token
+stays in memory. Tests: `test_session_c.py` (the default), GUI scenario 14
+(the toggle on, then off), the engine test (off when saved off; on with no
+`ui.json`).
 
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
@@ -711,8 +714,8 @@ firmware change.
    (2026-12-02): "log to sd card is fine". Taken as: the game's log goes to
    the card's `logs/runtime.log` through the redaction filter ("Keep the
    game's log" on in both run sheets); the engine's raw `game/logs/` file,
-   with the token in clear, stays in memory (rule 4). The switch's default
-   stays off for other users.
+   with the token in clear, stays in memory (rule 4). Then (same day) the
+   switch's default became on for everyone (ADR 0019 amended).
 10. **Heartbeats under the interpreter.** The interpreter-only run missed
     the server's heartbeat once and reconnected; when (loading or idle) is
     unknown. Phase 7's console interpreter will be slower still; plan for
