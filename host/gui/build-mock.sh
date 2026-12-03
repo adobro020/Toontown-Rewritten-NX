@@ -53,6 +53,6 @@ if [ "$WANT_SDL" = sdl ]; then
 	# shellcheck disable=SC2046
 	"$CC" "${FLAGS[@]}" "${OURS[@]}" $(sdl2-config --cflags) -c "$GUI/mock/mac_sdl.c" -o "$OUT/obj/mac_sdl.o"
 	# shellcheck disable=SC2046
-	"$CC" "${FLAGS[@]}" -o "$OUT/ttr-nx2-gui" "${core[@]}" "$OUT/obj/mac_sdl.o" $(sdl2-config --libs) -lobjc -lm -lpthread
+	"$CC" "${FLAGS[@]}" -o "$OUT/ttr-nx2-gui" "${core[@]}" "$OUT/obj/mac_sdl.o" $(sdl2-config --libs) -lm -lpthread
 	echo "build-mock: $OUT/ttr-nx2-gui"
 fi
