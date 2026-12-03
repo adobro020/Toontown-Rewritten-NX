@@ -146,6 +146,43 @@ against it, four at a time.
 7. OunceShell again; Mac: `make logs`. Before the next real login, `make
    deploy-play` sets `list.txt` back to `play`.
 
+## Run 4, the fake API's download (2026-12-03, build `84677213a498`)
+
+`make download-console` (500 MB in 21 files) and `make deploy-gui`
+(216,437,663 bytes in 19 s); one login with fake details, accepted at
+26.3 s. **Reproduced without the owner's account:** the four downloads
+started at 26.5 s, the last progress line was at **27.26 s (about 15 MB)**,
+then nothing, to the end of the log at 221 s. The key scan found nothing.
+
+What the heartbeat said:
+
+- **The kernel never answered again** (`has not answered for 10014 ms` at
+  40 s … `191550 ms` at 221 s). The heartbeat itself kept going (0x2B).
+- **Every host thread but one was waiting** (in
+  `svcWaitProcessWideKeyAtomic` or `svcWaitSynchronization`). The one that
+  was not, at 50 s, 110 s and 171 s, is LKL's virtio-net `poll_thread`
+  (`virtio_net.c:148`), each time inside `nat_poll` (`tcp_timers`,
+  `tcp_output`, `queue_slot`), never in a wait: it **runs without stopping**.
+- **It is a kernel thread: priority 0x2C, core 0, mask 0x1**, as are all
+  the kernel's threads, the login UI's thread and the main thread. Horizon
+  does not time-slice 0x2C: on core 0, nothing else at 0x2C runs.
+- The UI drew 0 frames in most 10 s windows after 30 s; one free-space call
+  took 60,495 ms. The four download threads sat in `read` (syscall 63).
+- The per-core CPU counts were 0 for every thread, including during the
+  download: `InfoType_ThreadTickCount` with a core number does not count on
+  this console. The next build should read the total (`-1`), as gx's own
+  report does.
+
+**Cause (from the code, consistent with every run).** `poll_thread` loops:
+`nat_poll` returns "RX" at once whenever the NAT has frames queued for the
+kernel, and `virtio_process_queue` can hand them over only if the kernel has
+posted receive buffers. With four fast downloads the receive ring fills; the
+kernel would refill it on one of its own threads, all on core 0 at 0x2C,
+behind `poll_thread`, which never waits. So the ring is never refilled,
+`poll_thread` spins forever, and core 0's other threads (the kernel, the
+UI) never run again: a livelock. One download at a time (Phases 5 and 6)
+never filled the ring.
+
 ## Pending
 
-- The fake run above, and this record's verdict on the cause.
+- The fix, then the fake run again, then the real login.
