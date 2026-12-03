@@ -87,10 +87,12 @@
 #define THREAD_STACK (4UL << 20)
 #define GUEST_PRIO 0x3B   // the only priority Horizon time-slices
 #define KERNEL_PRIO 0x2C
+#define WATCHDOG_PRIO 0x2B   // above the kernel and the UI (0x2C)
 
 static Mutex mem_lock;
 static volatile int ran_out;         // memory was refused (for the log)
 static volatile int finished;        // the list is done: the main thread may leave
+static volatile int kernel_up;       // the kernel started: the probe may ask it
 static int ui_used;                  // a program of the list was the login UI's (@ui)
 static volatile int status_failed = -1, status_total;
 static u64 cores = 0x3f;
@@ -971,6 +973,182 @@ static void NX_NORETURN leave(void)
 	__builtin_unreachable();
 }
 
+// ---------- who is where (Phase 9: the heartbeat's host threads) ----------
+
+// Every host thread of the process, by its handle, with what it had used when
+// last reported: three console runs stopped with the login screen and every
+// download at once, and the heartbeat could not say which thread ran (C1: the
+// log is all a silent end leaves). As in Chromium NX's host_nx.c
+// (know_thread, report_where), at 8652bc7.
+#define MAX_KNOWN 256
+static struct {
+	Handle handle;
+	const char *what;
+	u64 cpu[4];            // ticks on each core when last reported
+} known[MAX_KNOWN];
+static int known_count;
+static Mutex known_lock;
+
+// Also for nx_host.c (the kernel's timers), gui_nx.c and nx_av.c.
+void gx_know_thread(Handle handle, const char *what);
+void gx_forget_thread(Handle handle);
+
+void gx_know_thread(Handle handle, const char *what)
+{
+	mutexLock(&known_lock);
+	for (int i = 0; i < known_count; i++)
+		if (!known[i].handle) {
+			known[i].handle = handle;
+			known[i].what = what;
+			memset(known[i].cpu, 0, sizeof(known[i].cpu));
+			mutexUnlock(&known_lock);
+			return;
+		}
+	if (known_count < MAX_KNOWN) {
+		known[known_count].handle = handle;
+		known[known_count].what = what;
+		memset(known[known_count].cpu, 0, sizeof(known[known_count].cpu));
+		known_count++;
+	}
+	mutexUnlock(&known_lock);
+}
+
+// Before its handle is closed: a handle may be given to another thread.
+void gx_forget_thread(Handle handle)
+{
+	mutexLock(&known_lock);
+	for (int i = 0; i < known_count; i++)
+		if (known[i].handle == handle)
+			known[i].handle = 0;
+	mutexUnlock(&known_lock);
+}
+
+extern char _start[];   // the NRO's first instruction (libnx's crt0)
+
+static void report_address(const char *label, uint64_t addr)
+{
+	uint64_t base = 0;
+	int kind;
+
+	if (addr >= (uint64_t)_start && addr < (uint64_t)_start + (64UL << 20)) {
+		// addr2line -e build/nx/ttr-nx2.elf <offset>
+		host_log("  %s %#lx (ttr-nx2.elf %#lx)\n", label, (unsigned long)addr,
+			 (unsigned long)(addr - (uint64_t)_start));
+		return;
+	}
+	kind = gmem_describe(addr, &base);
+	if (kind == 2)
+		host_log("  %s %#lx (guest image at %#lx, offset %#lx)\n", label, (unsigned long)addr,
+			 (unsigned long)base, (unsigned long)(addr - base));
+	else
+		host_log("  %s %#lx (%s)\n", label, (unsigned long)addr, kind ? "guest memory" : "host");
+}
+
+// The guest thread a host thread runs, if any: its tid and name.
+static void guest_name(Handle handle, char *out, size_t cap)
+{
+	out[0] = 0;
+	for (int i = 0; i < GX_MAX_THREADS; i++) {
+		struct gx_thread *t = gx_tp_tab[i].thread;
+
+		if (gx_tp_tab[i].guest_tp != ~0UL && t && t->host_id == handle) {
+			snprintf(out, cap, " guest %d %.15s", t->tid, t->name);
+			return;
+		}
+	}
+}
+
+// Where one thread is: paused for the time it takes to read its registers,
+// then let go before anything is logged (it may hold the log's lock). The
+// frames are read after, through svcQueryMemory, so a stack that moved on
+// cannot fault us (C1).
+static void report_where(Handle handle, const char *what)
+{
+	ThreadContext ctx;
+	char name[40];
+	u64 fp;
+	Result rc;
+
+	if (R_FAILED(rc = svcSetThreadActivity(handle, ThreadActivity_Paused))) {
+		host_log(" thread %#x (%s): not paused (%#x)\n", handle, what, rc);
+		return;
+	}
+	rc = svcGetThreadContext3(&ctx, handle);
+	svcSetThreadActivity(handle, ThreadActivity_Runnable);
+	guest_name(handle, name, sizeof(name));
+	if (R_FAILED(rc)) {
+		host_log(" thread %#x (%s%s): no context (%#x)\n", handle, what, name, rc);
+		return;
+	}
+	host_log(" thread %#x (%s%s)\n", handle, what, name);
+	report_address("pc", ctx.pc.x);
+	report_address("lr", ctx.lr);
+	fp = ctx.fp;
+	for (int depth = 0; depth < 10; depth++) {
+		MemoryInfo info;
+		u32 page_info;
+		u64 next, lr;
+
+		if (!fp || (fp & 15) || R_FAILED(svcQueryMemory(&info, &page_info, fp)) ||
+		    !(info.perm & Perm_R) || fp + 16 > info.addr + info.size)
+			break;
+		next = ((u64 *)fp)[0];
+		lr = ((u64 *)fp)[1];
+		if (!lr)
+			break;
+		report_address("  from", lr);
+		if (next <= fp)
+			break;
+		fp = next;
+	}
+}
+
+// Each host thread that used the processor since the last report: how long,
+// on which cores, at which priority. One that held a core most of the time
+// (Horizon time-slices only 0x3B: GUEST_PRIO) is also shown where it is; with "all", every thread is (the kernel stopped
+// answering).
+#define BUSY_MS 5000
+static void report_host_threads(uint64_t window_ns, int all)
+{
+	Handle self = threadGetCurHandle();
+	int quiet = 0;
+
+	host_log("gx: host threads in %lu ms (ttr-nx2.elf loaded at %p):\n",
+		 (unsigned long)(window_ns / 1000000), _start);
+	mutexLock(&known_lock);
+	for (int i = 0; i < known_count; i++) {
+		u64 ticks[4] = { 0 }, ms[4], total = 0, affinity = 0;
+		s32 prio = -1, ideal = -9;
+		char name[40];
+
+		if (!known[i].handle)
+			continue;
+		for (int c = 0; c < 4; c++) {
+			if (R_FAILED(svcGetInfo(&ticks[c], InfoType_ThreadTickCount, known[i].handle, c)))
+				ticks[c] = known[i].cpu[c];
+			ms[c] = armTicksToNs(ticks[c] >= known[i].cpu[c] ? ticks[c] - known[i].cpu[c] : ticks[c])
+				/ 1000000;
+			known[i].cpu[c] = ticks[c];
+			total += ms[c];
+		}
+		if (total < 20 && !all) {
+			quiet++;
+			continue;
+		}
+		svcGetThreadPriority(&prio, known[i].handle);
+		svcGetThreadCoreMask(&ideal, &affinity, known[i].handle);
+		guest_name(known[i].handle, name, sizeof(name));
+		host_log(" %#x %s%s: %lu ms (cores 0-3: %lu %lu %lu %lu), priority %#x, core %d of mask %#lx\n",
+			 known[i].handle, known[i].what, name, (unsigned long)total,
+			 (unsigned long)ms[0], (unsigned long)ms[1], (unsigned long)ms[2], (unsigned long)ms[3],
+			 prio, ideal, (unsigned long)affinity);
+		if ((total >= BUSY_MS || all) && known[i].handle != self)
+			report_where(known[i].handle, known[i].what);
+	}
+	mutexUnlock(&known_lock);
+	host_log("gx: %d other host thread(s) used less than 20 ms\n", quiet);
+}
+
 // ---------- threads (Chromium NX's) ----------
 
 struct start {
@@ -997,6 +1175,7 @@ static void bury_threads(void)
 		struct start *next = s->next;
 
 		threadWaitForExit(&s->thread);
+		gx_forget_thread(s->thread.handle);
 		threadClose(&s->thread);
 		free(s);
 		s = next;
@@ -1010,7 +1189,7 @@ static void thread_start(void *p)
 	s->fn(s->arg);
 }
 
-static int start_thread(void (*fn)(void *), void *arg, size_t stack)
+static int start_thread(void (*fn)(void *), void *arg, size_t stack, const char *what)
 {
 	struct start *s = malloc(sizeof(*s));
 	int core = core_list[__atomic_fetch_add(&next_core, 1, __ATOMIC_RELAXED) % core_count];
@@ -1030,9 +1209,12 @@ static int start_thread(void (*fn)(void *), void *arg, size_t stack)
 	if (R_SUCCEEDED(rc)) {
 		// Any core: a thread tied to one waits for the others tied to it.
 		svcSetThreadCoreMask(s->thread.handle, core, cores);
+		gx_know_thread(s->thread.handle, what);
 		rc = threadStart(&s->thread);
-		if (R_FAILED(rc))
+		if (R_FAILED(rc)) {
+			gx_forget_thread(s->thread.handle);
 			threadClose(&s->thread);
+		}
 	}
 	if (R_FAILED(rc)) {
 		host_log("gx: cannot start a thread (%#x)\n", rc);
@@ -1044,7 +1226,7 @@ static int start_thread(void (*fn)(void *), void *arg, size_t stack)
 
 int host_thread_start(void (*fn)(void *), void *arg)
 {
-	return start_thread(fn, arg, THREAD_STACK);
+	return start_thread(fn, arg, THREAD_STACK, "ours");
 }
 
 void host_thread_exit(void)
@@ -1503,6 +1685,27 @@ static void fail_run(const char *what)
 		svcSleepThread(1000000000ULL);
 }
 
+// The kernel's threads (nx_host.c hands out a Thread of libnx), for the
+// heartbeat. Their cores and priority are left as nx_host.c sets them.
+static lkl_thread_t (*kernel_thread_create)(void (*)(void *), void *);
+static int (*kernel_thread_join)(lkl_thread_t);
+
+static lkl_thread_t create_kernel_thread(void (*fn)(void *), void *arg)
+{
+	lkl_thread_t t = kernel_thread_create(fn, arg);
+
+	if (t)
+		gx_know_thread(((Thread *)t)->handle, "kernel");
+	return t;
+}
+
+static int join_kernel_thread(lkl_thread_t t)
+{
+	if (t)
+		gx_forget_thread(((Thread *)t)->handle);
+	return kernel_thread_join(t);
+}
+
 static void run(void *arg)
 {
 	// The guest's environment (runtime/ext/guestenv.c, the bench's too) and
@@ -1526,6 +1729,10 @@ static void run(void *arg)
 	stage_begin("kernel");
 	lkl_host_ops.virtio_devices = lkl_virtio_devs;
 	lkl_host_ops.print = kernel_print;
+	kernel_thread_create = lkl_host_ops.thread_create;
+	lkl_host_ops.thread_create = create_kernel_thread;
+	kernel_thread_join = lkl_host_ops.thread_join;
+	lkl_host_ops.thread_join = join_kernel_thread;
 	ret = lkl_init(&lkl_host_ops);
 	if (!ret)
 		net_id = net_add();
@@ -1542,6 +1749,7 @@ static void run(void *arg)
 	stage_end("kernel", ret);
 	if (ret)
 		fail_run("the kernel did not start");
+	kernel_up = 1;
 	lkl_syscall(__lkl__NR_clock_settime, params);
 	if (net_id >= 0)
 		net_up(net_id);
@@ -1611,21 +1819,49 @@ static void run(void *arg)
 	host_exit(1);
 }
 
+// The kernel's memory, asked on a thread of its own when the watchdog says
+// so: a kernel that has stopped never answers, and whoever asks waits with it
+// (console run 3: the heartbeat itself stopped there). As Chromium NX's
+// kernel_probe, at 8652bc7.
+static volatile int kernel_asked;
+static volatile uint64_t kernel_asked_ns, kernel_answered_ms;
+
+static void kernel_probe(void *arg)
+{
+	(void)arg;
+	while (!finished) {
+		if (kernel_asked && kernel_up) {
+			gx_report_kernel_memory();
+			kernel_answered_ms = (clock_ns() - kernel_asked_ns) / 1000000;
+			log_printf("gx: the kernel answered in %lu ms\n", (unsigned long)kernel_answered_ms);
+			log_flush();
+			kernel_asked = 0;
+		}
+		svcSleepThread(100000000ULL);
+	}
+}
+
 // Every 10 s: the budgets and the log to the card (C1: what is on the card
 // is all a silent end leaves).
 static void watchdog(void *arg)
 {
+	uint64_t last = clock_ns(), last_all = 0;
+
 	(void)arg;
 	for (int seconds = 10; !finished; seconds += 10) {
+		uint64_t now, waiting_ms = 0;
+		int stuck;
+
 		svcSleepThread(10000000000ULL);
 		bury_threads();
 		log_printf("gx: after %d s\n", seconds);
 		report_budgets("now");
 		log_flush();
-		// What a stopped download needs said (both console runs with a
-		// login stopped at about 40 MB, the screen with them): the
-		// screen, the card, the network, the threads that wait. Each part
-		// is flushed before the next: one that hangs names itself (C1).
+		// What a stopped download needs said (three console runs with a
+		// login stopped with the screen): the screen, the card, the
+		// network, the threads that wait, and which host thread runs.
+		// Each part is flushed before the next: one that hangs names
+		// itself (C1).
 		if (ui_active)
 			gui_nx_report();
 		hostfs_nx_card_report();
@@ -1634,7 +1870,25 @@ static void watchdog(void *arg)
 		log_flush();
 		gx_report_threads();
 		log_flush();
-		gx_report_kernel_memory();   // asks the kernel: last, it may wait
+		now = clock_ns();
+		if (kernel_asked)
+			waiting_ms = (now - kernel_asked_ns) / 1000000;
+		// The kernel stopped answering: every thread, where it is, once a
+		// minute at most.
+		stuck = waiting_ms >= 15000 && now - last_all >= 60000000000ULL;
+		if (stuck)
+			last_all = now;
+		report_host_threads(now - last, stuck);
+		last = now;
+		log_flush();
+		if (!kernel_up)
+			continue;
+		if (kernel_asked) {
+			log_printf("gx: the kernel has not answered for %lu ms\n", (unsigned long)waiting_ms);
+		} else {
+			kernel_asked_ns = clock_ns();
+			kernel_asked = 1;
+		}
 		log_flush();
 	}
 }
@@ -1682,7 +1936,7 @@ static int save_report(char *where, size_t cap)
 
 int main(int argc, char **argv)
 {
-	static Thread watchdog_thread;
+	static Thread watchdog_thread, probe_thread;
 	static char version[64], last_words[512];
 	gui_nx_config gui = { .send = ui_send, .version = version, .app_dir = APP_DIR, .save_report = save_report };
 	int ui;
@@ -1695,6 +1949,8 @@ int main(int argc, char **argv)
 	cores_init();
 	mutexInit(&console_lock);
 	mutexInit(&ended_lock);
+	mutexInit(&known_lock);
+	gx_know_thread(envGetMainThreadHandle(), "main");
 	// Before any thread: their stacks go anywhere in the stack region.
 	images_reserve();
 	mkdir(APP_DIR, 0777);
@@ -1723,13 +1979,22 @@ int main(int argc, char **argv)
 	nx_av_init();
 	gq_init(&ui_out);
 	gui_nx_prepare();
-	if (R_SUCCEEDED(threadCreate(&watchdog_thread, watchdog, NULL, NULL, 0x10000, GUEST_PRIO, -2))) {
+	// The watchdog above the kernel's threads and the UI (0x2C, not
+	// time-sliced): one of them that keeps a core must not silence the
+	// heartbeat. It only sleeps, reads counters and writes the log.
+	if (R_SUCCEEDED(threadCreate(&watchdog_thread, watchdog, NULL, NULL, 0x10000, WATCHDOG_PRIO, -2))) {
 		svcSetThreadCoreMask(watchdog_thread.handle, -3, cores);
+		gx_know_thread(watchdog_thread.handle, "watchdog");
 		threadStart(&watchdog_thread);
+	}
+	if (R_SUCCEEDED(threadCreate(&probe_thread, kernel_probe, NULL, NULL, 0x10000, GUEST_PRIO, -2))) {
+		svcSetThreadCoreMask(probe_thread.handle, -3, cores);
+		gx_know_thread(probe_thread.handle, "probe");
+		threadStart(&probe_thread);
 	}
 	// Everything runs on created threads: on the main thread of a homebrew,
 	// threadGetSelf() is not what LKL needs (Chromium NX).
-	if (start_thread(run, NULL, MAIN_STACK))
+	if (start_thread(run, NULL, MAIN_STACK, "run"))
 		log_printf("gx: cannot start the runtime\n");
 	snprintf(version, sizeof(version), "0.8.0 (%.12s)", TTR_COMMIT);
 	if (display_list()) {

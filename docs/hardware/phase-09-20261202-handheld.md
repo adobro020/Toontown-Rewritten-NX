@@ -99,13 +99,53 @@ shares its core, and hold the kernel's only processor. This fits all three
 runs but is **not shown yet**: the heartbeat does not say which host
 thread is running.
 
+## What the next build logs (2026-12-03)
+
+The heartbeat (`runtime/host/nx.c`), every 10 s, after the parts above:
+
+- `gx: host threads in N ms`: each host thread that used the processor
+  (the kernel's threads, the timers, gx's and the guest's, the UI, its
+  storage thread, audio, input, the watchdog, the probe), how many ms on
+  each core, its priority and core. A thread that used 5 s or more of the
+  10 is also shown **where it is** (its pc, lr and up to ten callers, as
+  offsets in `build/nx/ttr-nx2.elf` for `addr2line`, or in a guest image).
+- The kernel's memory report is asked on a thread of its own (`probe`):
+  the heartbeat says `the kernel answered in N ms`, or `the kernel has not
+  answered for N ms`. After 15 s without an answer, every thread is shown
+  where it is, once a minute at most.
+- The watchdog runs at 0x2B, above the kernel's threads and the UI (0x2C),
+  so one of them that keeps a core cannot silence it.
+
+**A lead, not a finding:** Chromium NX gives the kernel's threads every core
+(`free_cores()` in its `host_nx.c`) after a start that "hung now and then"
+with all of them tied to one core. TTR NX2 leaves them where `nx_host.c`
+makes them, core -2 at 0x2C, the core and priority of the login UI's thread,
+and Horizon does not time-slice 0x2C. The Phase 6 console run with the UI
+downloaded one 200 MB file without a stop; the real download is 21 files,
+four at a time.
+
+## Next run: the same download from the fake API (no TTR account)
+
+`make download-console` serves 500 MB in 21 files (16 to 32 MB each); the
+launcher downloads them four at a time into `cache/nx2-test/game` (emptied
+first; `game/` is not touched). Checked on the Mac (2026-12-03): the
+unmodified launcher downloaded and checked all 21 files of a 42 MB set
+against it, four at a time.
+
+1. Mac, terminal 1: `make download-console ADVERTISE=<the Mac's IP>`;
+   leave it running (the first start makes the 500 MB set, about a minute).
+2. Console: hbmenu, OunceShell (FTP screen). Mac, terminal 2: `make
+   deploy-gui` (the NRO, the image, the fake's address and CA, and
+   `list.txt` saying `gui`).
+3. Close OunceShell and the game; start the game holding R, hbmenu, TTR NX2.
+4. Log in with any name and password (the fake accepts the first try).
+5. Watch the update screen. If it stops, wait **two minutes** (the heartbeat
+   needs 15 s to call the kernel stuck, then writes where every thread is),
+   note the time and the MB shown, then HOME and close the game.
+6. If it does not stop, it ends at the stub engine's handoff: note that.
+7. OunceShell again; Mac: `make logs`. Before the next real login, `make
+   deploy-play` sets `list.txt` back to `play`.
+
 ## Pending
 
-- A heartbeat that names the thread that runs: CPU time, priority and core
-  of every host thread (the runtime already reads CPU time per thread), and
-  the kernel memory report moved to a thread of its own so the heartbeat
-  never waits on the kernel.
-- A way to reproduce it without the owner's account: the fake TTR API
-  (`tools/fake_ttr_api/`, used on the console since Phase 4) serving a
-  download of a few hundred MB.
-- Then this record's verdict on the cause.
+- The fake run above, and this record's verdict on the cause.

@@ -30,6 +30,10 @@
 #include "ui.h"
 
 #define GUI_STACK (8UL << 20)
+// The heartbeat's report of host threads (runtime/host/nx.c).
+void gx_know_thread(Handle handle, const char *what) __attribute__((weak));
+void gx_forget_thread(Handle handle) __attribute__((weak));
+
 #define GUI_PRIO 0x2C          // above the guest's 0x3B: the UI never waits for Python
 #define REPEAT_FIRST_NS 400000000ULL
 #define REPEAT_NEXT_NS 120000000ULL
@@ -198,12 +202,17 @@ static void host_storage_start(void *c)
     (void)c;
     if (storage_thread.handle) {
         threadWaitForExit(&storage_thread);
+        if (gx_forget_thread)
+            gx_forget_thread(storage_thread.handle);
         threadClose(&storage_thread);
         memset(&storage_thread, 0, sizeof(storage_thread));
     }
     storage_done = 0;
-    if (R_SUCCEEDED(threadCreate(&storage_thread, storage_main, NULL, NULL, 0x10000, 0x3B, -2)))
+    if (R_SUCCEEDED(threadCreate(&storage_thread, storage_main, NULL, NULL, 0x10000, 0x3B, -2))) {
+        if (gx_know_thread)
+            gx_know_thread(storage_thread.handle, "ui storage");
         threadStart(&storage_thread);
+    }
 }
 
 static int host_storage_poll(void *c, long long out[4])
@@ -621,8 +630,12 @@ int gui_nx_run(const gui_nx_config *cfg)
         log_printf("ui: no thread for the UI (0x%x)\n", rc);
         return -1;
     }
+    if (gx_know_thread)
+        gx_know_thread(th.handle, "ui");
     threadStart(&th);
     threadWaitForExit(&th);
+    if (gx_forget_thread)
+        gx_forget_thread(th.handle);
     threadClose(&th);
     return result;
 }

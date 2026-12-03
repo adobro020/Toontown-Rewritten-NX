@@ -36,6 +36,8 @@
 #include "log.h"
 #include "nx_av.h"
 
+void gx_know_thread(Handle handle, const char *what);   // nx.c: the heartbeat's threads
+
 #define APP_DIR "sdmc:/switch/ttr-nx2"
 #define DISPLAY_CONF APP_DIR "/data/display.json"
 #define CONTROLS_CONF APP_DIR "/data/controls.json"
@@ -527,6 +529,7 @@ int nx_av_start(u64 cores)
 	log_printf("display: %ux%u%s\n", mode_w, mode_h, auto_mode ? " (auto: 1920x1080 when docked)" : "");
 	if (R_SUCCEEDED(threadCreate(&audio_thread, audio_device, NULL, NULL, 0x10000, AUDIO_PRIO, -2))) {
 		svcSetThreadCoreMask(audio_thread.handle, -3, cores);
+		gx_know_thread(audio_thread.handle, "audio");
 		threadStart(&audio_thread);
 	} else {
 		log_printf("audio: no thread\n");
@@ -534,6 +537,7 @@ int nx_av_start(u64 cores)
 	// 2 MB: the software keyboard's applet is driven from this thread.
 	if (R_SUCCEEDED(threadCreate(&input_thread, input_poll, NULL, NULL, 2 << 20, INPUT_PRIO, -2))) {
 		svcSetThreadCoreMask(input_thread.handle, -3, cores);
+		gx_know_thread(input_thread.handle, "input");
 		threadStart(&input_thread);
 	} else {
 		log_printf("input: no thread\n");
