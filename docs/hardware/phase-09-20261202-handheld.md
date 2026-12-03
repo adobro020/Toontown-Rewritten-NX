@@ -1,6 +1,6 @@
 # Phase 9 hardware runs — 2026-12-02, handheld (the download stops)
 
-**Result: failed at the download, twice.** Both runs logged in with the
+**Result: failed at the download, three times.** The first two runs logged in with the
 owner's account on the console, started the launcher's own download of the
 game, and stopped after about 40 MB. The game was never reached. The cause
 is not known yet; the next build logs what is needed to find it (below).
@@ -69,7 +69,43 @@ Every 10 s, after the budgets, each part flushed before the next:
   long;
 - `gx: kernel memory:` with Dirty and Writeback.
 
+## Run 3, with the logging build (`e2d661dd87dc` + PR #41's changes)
+
+`ttr-nx2.nro` `3a3eb217…`; uploaded with `make deploy-play`
+(216,432,701 bytes in 20 s); one login, accepted at 59.9 s; the update
+screen at 60.66 s; the last progress line at **61.74 s, about 21 MB**. The
+key scan found nothing; the log is not committed (the owner's `--ask` scan
+was not run).
+
+The heartbeat at 70.1 s, the last one:
+
+| Part | What it said | Reading |
+|---|---|---|
+| `ui:` | 99 frames in 10 s (about 1.6 s of drawing), free space slowest 0 ms, none waiting | the screen stopped at about 61.7 s, **not** in the free-space call |
+| `gx: card:` | 84 writes, 20 MB, slowest 12 ms, none waiting | **the card is not stuck** |
+| `gx: hostfs in 10 s` | write 5,505 calls, 551 ms | the card kept up |
+| `gx: nat:` | busy (its lock is held) | inconclusive: the device's poll thread holds that lock except while it waits |
+| threads | the four download threads in `read` on their sockets (3) and `write` (1, 64 KB to fd 13), each for **8.36 s**; the main thread in `futex` | every guest thread stopped inside the kernel at the same moment |
+| `gx: kernel memory:` | **never printed**: the heartbeat hung in its one call into the kernel, and no heartbeat came after | **the kernel's processor was not given back** |
+
+**Reading.** At about 61.7 s, the kernel (LKL) stopped serving anyone, and
+the login screen stopped drawing, at the same moment; the card and the
+free-space call are cleared. In this runtime every syscall, and the
+kernel's own threads, run at priority 0x2C, which Horizon does **not**
+time-slice; the login UI's thread is 0x2C too (`GUI_PRIO`), the guest's
+0x3B is. A thread at 0x2C that keeps running (a loop, or a spin waiting
+for a thread of lower priority on its core) would freeze the UI if it
+shares its core, and hold the kernel's only processor. This fits all three
+runs but is **not shown yet**: the heartbeat does not say which host
+thread is running.
+
 ## Pending
 
-- The next console run with this build (one login), then this record's
-  verdict on the cause.
+- A heartbeat that names the thread that runs: CPU time, priority and core
+  of every host thread (the runtime already reads CPU time per thread), and
+  the kernel memory report moved to a thread of its own so the heartbeat
+  never waits on the kernel.
+- A way to reproduce it without the owner's account: the fake TTR API
+  (`tools/fake_ttr_api/`, used on the console since Phase 4) serving a
+  download of a few hundred MB.
+- Then this record's verdict on the cause.
