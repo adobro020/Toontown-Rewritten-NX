@@ -984,7 +984,7 @@ static void NX_NORETURN leave(void)
 static struct {
 	Handle handle;
 	const char *what;
-	u64 cpu[4];            // ticks on each core when last reported
+	u64 cpu;               // its ticks when last reported
 } known[MAX_KNOWN];
 static int known_count;
 static Mutex known_lock;
@@ -1000,14 +1000,14 @@ void gx_know_thread(Handle handle, const char *what)
 		if (!known[i].handle) {
 			known[i].handle = handle;
 			known[i].what = what;
-			memset(known[i].cpu, 0, sizeof(known[i].cpu));
+			known[i].cpu = 0;
 			mutexUnlock(&known_lock);
 			return;
 		}
 	if (known_count < MAX_KNOWN) {
 		known[known_count].handle = handle;
 		known[known_count].what = what;
-		memset(known[known_count].cpu, 0, sizeof(known[known_count].cpu));
+		known[known_count].cpu = 0;
 		known_count++;
 	}
 	mutexUnlock(&known_lock);
@@ -1117,20 +1117,18 @@ static void report_host_threads(uint64_t window_ns, int all)
 		 (unsigned long)(window_ns / 1000000), _start);
 	mutexLock(&known_lock);
 	for (int i = 0; i < known_count; i++) {
-		u64 ticks[4] = { 0 }, ms[4], total = 0, affinity = 0;
+		u64 ticks = 0, total, affinity = 0;
 		s32 prio = -1, ideal = -9;
 		char name[40];
 
 		if (!known[i].handle)
 			continue;
-		for (int c = 0; c < 4; c++) {
-			if (R_FAILED(svcGetInfo(&ticks[c], InfoType_ThreadTickCount, known[i].handle, c)))
-				ticks[c] = known[i].cpu[c];
-			ms[c] = armTicksToNs(ticks[c] >= known[i].cpu[c] ? ticks[c] - known[i].cpu[c] : ticks[c])
-				/ 1000000;
-			known[i].cpu[c] = ticks[c];
-			total += ms[c];
-		}
+		// The total: by core (0-3) it read 0 for every thread on the
+		// console (run 4), as gx's own report reads it.
+		if (R_FAILED(svcGetInfo(&ticks, InfoType_ThreadTickCount, known[i].handle, (u64)-1)))
+			ticks = known[i].cpu;
+		total = armTicksToNs(ticks >= known[i].cpu ? ticks - known[i].cpu : ticks) / 1000000;
+		known[i].cpu = ticks;
 		if (total < 20 && !all) {
 			quiet++;
 			continue;
@@ -1138,10 +1136,9 @@ static void report_host_threads(uint64_t window_ns, int all)
 		svcGetThreadPriority(&prio, known[i].handle);
 		svcGetThreadCoreMask(&ideal, &affinity, known[i].handle);
 		guest_name(known[i].handle, name, sizeof(name));
-		host_log(" %#x %s%s: %lu ms (cores 0-3: %lu %lu %lu %lu), priority %#x, core %d of mask %#lx\n",
-			 known[i].handle, known[i].what, name, (unsigned long)total,
-			 (unsigned long)ms[0], (unsigned long)ms[1], (unsigned long)ms[2], (unsigned long)ms[3],
-			 prio, ideal, (unsigned long)affinity);
+		host_log(" %#x %s%s: %lu ms, priority %#x, core %d of mask %#lx\n",
+			 known[i].handle, known[i].what, name, (unsigned long)total, prio, ideal,
+			 (unsigned long)affinity);
 		if ((total >= BUSY_MS || all) && known[i].handle != self)
 			report_where(known[i].handle, known[i].what);
 	}
@@ -1685,8 +1682,13 @@ static void fail_run(const char *what)
 		svcSleepThread(1000000000ULL);
 }
 
-// The kernel's threads (nx_host.c hands out a Thread of libnx), for the
-// heartbeat. Their cores and priority are left as nx_host.c sets them.
+// The kernel's threads (nx_host.c hands out a Thread of libnx): known to the
+// heartbeat, and free to run on any of our cores. nx_host.c makes them all on
+// the default core at 0x2C, with the login UI's thread, and Horizon does not
+// share a core between threads of one priority: whoever runs keeps it until
+// it waits. Console run 4 found them all on core 0 behind the network
+// device's thread (gx patch 0019). As Chromium NX's create_kernel_thread()
+// and free_cores(), at 8652bc7.
 static lkl_thread_t (*kernel_thread_create)(void (*)(void *), void *);
 static int (*kernel_thread_join)(lkl_thread_t);
 
@@ -1694,8 +1696,10 @@ static lkl_thread_t create_kernel_thread(void (*fn)(void *), void *arg)
 {
 	lkl_thread_t t = kernel_thread_create(fn, arg);
 
-	if (t)
+	if (t) {
+		svcSetThreadCoreMask(((Thread *)t)->handle, -3, cores);
 		gx_know_thread(((Thread *)t)->handle, "kernel");
+	}
 	return t;
 }
 

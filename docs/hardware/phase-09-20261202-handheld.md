@@ -183,6 +183,22 @@ behind `poll_thread`, which never waits. So the ring is never refilled,
 UI) never run again: a livelock. One download at a time (Phases 5 and 6)
 never filled the ring.
 
+## The fix (2026-12-03)
+
+- **gx patch 0019** (`gx/nat.c`): when frames wait for the kernel and it
+  took none since the last "RX", `nat_poll()` sleeps 1 ms and tries once
+  more, instead of answering at once; the heartbeat's `nat:` line counts
+  these waits. Unit test `tests/unit/test_nat_c.py`: the real `nat.c`, a
+  kernel that takes nothing, 50 polls must take 45 ms or more (on the code
+  without 0019 they took 0.01 ms and the test fails).
+- **The kernel's threads may run on any core** (`runtime/host/nx.c`,
+  `create_kernel_thread()`, as Chromium NX does), not all on core 0 with the
+  login UI.
+- **The heartbeat reads each thread's total CPU time.** The total has also
+  read at most 1% on the console so far (gx's own report): treat it as a
+  hint. The "where every thread is" report found the spinning thread.
+
 ## Pending
 
-- The fix, then the fake run again, then the real login.
+- The fake run again with the fix (`make download-console`, `make
+  deploy-gui`): the 500 MB should download to the end; then the real login.

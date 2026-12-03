@@ -1,0 +1,87 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: series <series@invalid>
+Date: Thu, 3 Dec 2026 17:52:51 -0500
+Subject: [PATCH] nat: wait when the kernel takes no frames, instead of asking
+ again at once
+
+Why: nat_poll() said "RX" whenever frames were queued for the kernel, and
+LKL's virtio-net poll thread then hands them over only into the receive
+buffers the kernel has posted. With the ring full it took none and asked
+again at once: the device's thread ran without end. On TTR NX2's console
+(Horizon does not share a processor between threads of one priority, and
+the kernel's threads are all at 0x2C) the kernel's thread that refills the
+ring never ran again, and every download stopped at once with the login
+screen (console run 4, 2026-12-03). Now, when the kernel took no frame
+since the last "RX", the thread sleeps 1 ms and tries once more; the
+heartbeat counts these waits.
+---
+ gx/nat.c | 30 +++++++++++++++++++++++++++---
+ 1 file changed, 27 insertions(+), 3 deletions(-)
+
+diff --git a/gx/nat.c b/gx/nat.c
+index 2b80988..7eaa4f1 100644
+--- a/gx/nat.c
++++ b/gx/nat.c
+@@ -125,6 +125,10 @@ struct nat {
+ 	struct udp_flow udp[MAX_UDP];
+ 	/* For nat_report(): bytes each way and the device's work so far. */
+ 	uint64_t bytes_in, bytes_out, frames_rx, frames_tx, polls;
++	/* frames_rx when nat_poll() last said "RX", and how often it then
++	 * found the kernel had taken none and waited (nat_poll()). */
++	uint64_t rx_said;
++	uint64_t rx_waits;
+ };
+ 
+ static struct nat *the_nat;   /* nat_report()'s: one device per process */
+@@ -803,10 +807,29 @@ static int nat_poll(struct lkl_netdev *nd)
+ 		nat->polls++;
+ 		tcp_timers(nat, now);
+ 		udp_timers(nat, now);
+-		if (nat->count) {
++		if (nat->count && nat->frames_rx != nat->rx_said) {
++			nat->rx_said = nat->frames_rx;
+ 			pthread_mutex_unlock(&nat->lock);
+ 			return LKL_DEV_NET_POLL_RX;
+ 		}
++		if (nat->count) {
++			/* Frames wait, and the kernel took none since the last
++			 * "RX": its receive ring is full. Saying "RX" again at
++			 * once made the device's thread run without end, and on
++			 * a console that does not share a processor between
++			 * threads of one priority, the kernel's thread that
++			 * refills the ring never ran again (TTR NX2's console:
++			 * every download stopped at once). It waits instead,
++			 * as long as the shortest sleep, and asks again. */
++			struct timespec ms = { 0, 1000000 };
++
++			nat->rx_waits++;
++			nat->rx_said = nat->frames_rx - 1;
++			pthread_mutex_unlock(&nat->lock);
++			nanosleep(&ms, NULL);
++			pthread_mutex_lock(&nat->lock);
++			continue;
++		}
+ 
+ 		fds[n].fd = nat->wake_fd;
+ 		fds[n].events = POLLIN;
+@@ -945,6 +968,7 @@ struct lkl_netdev *nat_create(uint32_t dns, uint32_t dns2, uint8_t mac[6])
+ 	nat->dns = ntohl(dns);
+ 	nat->dns2 = dns2 == dns ? 0 : ntohl(dns2);
+ 	nat->wake_fd = wake_socket();
++	nat->rx_said = ~0ULL;   /* the first frames are said at once */
+ 	for (int i = 0; i < MAX_TCP; i++)
+ 		nat->tcp[i].fd = -1;
+ 	for (int i = 0; i < MAX_UDP; i++)
+@@ -973,10 +997,10 @@ void nat_report(void)
+ 	for (int i = 0; i < MAX_TCP; i++)
+ 		open += nat->tcp[i].state == T_OPEN;
+ 	host_log("gx: nat: %llu KB in, %llu KB out; frames to the kernel %llu (%d queued), from it %llu; "
+-		 "%llu polls; %d TCP open\n",
++		 "%llu polls, %llu waits for a full ring; %d TCP open\n",
+ 		 (unsigned long long)(nat->bytes_in >> 10), (unsigned long long)(nat->bytes_out >> 10),
+ 		 (unsigned long long)nat->frames_rx, nat->count, (unsigned long long)nat->frames_tx,
+-		 (unsigned long long)nat->polls, open);
++		 (unsigned long long)nat->polls, (unsigned long long)nat->rx_waits, open);
+ 	for (int i = 0; i < MAX_TCP && shown < 8; i++) {
+ 		struct tcp_conn *c = &nat->tcp[i];
+ 
