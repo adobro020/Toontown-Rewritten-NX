@@ -57,9 +57,11 @@ static uint64_t host_now(void *ctx) { (void)ctx; return mono(); }
 
 /* Started from a terminal (make bench-play, gui-mac-run) the program is not
    an app bundle: macOS left its window behind the terminal, or on another
-   desktop when the terminal or the Claude app was full screen, and the
-   person saw nothing. Move the window to the desktop in use when the app is
-   activated (NSWindowCollectionBehaviorMoveToActiveSpace), then activate. */
+   desktop, and the person saw nothing. Move the window to the desktop in
+   use when the app is activated (NSWindowCollectionBehaviorMoveToActiveSpace,
+   1 << 1), and let it stand over another app's full-screen desktop
+   (FullScreenAuxiliary, 1 << 8): with Chrome full screen on the live view's
+   page the window showed for half a second and was moved away. */
 static void bring_forward(SDL_Window *w)
 {
 #ifdef __APPLE__
@@ -70,7 +72,7 @@ static void bring_forward(SDL_Window *w)
         id app = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"),
                                                  sel_registerName("sharedApplication"));
         ((void (*)(id, SEL, unsigned long))objc_msgSend)(nswin, sel_registerName("setCollectionBehavior:"),
-                                                         1UL << 1);
+                                                         (1UL << 1) | (1UL << 8));
         ((void (*)(id, SEL, BOOL))objc_msgSend)(app, sel_registerName("activateIgnoringOtherApps:"), YES);
         ((void (*)(id, SEL, id))objc_msgSend)(nswin, sel_registerName("makeKeyAndOrderFront:"), nil);
     }
