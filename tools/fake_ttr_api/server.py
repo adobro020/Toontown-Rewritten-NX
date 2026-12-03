@@ -142,10 +142,14 @@ class FakeTTR:
     def __init__(self, workdir: Path, scenario: str = "success",
                  fixture: GameFixture | None = None,
                  faults: Faults | None = None,
-                 bind: tuple[str, int] = ("127.0.0.1", 0)) -> None:
+                 bind: tuple[str, int] = ("127.0.0.1", 0),
+                 gameserver: str = GAMESERVER) -> None:
         if scenario not in SCENARIOS:
             raise ValueError(f"unknown scenario {scenario!r}")
         self.scenario = scenario
+        # What a successful login names as the game server: a name that
+        # resolves nowhere, or (Phase 9) the address of a stub game server.
+        self.gameserver = gameserver
         self.fixture = fixture or GameFixture.build()
         self.faults = faults or Faults()
         self.certs: CertFiles = make_certs(workdir / "certs", list(HOSTS))
@@ -206,6 +210,14 @@ class FakeTTR:
 
     def login_done(self) -> bool:
         return self._step >= len(SCENARIOS[self.scenario])
+
+    def replay(self) -> None:
+        """The scenario from its start again: the next login is a new start
+        of the launcher (Phase 9: two sessions against one fake). The
+        cookie stays the same."""
+        with self._lock:
+            self._step = 0
+            self._response_token = None
 
     # -- request handling (called from server threads) -------------------------
     def _count(self, key: str) -> int:
@@ -270,7 +282,7 @@ class FakeTTR:
         if "responseToken" in body:
             self._response_token = body["responseToken"]
         if body["success"] == "true":
-            body.update(gameserver=GAMESERVER, cookie=self.cookie,
+            body.update(gameserver=self.gameserver, cookie=self.cookie,
                         manifest=MANIFEST_PATH)
         return 200, "application/json", json.dumps(body).encode()
 

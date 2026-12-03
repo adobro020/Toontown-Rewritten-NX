@@ -17,9 +17,11 @@ builtin or the imported module), so nothing else in the interpreter changes:
                           a queued answer's position and eta become a
                           queue event (Phase 6)
   patcher.tqdm            progress events
-  patcher.Patcher         a subclass whose worker count is capped, and
-                          which announces how many files it downloads (a
-                          plan event, Phase 6)
+  patcher.Patcher         a subclass whose worker count is capped, which
+                          announces how many files it downloads (a plan
+                          event, Phase 6), says the login is done (a stage
+                          event) and refuses a download the SD card has no
+                          room for (Phase 9)
   encrypt.Encrypt.decrypt a decrypted password becomes a secret
   launcher.platform,      the game is always the Linux x86-64 build (run by
   patcher.sys             Box64), whatever the host: TTREngine, linux files
@@ -28,6 +30,7 @@ builtin or the imported module), so nothing else in the interpreter changes:
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import sys
@@ -47,6 +50,50 @@ from nx2_protocol import Cancelled, Channel, clip
 ENGINE_NAME = "TTREngine"   # what launcher.py starts on Linux (linux_bin)
 UPSTREAM = ("helper", "launcher", "encrypt", "patcher")
 PROGRESS_EVERY = 0.25       # seconds between progress events of one bar
+MIB = 1 << 20
+# Free space the patcher needs before its first download (Phase 9, ADR 0020).
+# The manifest gives no sizes, so these are bounds from the install as
+# measured (docs/recon/engine-91bff107.md: about 0.68 GB): the patcher stages
+# each compressed file in a temporary folder of the install folder beside
+# the file it decompresses, so a first install peaks above the install's
+# size. An update replaces files: twice their present size, at least
+# UPDATE_MIN, never more than a first install.
+FRESH_INSTALL_NEED = 1536 * MIB
+UPDATE_MIN = 256 * MIB
+UPDATE_UNKNOWN_FILE = 128 * MIB   # a file the update adds: its size is unknown
+UPDATE_MARGIN = 64 * MIB
+
+
+class NoSpace(OSError):
+    """The SD card has less free space than the download needs: refused
+    before the first byte is written (Phase 9)."""
+
+
+def space_needed(ttr_dir: str, download_info: Any) -> int:
+    """Bytes the patcher may need for this download (see FRESH_INSTALL_NEED)."""
+    if not os.path.isfile(os.path.join(ttr_dir, ENGINE_NAME)):
+        return FRESH_INSTALL_NEED
+    total = 0
+    for name in download_info or ():
+        try:
+            total += os.path.getsize(os.path.join(ttr_dir, str(name)))
+        except OSError:
+            total += UPDATE_UNKNOWN_FILE
+    return min(FRESH_INSTALL_NEED, max(UPDATE_MIN, 2 * total + UPDATE_MARGIN))
+
+
+def free_space(path: str) -> int | None:
+    """Bytes free for this process on path's file system (hostfs asks the
+    console's fs service for the SD card's), or None if unknown."""
+    try:
+        st = os.statvfs(path)
+    except OSError:
+        return None
+    return st.f_bavail * st.f_frsize
+
+
+def format_size(n: int) -> str:
+    return f"{n / (1 << 30):.1f} GB" if n >= 1 << 30 else f"{max(1, round(n / MIB))} MB"
 
 
 def _number(value: Any) -> int | None:
@@ -70,6 +117,7 @@ class Config:
     launcher_dir: str       # the unmodified launcher's source
     exec_target: str        # what execve starts (Box64; a stub in tests)
     workers: int            # download worker threads (SD card and NAT)
+    space_check: bool = True    # NX2_SPACE_CHECK=0: tests of a disk that fills up
 
     @property
     def settings_dir(self) -> str:
@@ -86,8 +134,9 @@ class Config:
                    game=env.get("NX2_GAME", "/mnt/game"),
                    cache=env.get("NX2_CACHE", "/mnt/cache"),
                    launcher_dir=env.get("NX2_LAUNCHER_DIR", "/opt/ttr-nx2/launcher"),
-                   exec_target=env.get("NX2_ENGINE_EXEC", "/opt/box64/bin/box64"),
-                   workers=workers)
+                   exec_target=env.get("NX2_ENGINE_EXEC", "/usr/bin/box64"),
+                   workers=workers,
+                   space_check=env.get("NX2_SPACE_CHECK", "1") != "0")
 
 
 @dataclass
@@ -430,7 +479,26 @@ class Shims:
                 super().__init__(debug)
                 self.cpus = min(self.cpus or workers, workers)
 
+            def check_update(self, ttr_dir: Any, patch_manifest: Any) -> Any:
+                # The launcher checks for updates only once the login API
+                # said yes (after ToonGuard, 2FA and the queue): the host's
+                # last-session record notes the login (ADR 0019).
+                shims.ch.send({"type": "stage", "stage": "login"})
+                return base.check_update(self, ttr_dir, patch_manifest)
+
             def _Patcher__download_worker(self, ttr_dir: Any, download_info: Any) -> Any:
+                # Refused before the first byte when the card has no room
+                # (Phase 9): a download that fills the card half way leaves
+                # the user waiting for nothing, and the card full.
+                need = space_needed(str(ttr_dir), download_info)
+                free = free_space(str(ttr_dir))
+                log(f"free space: {free if free is not None else 'unknown'} bytes, "
+                    f"this download may need {need}")
+                if shims.cfg.space_check and free is not None and free < need:
+                    raise NoSpace(errno.ENOSPC,
+                                  f"There is not enough free space on the SD card for the game files: "
+                                  f"about {format_size(need)} is needed and {format_size(free)} is "
+                                  f"free. Free some space and try again.")
                 # How many files this update downloads, before the first one
                 # starts (Phase 6: the UI's total progress).
                 try:

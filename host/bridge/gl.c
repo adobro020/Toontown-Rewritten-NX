@@ -21,12 +21,14 @@
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "bridge.h"
 #include "av.h"
 #include "gx.h"
 #include "log.h"
 #include "../../guest/shims/nx2host.h"
+#include "session.h"
 
 #ifndef EGL_PLATFORM_SURFACELESS_MESA
 #define EGL_PLATFORM_SURFACELESS_MESA 0x31DD
@@ -365,7 +367,131 @@ static long gl_make_current(const void *in, size_t in_len, void *out, size_t out
 		if (c != EGL_NO_CONTEXT && d == surfaces[NX2HOST_GL_WINDOW])
 			eglSwapInterval(dpy, interval);
 	}
+	// The last-session record (Phase 9): the engine's window is in use.
+	if (c != EGL_NO_CONTEXT && d == surfaces[NX2HOST_GL_WINDOW])
+		session_gl_window();
 	return 0;
+}
+
+// The pointer over the frame (issue #35, ADR 0021). No X server draws one
+// (Phase 8), and the engine shows an X cursor of its own (Panda3D loads it
+// through libXcursor). Drawn just before the window's swap from a context of
+// the host's own, made current on the window for the draw and the guest's
+// put back after: the engine's GL state is never touched, so nothing of it
+// needs saving. Fixed-function glDrawPixels (the compatibility profile the
+// GL service gives guests, desktop GL on both hosts): no shader to compile
+// on the console, where Zink compiles shaders slowly (Budgets item 5).
+#define GL_BLEND_ENUM 0x0BE2
+#define GL_ONE_ENUM 1
+#define GL_ONE_MINUS_SRC_ALPHA_ENUM 0x0303
+#define GL_UNPACK_ALIGNMENT_ENUM 0x0CF5
+#define GL_BGRA_ENUM 0x80E1
+#define GL_UNSIGNED_BYTE_ENUM 0x1401
+static EGLContext cursor_ctx = EGL_NO_CONTEXT;
+static int cursor_failed;
+static uint64_t cursor_draws;
+static struct {
+	void (*enable)(unsigned);
+	void (*blend_func)(unsigned, unsigned);
+	void (*pixel_zoom)(float, float);
+	void (*pixel_storei)(unsigned, int);
+	void (*window_pos2i)(int, int);
+	void (*bitmap)(int, int, float, float, float, float, const unsigned char *);
+	void (*draw_pixels)(int, int, unsigned, unsigned, const void *);
+	void (*read_pixels)(int, int, int, int, unsigned, unsigned, void *);
+} cgl;
+static int cursor_said;   // the first draw since the program started is logged
+
+static void draw_cursor(EGLSurface win)
+{
+	static uint32_t px[NX2HOST_CURSOR_MAX * NX2HOST_CURSOR_MAX];
+	static unsigned char *grab;
+	static size_t grab_size;
+	struct input_cursor cur;
+	EGLContext was;
+	EGLSurface wd, wr;
+	int first = 0, pointer, want;
+
+	if (cursor_failed)
+		return;
+	pointer = input_service_cursor(&cur, px);
+	// The bench's live view reads the frame from this context too.
+	want = plat->want_frame && plat->frame && plat->want_frame();
+	if (!pointer && !want)
+		return;
+	was = eglGetCurrentContext();
+	wd = eglGetCurrentSurface(EGL_DRAW);
+	wr = eglGetCurrentSurface(EGL_READ);
+	if (cursor_ctx == EGL_NO_CONTEXT) {
+		cursor_ctx = eglCreateContext(dpy, config, EGL_NO_CONTEXT, NULL);
+		cgl.enable = (void (*)(unsigned))eglGetProcAddress("glEnable");
+		cgl.blend_func = (void (*)(unsigned, unsigned))eglGetProcAddress("glBlendFunc");
+		cgl.pixel_zoom = (void (*)(float, float))eglGetProcAddress("glPixelZoom");
+		cgl.pixel_storei = (void (*)(unsigned, int))eglGetProcAddress("glPixelStorei");
+		cgl.window_pos2i = (void (*)(int, int))eglGetProcAddress("glWindowPos2i");
+		cgl.bitmap = (void (*)(int, int, float, float, float, float, const unsigned char *))eglGetProcAddress(
+			"glBitmap");
+		cgl.draw_pixels = (void (*)(int, int, unsigned, unsigned, const void *))eglGetProcAddress(
+			"glDrawPixels");
+		cgl.read_pixels = (void (*)(int, int, int, int, unsigned, unsigned, void *))eglGetProcAddress(
+			"glReadPixels");
+		if (cursor_ctx == EGL_NO_CONTEXT || !cgl.enable || !cgl.blend_func || !cgl.pixel_zoom ||
+		    !cgl.pixel_storei || !cgl.window_pos2i || !cgl.bitmap || !cgl.draw_pixels) {
+			log_printf("gl: no context for the pointer (0x%x): it is not drawn\n", eglGetError());
+			cursor_failed = 1;
+			return;
+		}
+		first = 1;
+	}
+	if (!eglMakeCurrent(dpy, win, win, cursor_ctx)) {
+		log_printf("gl: the pointer's context cannot draw on the window (0x%x): it is not drawn\n",
+			   eglGetError());
+		cursor_failed = 1;
+		eglMakeCurrent(dpy, wd, wr, was);
+		return;
+	}
+	if (first) {
+		// Xcursor's pixels are premultiplied; rows from the top.
+		cgl.enable(GL_BLEND_ENUM);
+		cgl.blend_func(GL_ONE_ENUM, GL_ONE_MINUS_SRC_ALPHA_ENUM);
+		cgl.pixel_zoom(1.0f, -1.0f);
+		cgl.pixel_storei(GL_UNPACK_ALIGNMENT_ENUM, 4);
+		log_printf("gl: drawing the pointer from a context of the host's own\n");
+	}
+	if (!pointer)
+		goto grab_frame;
+	// The raster position at the image's top left corner, moved there by
+	// glBitmap: a position outside the window stays valid that way, so a
+	// pointer half off an edge is still drawn.
+	cgl.window_pos2i(0, 0);
+	cgl.bitmap(0, 0, 0, 0, (float)(cur.x - cur.hot_x), (float)((int32_t)window_h - (cur.y - cur.hot_y)), NULL);
+	cgl.draw_pixels((int)cur.width, (int)cur.height, GL_BGRA_ENUM, GL_UNSIGNED_BYTE_ENUM, px);
+	cursor_draws++;
+	if (!cursor_said++) {
+		// What landed under the hot spot, once: the bench's test reads it.
+		unsigned char rgba[4] = { 0 };
+
+		if (cgl.read_pixels && cur.x >= 0 && cur.y >= 0 && (uint32_t)cur.x < window_w &&
+		    (uint32_t)cur.y < window_h)
+			cgl.read_pixels(cur.x, (int)window_h - 1 - cur.y, 1, 1, 0x1908 /* GL_RGBA */,
+					GL_UNSIGNED_BYTE_ENUM, rgba);
+		log_printf("gl: pointer drawn at %d,%d (%ux%u image): pixel %02x%02x%02x\n", (int)cur.x, (int)cur.y,
+			   cur.width, cur.height, rgba[0], rgba[1], rgba[2]);
+	}
+grab_frame:
+	if (want && cgl.read_pixels) {
+		if (grab_size != (size_t)window_w * window_h * 4) {
+			free(grab);
+			grab_size = (size_t)window_w * window_h * 4;
+			grab = malloc(grab_size);
+		}
+		if (grab) {
+			cgl.read_pixels(0, 0, (int)window_w, (int)window_h, 0x1908 /* GL_RGBA */, GL_UNSIGNED_BYTE_ENUM,
+					grab);
+			plat->frame(grab, window_w, window_h);
+		}
+	}
+	eglMakeCurrent(dpy, wd, wr, was);
 }
 
 static long gl_swap(const void *in, size_t in_len, void *out, size_t out_len)
@@ -377,12 +503,16 @@ static long gl_swap(const void *in, size_t in_len, void *out, size_t out_len)
 		return -E_INVAL;
 	// The bench's window is a pbuffer, whose swap does nothing: finish the
 	// frame, so the frame rate counts its drawing as the console's does.
+	if (id == NX2HOST_GL_WINDOW)
+		draw_cursor(surfaces[id]);
 	if (plat->surfaceless && id == NX2HOST_GL_WINDOW && glFinish_p)
 		glFinish_p();
 	if (!eglSwapBuffers(dpy, surfaces[id]))
 		return -E_IO;
-	if (id == NX2HOST_GL_WINDOW)
+	if (id == NX2HOST_GL_WINDOW) {
 		ans.frame = __atomic_add_fetch(&frames, 1, __ATOMIC_RELAXED);
+		session_gl_frame();   // the record's "frame" stage, once (Phase 9)
+	}
 	ans.ns = host_now_ns();
 	if (out_len > sizeof(ans))
 		out_len = sizeof(ans);
@@ -421,7 +551,9 @@ static void gl_on_exec(void)
 			surfaces[i] = NULL;
 		}
 	host_lock_release(lock);
-	log_printf("gl: %llu frames on the window\n", (unsigned long long)frames);
+	log_printf("gl: %llu frames on the window, the pointer drawn on %llu\n", (unsigned long long)frames,
+		   (unsigned long long)cursor_draws);
+	cursor_said = 0;
 }
 
 void gl_service_init(const struct gl_platform *p)

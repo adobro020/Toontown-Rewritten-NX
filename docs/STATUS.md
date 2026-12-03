@@ -28,7 +28,7 @@ Last updated: 2026-12-02 (Phase 8: done; two handheld console runs, the sound ch
 | 6 | Native login UI | **done** (2026-11-30; console run A passed, handheld, signed off; touch-only, sleep/wake and photos not run by the owner's decisions) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
 | 7 | Box64 interpreter (G5) | **done** (2026-12-01; console 15 of 15, handheld; merged in adobro020/ttr-nx2#28) | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-20261201-handheld.md` |
 | 8 | Display, audio, input | **done** (2026-12-02; bench, two handheld console runs; the five-minute sound check skipped by the owner's decision) | see below; `docs/display-audio-input.md`; `docs/controls.md`; ADRs 0015-0017; `docs/hardware/phase-08-checklist.md` |
-| 9 | First boot | not started | |
+| 9 | First boot | **bench done; hardware pending human** (2026-12-02) | see below; ADRs 0018-0023; `docs/perf/engine.md`; `docs/hardware/phase-09-bench-run.md`, `docs/hardware/phase-09-checklist.md` |
 | 10 | Staged-JIT dynarec (G6) | not started | |
 | 11 | Playable (G7) | not started | |
 | 12 | Release (G8) | not started | |
@@ -469,6 +469,114 @@ Deviations from the phase prompt, with reasons:
   the same clock).
 - **Dock and undock: not run** (handheld only).
 
+### Phase 9 acceptance
+
+Branch `phase-09/first-boot` (from `origin/main` `3ad56e6`). The image's
+default list is the game (ADR 0022): the login UI, the launcher's own
+update into `game/`, the handoff to our Box64 (interpreter) with
+`TTREngine`. Decisions: ADR 0018 (the card's file modes; the engine's
+`logs/` in memory: question 9 settled as recommended), ADR 0019 (the
+last-session record, the report, the game log switch), ADR 0020 (free space
+before a download), ADR 0021 (the pointer drawn by the host), ADR 0022 (the
+console runs the game), ADR 0023 (the bench's live view).
+
+| Criterion | State | Evidence |
+|---|---|---|
+| Bench, nx2-like, human-run with a real account: toon selection (screenshot), then a playground; no "unimplemented symbol" or "unknown syscall" lines | **pending human** | the run sheet is ready: `docs/hardware/phase-09-bench-run.md` (`make bench-play`: the login UI on the Mac, the runtime and the real game in `docker/bench-arm64`, the game in a browser at `127.0.0.1:8099`). Without a login, offline (placeholder cookie, unreachable game server), the real engine reaches the title screen on the bench in both modes (plain: first window 141 s after the handoff, 43 fps at the title; nx2-like: 131 s, 40 fps), with every constraint at zero and none of those lines in its log |
+| Every problem found during rehearsal has a regression test that fails without its fix | **done** for the problems found so far (list below) | each fix's test is named beside it; the human's logged-in run may add more |
+| The cookie test passes in CI | **done** (bench; CI runs the same `make bench` and `make test-nx2like`) | `tests/engine/test_engine.py` through `tests/bench/engine.sh`: a known fake cookie and the stub game server's token are in no file under `logs/`, `data/`, `cache/` or the install folder and in no line sent to the log server (plain and base64), with the game log off and on; `== engine plain: … 1 passed`, `== engine nx2like: … 1 passed` |
+| Hardware, human-run with a real account (login and download from the UI; the window, toon selection, a playground, moving with the controller; sound; fifteen minutes; quit to HOME; logs scanned with `tools/scan-logs.sh`) | **pending human** | `docs/hardware/phase-09-checklist.md` (handheld; sessions A and B) |
+| Peak memory and record counts under the Phase 1 budgets, margins written down | **bench: done; console: pending human** | `docs/perf/engine.md`: the real engine, nx2-like, title screen, 330 s: kernel blocks at most 199 of 8,000 (97.5 % left), code mappings 27 of 512 (95 % left), guest data 311 MB of 8,512 MiB, image pool 86 MB, the bench's whole host process 820 MB of 9,152 MiB; W+X, code among data, shared memory all 0. Toon selection and playground figures come with the human runs |
+| `docs/STATUS.md` records the interpreter-mode frame rates | **bench recorded; console pending human** | title screen, bench (Apple M4, llvmpipe, interpreter only): handoff to the first frame 134 s (nx2-like) / first window 141 s (plain); **40 fps** nx2-like (1,000 frames in 25.1 s), **43 fps** plain (frames 1000 → 2000 in 23.1 s). Toon selection and playground: from the human runs |
+
+Built and checked here (2026-12-02, the tree of this PR): `make bench`:
+`plain: 15 passed, 0 failed`; `python plain: 10 passed`; `adapter plain: 35
+passed`; `box64 plain: 17 passed`; `display plain: 12 passed, 0 failed`
+(the live view and the cursor among them); engine plain: the repository's
+folders PASS, `1 passed`. `make test-nx2like`: `nx2like: 20 passed`;
+`python nx2like: 10 passed`; `adapter nx2like: 35 passed`; `box64 nx2like:
+18 passed`; `display nx2like: 12 passed, 0 failed`; engine nx2like: PASS,
+`1 passed`. `make test`: `162 passed`, leak scan 0 found, the launcher
+clean. `make lint`, `make guardrails` (no leaks), `make series-check`
+(gx `series: 17 patches apply cleanly`; Box64 `series: 3 patches apply cleanly to v0.4.4`). `make nro`:
+`ttr-nx2.nro` `9dd50874…`, `rootfs.ext4` `da53d496…` (built from the tree
+before its commit, so the banner says `-dirty`). Not run anywhere: the
+console's half of this phase (`nx.c`'s session hooks, the last-session
+screen on the console, the engine on Horizon), which the checklist runs.
+
+Found and fixed on the way (bench first), each with its test:
+
+- **The card's files had mode 0644**, so Box64 refused `TTREngine` ("is
+  not an executable file"; the launcher's `chmod` cannot set bits on FAT):
+  files show 0755 as Linux's vfat does (`runtime/ext/cardfs.h`, gx patch
+  0016; the bench's nx2-like mode models it). Test: the engine test in
+  nx2-like mode asserts the file has no execute bit on the host and Box64
+  runs it.
+- **The engine writes `Successful login: <token>`** to `logs/` beside
+  itself and to stdout (question 9): `game/logs` is a 16 MB tmpfs inside
+  LKL (`runtime/ext/enginelogs.c`), the engine's output reaches the log
+  only with the game log on, and "successful login" is a redaction key.
+  Tests: `test_log.c` ("engine login"), the engine test (nothing in
+  `game/logs` on the card, `Successful login: [REDACTED]` in the log).
+- **No `/etc/services`**: the engine's NTP lookup by service name failed
+  ("Servname not supported for ai_socktype") and its clock sync gave up for
+  15 minutes. Debian's `netbase` is in the image. Test: `x64-sysinfo`
+  checks `getservbyname("ntp", "udp")` is 123.
+- **The engine's cursor**: libXcursor's file loading and image cursors were
+  missing ("cursor changing will not work"), and nothing drew a pointer.
+  The shim implements them and tells the host; the GL service draws the
+  pointer over each frame (ADR 0021, issue #35). Test: `cursor` in the
+  display suite (the green image's pixel at the hot spot).
+- **Box64's libXcursor wrapper** passed the program's `XcursorFile`
+  (x86-64 `read`/`seek` callbacks) to the native library, which called
+  them as aarch64 code: the `cursor` test crashed at once, and the engine
+  would have when it set its pointer. Box64 patch 0003 runs them through
+  the emulator. Test: `cursor` (it faulted without the patch).
+- **The adapter's default exec target** was `/opt/box64/bin/box64`; the
+  image has `/usr/bin/box64` (the lists set it explicitly, which hid it).
+  Test: `tests/unit/test_adapter_exec_default.py`; the engine test asserts
+  the handoff's `exec`.
+- **A `play` entry** in a run list was judged by `PASS` lines; the game
+  prints none. Its exit code alone decides now. Test: `test_runlist_choose.c`.
+- **The bench's hostfs never finished listing a folder of the Mac's**:
+  Colima's virtiofs ignores `seekdir()` to a saved position, and the
+  kernel's hostfs seeks before every read, so the listing restarted for
+  ever (bench only; the console's hostfs is `hostfs_nx.c`). `make
+  bench-play` keeps its folders there, so it would have hung at start.
+  `runtime/host/hostfs_posix.c` keeps each stream's position. Test:
+  `tests/bench/engine.sh` lists and empties folders of the repository (on
+  the Mac it timed out without the fix).
+- **A bench run ended by a signal said nothing of its budgets** (the
+  measurement's `timeout`, Ctrl-C in `make bench-play`): gx-bench now takes
+  SIGTERM and SIGINT on a thread of its own and logs the budgets and the
+  av counts "when stopped". Checked by hand (`timeout 5` on a sleeping
+  program: `gx: budgets when stopped: ...`); a tool for the bench only.
+- **The console's C driver** did not pass over the new `stage` message (the
+  bench's console-list run failed). Test: `tests/unit/test_drive_lists.py`
+  (the C and Python lists are the same).
+
+Issues: #29 closed by this phase (Box64 wraps `libopenal.so.1`: the
+engine's log says `Using native(wrapped) libopenal.so.1`, the bundled copy
+never loads); #35 (the pointer) implemented, to confirm on the console;
+#36 (relative mode) to close when the console run shows no need; #37 (the
+Panda3D rehearsal) skipped as optional; #27 and #38 are checklist items.
+
+Deviations from the phase prompt, with reasons:
+
+- **The human-run items are pending**: the bench rehearsal and both
+  console sessions need the owner's login.
+- **Measurements without a login** are of the title screen only (no
+  automated logins, rule 5); toon selection and playground frame rates come
+  from the human runs.
+- **The update screen's counting (#27) and one click per press (#38)** are
+  console checks in the checklist.
+
+Decided by the owner (2026-12-02): screenshots of the game's screens from
+the human runs may be committed under `docs/hardware/` as evidence (the
+repository's own assets stay original, rule 8).
+The game's log may go to the card (question 9): on for the human runs,
+redacted; the raw file with the token stays in memory.
+
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
 Measured on the owner's console, handheld, firmware 23.0.1, kaiHEN
@@ -599,6 +707,12 @@ firmware change.
    tmpfs inside LKL so it never reaches the card (recommended: it also
    survives a silent crash, C1, which an exit-time scrub would not); or
    scrub the file on exit; or ask TTR. Decide before Phase 9.
+   *Phase 9:* implemented as recommended (the tmpfs, ADR 0018). The owner
+   (2026-12-02): "log to sd card is fine". Taken as: the game's log goes to
+   the card's `logs/runtime.log` through the redaction filter ("Keep the
+   game's log" on in both run sheets); the engine's raw `game/logs/` file,
+   with the token in clear, stays in memory (rule 4). The switch's default
+   stays off for other users.
 10. **Heartbeats under the interpreter.** The interpreter-only run missed
     the server's heartbeat once and reconnected; when (loading or idle) is
     unknown. Phase 7's console interpreter will be slower still; plan for

@@ -76,7 +76,8 @@ static int acquire(void)
 	return 0;
 }
 
-static const struct gl_platform nx_gl = { 0, window, mode, acquire };
+// No live view on the console (ADR 0023): want_frame and frame stay NULL.
+static const struct gl_platform nx_gl = { 0, window, mode, acquire, NULL, NULL };
 
 static char *read_text(const char *path, size_t *len)
 {

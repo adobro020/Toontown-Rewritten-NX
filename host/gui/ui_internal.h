@@ -9,6 +9,7 @@
 
 typedef enum {
     SCR_NOTICE,
+    SCR_LAST_SESSION,
     SCR_STARTING,
     SCR_HOME,
     SCR_PROMPT,
@@ -32,7 +33,7 @@ enum {
     ID_NONE = 0,
     ID_BACK, ID_QUIT, ID_ACCEPT, ID_LOGIN, ID_ADD, ID_SETTINGS, ID_TYPE, ID_CANCEL, ID_YES, ID_NO, ID_OK,
     ID_STORE, ID_CHANGE_PW, ID_REMOVE, ID_MASTER, ID_GAMELOG, ID_STORAGE, ID_LICENCES, ID_ABOUT,
-    ID_SCROLL, ID_HINT_BACK, ID_MORE_UP, ID_MORE_DOWN,
+    ID_SCROLL, ID_HINT_BACK, ID_MORE_UP, ID_MORE_DOWN, ID_REPORT,
     ID_ACCOUNT = 100,   // + account number
     ID_OPTION = 200,    // + option index
 };
@@ -66,6 +67,10 @@ struct ui {
 
     // ui.json
     int notice_ok, game_log;
+
+    // the previous session, when it did not end cleanly (ADR 0019)
+    int last_pending;           // the "last session" screen is still to be seen
+    char last_text[512], last_result[300];
 
     // the protocol
     int hello, protocol, test_redirect, ready, gone;

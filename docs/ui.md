@@ -43,12 +43,13 @@ as they come. Design decisions: ADR 0013.
 | 9 | **Working** (`busy`) | a command runs and no other screen applies | "Logging in", "Adding the account", … by command; the last eight status lines (warnings and errors coloured); spinner after 300 ms of silence | "Cancel" is not offered (the protocol cannot cancel a running request); HOME works |
 | 10 | **Queue** (`queue`) | `queue` message | position (large), estimated wait from the API's `eta`, status lines | as 9 |
 | 11 | **Update** (`update`) | `progress` messages | stage (downloading / unpacking), current file name and its bar, files done of `plan.files` and a total bar, speed (MB/s, from `done` over time), free space on the SD card | as 9 |
-| 12 | **Settings** (`settings`) | "Settings" on home | save accounts on this console (on/off, `set_setting`), stored accounts (count; "Change a password" `change_password`, "Remove an account" `remove_account`), master password (how to change it, below), game log (on/off; recorded in `data/ui.json`, used from Phase 9), storage use (data, game, cache, logs; counted on a worker thread), licences, about | each row; "Back" |
+| 12 | **Settings** (`settings`) | "Settings" on home | save accounts on this console (on/off, `set_setting`), stored accounts (count; "Change a password" `change_password`, "Remove an account" `remove_account`), master password (how to change it, below), game log (on/off; recorded in `data/ui.json`; from Phase 9 the engine's own output reaches the log only when on, through the redaction filter: ADR 0019), storage use (data, game, cache, logs; counted on a worker thread), licences, about | each row; "Back" |
 | 13 | **Licences** (`licences`) | from settings | every component, its licence and where its text is | scroll; "Back" |
 | 14 | **About / link** (`link`) | "About" in settings, or a `link` message | the address as text and as a QR code (there is no browser); version and build | "Back" |
 | 15 | **Error** (`error`) | `result` with `outcome` `failed` | "That did not work", then upstream's own lines from that command (the status lines since it started, verbatim) | "OK" → home |
 | 16 | **Launcher stopped** (`fatal`) | `fatal`, or the guest's pipe closed | upstream's or the adapter's text | "Quit" (the process ends, C9) |
 | 17 | **Starting the game** (`handoff`) | `handoff` | "Starting the game…" | none: the UI releases its fonts, textures, GL context and window surface, logs the memory freed, then answers the handoff. The UI never runs again in this process |
+| 18 | **The last session** (`last-session`, Phase 9, ADR 0019) | at start, after the notice, when the previous session did not end cleanly: it stopped silently (a fault, C1), the system closed the app while the game ran (HOME's close, the power menu), or the game exited with a code other than 0 | how far it got, in words ("The last session stopped without a word after the game showed its first frame (build …). The console may have run out of memory, …"), and what a report holds: that session's log with passwords, tokens and the play cookie removed, kept on the console in `/switch/ttr-nx2/logs/` until shared | "Save a report" (writes `logs/report-N.txt`, then shows its name; once), "Continue" → starting |
 | — | Keyboard (Mac mock only) | text or secret prompt on the Mac | stands in for the system keyboard: masks password mode | Enter / Escape |
 
 Purposes and their words (screen 4): `username` "Type the username of your game
@@ -64,7 +65,7 @@ other: upstream's label alone.
 ## Flow
 
 ```
-start ─▶ notice (first run only) ─▶ starting ─(ready)─▶ home
+start ─▶ notice (first run only) ─▶ last session (after an unclean end only) ─▶ starting ─(ready)─▶ home
 home ─ Play/Log in ─▶ busy ⇄ prompt screens (4–8) ⇄ queue ⇄ update ─(handoff)─▶ starting the game ─▶ (game)
 home ─ Add account ─▶ prompt screens ─(result ok)─▶ home with "Account has been added." as the note
 home ─ Settings ─▶ settings ─▶ change / remove (prompt screens) ─(result)─▶ settings

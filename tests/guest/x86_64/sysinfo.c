@@ -6,8 +6,12 @@
 // /proc/self/exe, sched_getaffinity, prctl, personality, membarrier,
 // timerfd, eventfd, epoll, POSIX timers without signals, rlimits, and
 // /proc/self/maps. Each check is what the audit decided the answer is.
+// Phase 9: service names resolve (the engine asks getaddrinfo for its NTP
+// pool by the service "ntp"; without /etc/services that fails).
 #define _GNU_SOURCE
 #include <errno.h>
+#include <arpa/inet.h>
+#include <netdb.h>
 #include <linux/membarrier.h>
 #include <sched.h>
 #include <signal.h>
@@ -131,6 +135,19 @@ int main(int argc, char **argv)
 			printf("maps: %s", buf);
 		if (f)
 			fclose(f);
+	}
+	{
+		// Phase 9: the engine's NTP lookup names the service (netbase's
+		// /etc/services in the image).
+		// The result is glibc's static buffer: read each before the next call.
+		struct servent *e = getservbyname("ntp", "udp");
+		int ntp = e ? ntohs((uint16_t)e->s_port) : -1, https;
+
+		e = getservbyname("https", "tcp");
+		https = e ? ntohs((uint16_t)e->s_port) : -1;
+		CHECK(ntp == 123, "getservbyname(ntp, udp): %d (-1: not found; no /etc/services?)", ntp);
+		CHECK(https == 443, "getservbyname(https, tcp): %d", https);
+		printf("sysinfo: services ntp/udp %d, https/tcp %d\n", ntp, https);
 	}
 	return x64_done();
 }

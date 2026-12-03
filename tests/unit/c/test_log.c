@@ -169,6 +169,13 @@ static void test_keys(void)
                "TTR_" "PLAYCOOKIE=cookieVALUE123 TTR_GAMESERVER=gs.example.invalid:7198\n",
                "TTR_" "PLAYCOOKIE=[REDACTED] TTR_GAMESERVER=gs.example.invalid:7198\n",
                (const char *const[]){ "cookieVALUE123", NULL });
+    // Phase 9: the engine's login line, the token to the end of the line.
+    check_case("engine login", "[1] :vlt0da460e1: Successful login: 6f9c2a.b81e-77d0 x\n",
+               "[1] :vlt0da460e1: Successful login: [REDACTED]\n",
+               (const char *const[]){ "6f9c2a.b81e-77d0", NULL });
+    check_case("engine login, other case", "SUCCESSFUL LOGIN=abc123\n", "SUCCESSFUL LOGIN=[REDACTED]\n",
+               (const char *const[]){ "abc123", NULL });
+    check_case("login alone is no key", "login: done\n", "login: done\n", (const char *const[]){ NULL });
     check_case("authorization", "Authorization: Bearer abc.def ghi\n",
                "Authorization: [REDACTED]\n", (const char *const[]){ "abc.def", "ghi", NULL });
     check_case("set-cookie", "Set-Cookie: sid=xyz123; Path=/\n", "Set-Cookie: [REDACTED]; Path=/\n",

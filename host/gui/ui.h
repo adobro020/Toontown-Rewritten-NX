@@ -43,6 +43,9 @@ typedef struct {
     void (*storage_start)(void *ctx);
     int (*storage_poll)(void *ctx, long long out[4]);
     uint64_t (*now_ns)(void *ctx);
+    // Saves the report on the previous session (the "last session" screen,
+    // ADR 0019): 0 and where holds the path to tell the user, or -1.
+    int (*save_report)(void *ctx, char *where, size_t cap);
 } ui_host;
 
 typedef struct {
@@ -51,6 +54,10 @@ typedef struct {
     const char *data_dir;     // ui.json lives here (sdmc:/switch/ttr-nx2/data)
     const char *version;      // shown in About
     const char *project_url;  // shown in About, with a QR code
+    // How the previous session ended, in words, when it did not end
+    // cleanly (it stopped silently, or the system closed it); NULL
+    // otherwise. The UI then opens on the "last session" screen.
+    const char *last_session;
 } ui_config;
 
 ui *ui_create(const ui_host *host, const ui_config *cfg);

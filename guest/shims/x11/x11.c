@@ -153,6 +153,8 @@ struct pixmap {
 struct cursor {
 	Cursor id;
 	int invisible;
+	uint32_t *pixels;       // an image cursor's (Xcursor), NULL otherwise
+	int w, h, hot_x, hot_y;
 	struct cursor *next;
 };
 
@@ -164,6 +166,8 @@ static Window focus = None;
 static int pointer_x, pointer_y;
 static unsigned buttons_held, modifiers_held;
 static int cursor_shown = 1;
+static int cursor_told;                   // the host has heard cursor_shown once
+static Cursor cursor_sent = (Cursor)-1;   // the cursor whose image the host has
 
 static struct window *window_of(Window id)
 {
@@ -733,6 +737,13 @@ EXPORT int XMapWindow(Display *dpy, Window id)
 			enqueue(&ev);
 		}
 		expose(w);
+		if (!cursor_told) {
+			// X shows a pointer over a new window (the parent's cursor):
+			// the host may draw its arrow until the program sets one
+			// (issue #35).
+			cursor_told = 1;
+			tell_host_pointer();
+		}
 		if (w->parent == ROOT_WINDOW) {
 			struct window *old = window_of(focus);
 
@@ -1615,6 +1626,30 @@ EXPORT int XFreePixmap(Display *dpy, Pixmap id)
 	return 1;
 }
 
+// With the lock held: the image the host draws at the pointer (issue #35).
+static void tell_host_cursor(const struct cursor *k)
+{
+	struct nx2host_cursor_image head = { sizeof(head), 0, 0, 0, 0 };
+	size_t n = 0;
+	unsigned char *msg;
+
+	if (k && k->pixels) {
+		head.width = (uint32_t)k->w;
+		head.height = (uint32_t)k->h;
+		head.hot_x = k->hot_x;
+		head.hot_y = k->hot_y;
+		n = (size_t)k->w * (size_t)k->h * 4;
+	}
+	msg = malloc(sizeof(head) + n);
+	if (!msg)
+		return;
+	memcpy(msg, &head, sizeof(head));
+	if (n)
+		memcpy(msg + sizeof(head), k->pixels, n);
+	nx2host_call(NX2HOST_INPUT, NX2HOST_INPUT_CURSOR, msg, sizeof(head) + n, NULL, 0);
+	free(msg);
+}
+
 static Cursor new_cursor(int invisible)
 {
 	struct cursor *c = calloc(1, sizeof(*c));
@@ -1676,6 +1711,37 @@ EXPORT Cursor nx2x_new_cursor(int invisible)
 	return new_cursor(invisible);
 }
 
+// For libXcursor.so.2: an image cursor, its ARGB pixels (premultiplied)
+// kept for the host to draw (issue #35); larger than NX2HOST_CURSOR_MAX: the
+// top left part. Fully transparent: the program hides the pointer.
+EXPORT Cursor nx2x_new_image_cursor(int w, int h, int hot_x, int hot_y, const uint32_t *argb)
+{
+	int invisible = 1, cw = w < NX2HOST_CURSOR_MAX ? w : NX2HOST_CURSOR_MAX,
+	    ch = h < NX2HOST_CURSOR_MAX ? h : NX2HOST_CURSOR_MAX;
+	uint32_t *px = NULL;
+	Cursor id;
+
+	for (int i = 0; argb && i < w * h && invisible; i++)
+		invisible = (argb[i] >> 24) == 0;
+	if (argb && cw > 0 && ch > 0 && !invisible && (px = malloc((size_t)cw * (size_t)ch * 4)))
+		for (int y = 0; y < ch; y++)
+			memcpy(px + (size_t)y * (size_t)cw, argb + (size_t)y * (size_t)w, (size_t)cw * 4);
+	id = new_cursor(invisible);
+	LOCK();
+	for (struct cursor *c = cursors; c; c = c->next)
+		if (c->id == id) {
+			c->pixels = px;
+			c->w = cw;
+			c->h = ch;
+			c->hot_x = hot_x < cw ? hot_x : cw - 1;
+			c->hot_y = hot_y < ch ? hot_y : ch - 1;
+			px = NULL;
+		}
+	UNLOCK();
+	free(px);
+	return id;
+}
+
 EXPORT int XFreeCursor(Display *dpy, Cursor id)
 {
 	(void)dpy;
@@ -1683,6 +1749,7 @@ EXPORT int XFreeCursor(Display *dpy, Cursor id)
 	for (struct cursor **pp = &cursors, *c; (c = *pp); pp = &c->next)
 		if (c->id == id) {
 			*pp = c->next;
+			free(c->pixels);
 			free(c);
 			break;
 		}
@@ -1710,10 +1777,20 @@ EXPORT int XDefineCursor(Display *dpy, Window id, Cursor c)
 	if (w)
 		w->cursor = c;
 	for (struct cursor *k = cursors; k; k = k->next)
-		if (k->id == c)
+		if (k->id == c) {
 			shown = !k->invisible;
-	if (shown != cursor_shown) {
+			if (c != cursor_sent)
+				tell_host_cursor(k);
+			cursor_sent = c;
+		}
+	if (c == None && cursor_sent != None) {
+		// The parent's cursor: the host's own arrow.
+		tell_host_cursor(NULL);
+		cursor_sent = None;
+	}
+	if (shown != cursor_shown || !cursor_told) {
 		cursor_shown = shown;
+		cursor_told = 1;
 		tell_host_pointer();
 	}
 	UNLOCK();

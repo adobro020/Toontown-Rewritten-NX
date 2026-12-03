@@ -32,3 +32,17 @@ BOX64_NOSIGILL=1
 # looks there by default; named so the path does not rest on that.
 # USAGE.md "BOX64_LD_LIBRARY_PATH".
 BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
+
+# TTREngine, the game (Phase 9). The section matches the program's name
+# (USAGE.md, "Configuration files"); a setting here overrides [*] for the
+# engine only. Phase 9's bench run (docs/perf/engine.md) reached the title
+# screen with [*] alone: nothing more is needed under the interpreter, and
+# nothing is set for speed that has not been measured. Named here so that
+# Phase 10 turns the recompiler on for the engine first, on purpose.
+[TTREngine]
+# The interpreter (Phase 9's baseline). USAGE.md "BOX64_DYNAREC".
+BOX64_DYNAREC=0
+# The start-up lines (libraries loaded and wrapped: the bundled
+# libopenal.so.1 is replaced by the wrapped one, issue #29) are the
+# breadcrumbs of a silent end (C1). USAGE.md "BOX64_LOG".
+BOX64_LOG=1

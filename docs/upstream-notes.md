@@ -487,3 +487,40 @@ What the shims and the console's services rest on, read at these commits:
 - **Mesa 22.3.6 (Debian 12)** on the bench: `EGL_PLATFORM_SURFACELESS_MESA`
   with llvmpipe gives "4.5 (Compatibility Profile)" for a 3.3
   compatibility request.
+
+### Phase 9 (2026-12-02)
+
+What the game's start on the card, the pointer and the bench's live view
+rest on:
+
+- **Box64 v0.4.4 (`2f130fa`)**, `src/core.c` line 1261: `FileExist(argv[0],
+  IS_FILE|IS_EXECUTABLE)` refuses a program whose mode has no execute bit
+  ("is not an executable file"): why the card's files show mode 0755
+  (`runtime/ext/cardfs.h`, ADR 0018). `src/library_list.h`: `libXcursor.so.1`
+  is wrapped by name, so the engine's `dlopen("libXcursor.so.1")` reaches
+  our shim's exports. `src/wrapped/wrappedlibxcursor_private.h`:
+  `XcursorXcFile*` were plain `GO` entries, so an `XcursorFile`'s x86-64
+  callbacks reached native code (patch 0003 makes them `GOM` with a
+  native file whose callbacks use `RunFunctionFmt`, `src/tools/callback.c`;
+  `wrappercallback.h` gives `my->` the native functions).
+- **Chromium NX v0.2.0 (`8652bc7`)**, `gx/hostfs_nx.c` (every stat answered
+  with fixed modes, chmod ignored: gx patch 0016 takes the modes from
+  `cardfs.h`) and `gx/nat.c` (the first outbound connection, where gx patch
+  0017 tells the host: the last-session record's "network" stage).
+- **The engine itself (TTREngine, build `91bff107`)**, as recorded in
+  `docs/recon/engine-91bff107.md`: it opens `libXcursor.so.1` at run time
+  and loads its cursor through `XcursorXcFileLoadImages`,
+  `XcursorImagesLoadCursor`, `XcursorImagesDestroy` and `XDefineCursor`
+  (Panda3D's `x11GraphicsWindow` path; Panda3D's source was **not** read at
+  a pinned commit: the calls come from the engine's behaviour under Box64
+  and its log line "cursor changing will not work" when they were missing);
+  it writes `logs/` beside itself and logs `Successful login: <token>`
+  there and on stdout (ADR 0018, ADR 0019).
+- **stb_image_write** (`host/gui/third_party/stb/stb_image_write.h`, the
+  vendored copy already used by the GUI's PNG output):
+  `stbi_write_jpg_to_func` and `stbi_flip_vertically_on_write`, for the
+  bench's live view only (`runtime/host/bench_jpeg.c`).
+- **libnx/libounce** (`ttr-nx2/ounce-devkit:10ca52e25689`):
+  `appletMainLoop()` returns false when the system asks the app to exit
+  (HOME's close, the power menu): `runtime/host/nx.c` records the session
+  as closed by the system then (`SESSION_EXIT_CLOSED`).

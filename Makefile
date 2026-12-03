@@ -29,7 +29,7 @@ HELLO_DIR := tests/toolchain/hello
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
         rootfs-lock fixture fake-api-console deploy-python \
         adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
-        box64-gx x86-tests box64-perf box64-console deploy-box64 deploy-display frames shim-coverage
+        box64-gx x86-tests box64-perf box64-console deploy-box64 deploy-display frames deploy-play bench-play shim-coverage
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -50,6 +50,7 @@ help:
 	@echo "make reference     clone read-only upstream sources into third_party/reference"
 	@echo "make gui-mac       the login UI on the Mac: build, render every screen (build/gui-mac/png)"
 	@echo "make gui-mac-run   the login UI in a window against the real adapter and the fake API"
+	@echo "make bench-play    the Phase 9 rehearsal: the real login and game on the bench, the game in a browser"
 	@echo "make gui-golden    accept the rendered screens as host/gui/golden/ (after a deliberate change)"
 	@echo "make box64-gx      Box64 for gx: v0.4.4 + box64/patches, interpreter only (box64/build/)"
 	@echo "make x86-tests     the x86-64 test programs (tests/guest/x86_64) in docker/ref-amd64"
@@ -181,6 +182,15 @@ gui-mac-run: venv
 	host/gui/build-mock.sh $(GUI_OUT) sdl
 	$(VENV)/bin/python tools/gui_session.py --ui $(GUI_OUT)/ttr-nx2-gui $(if $(SCENARIO),--scenario $(SCENARIO))
 
+# Phase 9 rehearsal (docs/hardware/phase-09-bench-run.md): the login UI on the
+# Mac, the runtime and the real game in docker/bench-arm64, the game's window
+# in a browser at http://127.0.0.1:8099/. The person logs in with their own
+# account; the game stays in the Docker volume GAME (never in the repo).
+bench-play: venv image-bench
+	host/gui/build-mock.sh $(GUI_OUT) sdl
+	$(VENV)/bin/python tools/bench_play.py --image $(BENCH_IMAGE) --ui $(GUI_OUT)/ttr-nx2-gui \
+	  --mode $(or $(MODE),nx2like) $(if $(GAME),--game $(GAME))
+
 # The console (docs/hardware/phase-06-checklist.md): `make gui-console` in one
 # terminal (the fake TTR API on this Mac, scenario "tour" with the first three
 # connections refused, 200 MB fixture; SCENARIO=success REFUSE=0 for the
@@ -196,9 +206,11 @@ gui-console: venv
 deploy-gui:
 	@[ -e $(CONSOLE_STAGE6)/data/nx2-test/redirect.json ] || \
 	  { echo "deploy-gui: start make gui-console first" >&2; exit 1; }
+	@echo gui >$(CONSOLE_STAGE6)/data/nx2-test/list.txt
 	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE6)/data/nx2-test/redirect.json:data/nx2-test/redirect.json \
-	  $(CONSOLE_STAGE6)/data/nx2-test/ca.pem:data/nx2-test/ca.pem"
+	  $(CONSOLE_STAGE6)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
+	  $(CONSOLE_STAGE6)/data/nx2-test/list.txt:data/nx2-test/list.txt"
 
 gui-golden: venv
 	NX2_GUI_UPDATE=1 $(VENV)/bin/python -m pytest -p no:cacheprovider -q tests/gui/test_scenarios.py -k goldens
@@ -238,7 +250,7 @@ lint:
 	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py \
 	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py \
 	  tools/gui_session.py tests/gui/*.py host/gui/tools/embed.py guest/shims/gl/gen_list.py \
-	  tools/shim_coverage.py
+	  tools/shim_coverage.py tools/bench_play.py tools/scan_logs.py tests/engine/*.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
 	  { echo "lint: docker/bench-arm64/requirements.txt differs from tests/requirements.txt" >&2; exit 1; }
 
@@ -330,6 +342,7 @@ bench: bench-build rootfs
 	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh plain
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64.sh plain
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/display.sh plain
+	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/engine.sh plain
 
 # The same under the console's constraints (ADR 0010), plus a deliberate
 # violation of each of C1-C4 and C6.
@@ -339,6 +352,7 @@ test-nx2like: bench-build rootfs
 	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh nx2like
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64.sh nx2like
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/display.sh nx2like
+	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/engine.sh nx2like
 
 # The 100 MB patch fixture of the guest's tests (build/fixtures/).
 fixture:
@@ -428,6 +442,16 @@ deploy-display:
 
 frames:
 	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/pull-logs.sh data/nx2-test/frames
+
+# Phase 9 (docs/hardware/phase-09-checklist.md): the NRO, the root, and
+# data/nx2-test/list.txt saying "play" (the game's list, over an earlier
+# phase's choice). Only when the console's owner asked for the run.
+CONSOLE_STAGE9 := build/console-stage-09
+deploy-play:
+	@mkdir -p $(CONSOLE_STAGE9)/data/nx2-test
+	@echo play >$(CONSOLE_STAGE9)/data/nx2-test/list.txt
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE9)/data/nx2-test/list.txt:data/nx2-test/list.txt"
 
 # The symbol coverage report (tools/shim_coverage.py): every X11, GL, GLX and
 # audio import of the engine exported by what the guest gives Box64.

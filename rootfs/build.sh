@@ -23,8 +23,11 @@
 #                      /etc/openal/alsoft.conf; the display, input and audio
 #                      tests' lists /etc/console-display.txt and
 #                      /etc/bench-display.txt
-#   /etc/console.txt   the test list the console build runs (Phase 6's:
-#                      the login UI drives the adapter, tests/gui/lists);
+#   /etc/console.txt   the list the console build runs (Phase 9's: the
+#                      login UI drives the adapter, the handoff starts
+#                      TTREngine through Box64; rootfs/lists), also
+#                      /etc/console-play.txt; /etc/console-gui.txt Phase 6's
+#                      (the fake API and the stub engine, tests/gui/lists);
 #                      /etc/console-flow.txt Phase 5's scripted flow;
 #                      /etc/bench.txt and /etc/bench-drive.txt the bench's
 #
@@ -243,11 +246,14 @@ printf 'nameserver 10.0.2.3\noptions single-request\n' >"$STAGE/etc/resolv.conf"
 printf 'root:x:0:0:root:/mnt/data/home:/bin/false\n' >"$STAGE/etc/passwd"
 printf 'root:x:0:\n' >"$STAGE/etc/group"
 echo ttr-nx2 >"$STAGE/etc/hostname"
-# The console runs Phase 6's list (the login UI drives the adapter); Phase
-# 5's scripted flow stays as console-flow.txt. The bench runs Phase 4's
-# Python tests (bench.txt) and the rehearsal of the scripted flow with the
-# console's C driver (bench-drive.txt).
-cp "$ROOT/tests/gui/lists/console.txt" "$STAGE/etc/console.txt"
+# The console runs Phase 9's list (the login UI, then the game); Phase 6's
+# (the fake API, the stub engine) is console-gui.txt and Phase 5's scripted
+# flow console-flow.txt. The bench runs Phase 4's Python tests (bench.txt)
+# and the rehearsal of the scripted flow with the console's C driver
+# (bench-drive.txt).
+cp "$ROOT/rootfs/lists/console.txt" "$STAGE/etc/console.txt"
+cp "$ROOT/rootfs/lists/console.txt" "$STAGE/etc/console-play.txt"
+cp "$ROOT/tests/gui/lists/console.txt" "$STAGE/etc/console-gui.txt"
 cp "$ROOT/tests/adapter/lists/console.txt" "$STAGE/etc/console-flow.txt"
 cp "$ROOT/tests/adapter/lists/bench-drive.txt" "$ROOT/tests/guest/python/lists/bench.txt" "$STAGE/etc/"
 # No machine id: nothing in the guest reads one.

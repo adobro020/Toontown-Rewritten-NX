@@ -169,7 +169,9 @@ struct nx2host_audio_stats {
 // X11 shim (guest/shims/x11) turns into X events.
 #define NX2HOST_INPUT_POLL 1       // out: struct nx2host_input_event[]; answers the count
 #define NX2HOST_INPUT_SET 2        // in: struct nx2host_input_set
+#define NX2HOST_INPUT_CURSOR 3     // in: struct nx2host_cursor_image, then its pixels (Phase 9)
 #define NX2HOST_INPUT_MAX 64       // events per poll, at most
+#define NX2HOST_CURSOR_MAX 64      // a cursor image's sides, at most (XQueryBestCursor's answer)
 
 enum nx2host_input_type {
 	NX2_EV_KEY = 1,            // code: X keysym; flags & 1: pressed
@@ -186,6 +188,17 @@ struct nx2host_input_event {
 	uint32_t code;
 	int32_t x, y;
 	uint64_t ns;               // host time it happened
+};
+
+// The program's cursor (Phase 9, issue #35): the image the host draws at the
+// pointer, over each frame, while the program shows a pointer. width x height
+// ARGB pixels (premultiplied, as Xcursor's) follow the header, rows from the
+// top; width 0: the program's cursor has no image (a font or glyph cursor),
+// the host draws its own arrow.
+struct nx2host_cursor_image {
+	uint32_t size;             // of this header
+	uint32_t width, height;    // NX2HOST_CURSOR_MAX at most
+	int32_t hot_x, hot_y;      // the pixel that is the pointer's position
 };
 
 struct nx2host_input_set {

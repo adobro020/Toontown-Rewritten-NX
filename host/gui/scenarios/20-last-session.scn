@@ -1,0 +1,23 @@
+# The last session (Phase 9, ADR 0019): the previous session stopped
+# silently, so the UI opens on a screen that says how far it got and offers
+# a report; Continue goes on to the launcher. Saved once, the button is
+# disabled; a failed save says so.
+config notice-accepted
+config last-session "The last session stopped without a word after the game showed its first frame (build abc1234). The console may have run out of memory, or the game may have crashed."
+expect screen last-session
+expect focus "Continue"
+expect text "after the game showed its first frame"
+expect text "passwords, tokens and the play cookie removed"
+expect widget "Save a report" enabled
+snap last-session
+tap "Save a report"
+expect text "Report saved: /switch/ttr-nx2/logs/report-1.txt"
+expect widget "Save a report" disabled
+snap last-session-saved
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+# The launcher is ready meanwhile: the screen stays until the user goes on.
+expect screen last-session
+press B
+expect screen home

@@ -33,6 +33,10 @@ typedef pthread_mutex_t log_mutex;
 // boundary ('_', '-', '.' and quotes count as boundaries, so
 // "master_password" and "TTR_" "PLAYCOOKIE" match). to_eol: the value is the
 // rest of the line (an HTTP Authorization header has a space in it).
+// "successful login": the engine's own line on logging in carries a token
+// the game server issued ("Successful login: <token>", on its stdout and in
+// its log file: docs/recon/engine-91bff107.md §5, Phase 9). Its stdout
+// reaches this log when the player keeps the game's log.
 static const struct {
     const char *name;
     bool to_eol;
@@ -41,8 +45,9 @@ static const struct {
     { "secret", false },     { "token", false },      { "apptoken", false },
     { "authtoken", false },  { "queuetoken", false }, { "cookie", false },
     { "playcookie", false }, { "authorization", true },
+    { "successful login", true },
 };
-#define KEY_MAX 16          // longer than every name above
+#define KEY_MAX 20          // longer than every name above
 #define SEP_SPACE_MAX 4     // spaces allowed on each side of '=' or ':'
 
 // Bytes of a piece held back so that a secret or a key that starts in it is

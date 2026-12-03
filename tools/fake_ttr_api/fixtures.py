@@ -64,11 +64,14 @@ class GameFixture:
     manifest: dict[str, dict] = field(default_factory=dict)
 
     @classmethod
-    def build(cls) -> "GameFixture":
+    def build(cls, engine: bytes | None = None) -> "GameFixture":
+        """``engine``: TTREngine's bytes (Phase 9's full-path tests serve the
+        x86-64 stand-in, tests/guest/x86_64/engine-stub.c); a tiny script
+        otherwise."""
         a_old = _blob("fixture-a", 96 * 1024)
         b_old = _blob("fixture-b", 48 * 1024)
         files = [
-            GameFile(ENGINE, None, b"#!/bin/sh\necho fake engine\n"),
+            GameFile(ENGINE, None, engine or b"#!/bin/sh\necho fake engine\n"),
             GameFile("resources_a.bin", a_old, _edit(a_old, "a-v2")),
             GameFile("resources_b.bin", b_old, _edit(b_old, "b-v2")),
             # Only for Windows: must never be downloaded on Linux or macOS.

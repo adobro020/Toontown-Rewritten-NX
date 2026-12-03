@@ -40,6 +40,11 @@
 //   -D WxH, -A <file>, -K <script>, -k <profile>, -G  the display, audio
 //           sink, input script, controller profile and GL call log of the
 //           guest's display, audio and input shims (Phase 8, bench_av.c)
+//   -V <port>  the live view: the window in a browser, keyboard and mouse
+//           back (Phase 9 rehearsal, bench_view.c)
+//   -R      the last-session record and data/ui.json's game log switch,
+//           as on the console (Phase 9, ADR 0019; needs -m dir:/mnt/data)
+//   -S <ip:port>  the log also to a TCP log server, as the console's sink
 #define _GNU_SOURCE
 #include <arpa/inet.h>
 #include <dirent.h>
@@ -71,6 +76,8 @@
 #include "guestenv.h"
 #include "protodrive.h"
 #include "cachetmp.h"
+#include "enginelogs.h"
+#include "session.h"
 #include "bridge.h"
 #include "log.h"
 #include "bench_av.h"
@@ -98,6 +105,17 @@ static uint64_t clock_since_start(void)
 	return (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec - start_ns;
 }
 
+static uint64_t ms_since_start(void)
+{
+	return clock_since_start() / 1000000ULL;
+}
+
+// -R: the last-session record and ui.json in the folder mounted on
+// /mnt/data, as the console keeps them in sdmc:/switch/ttr-nx2/data (ADR
+// 0019). Without -R the game log is on and no record is written: the bench's
+// other runs keep every line, as before Phase 9.
+static char record_path[512], ui_path[512];
+
 void host_log(const char *fmt, ...)
 {
 	va_list ap;
@@ -117,7 +135,8 @@ void host_stage(const char *name, int begin, long rc)
 
 // Guest stdout (fd 1) and stderr (fd 2): assembled into lines per descriptor
 // (so the two do not interleave mid-line), then to the log as "[1] text" /
-// "[2] text". The test list sees every line.
+// "[2] text". The test list sees every line; after the handoff the log
+// sees the engine's only with the game log on (ADR 0019).
 static pthread_mutex_t console_lock = PTHREAD_MUTEX_INITIALIZER;
 static char console_line[3][1024];
 static size_t console_len[3];
@@ -126,7 +145,8 @@ static void console_flush_locked(int fd)
 {
 	console_line[fd][console_len[fd]] = 0;
 	runlist_line(console_line[fd]);
-	log_printf("[%d] %s\n", fd, console_line[fd]);
+	if (session_keep_console_line())
+		log_printf("[%d] %s\n", fd, console_line[fd]);
 	console_len[fd] = 0;
 }
 
@@ -178,6 +198,26 @@ static void report_budgets(const char *when)
 		   nx2like ? " [nx2-like]" : "");
 	log_printf("gx: constraints %s: asked for memory writable and executable %lu, code among data %lu, "
 		   "shared memory %lu\n", when, asked_wx, asked_code_in_data, asked_shared);
+}
+
+// A run ended by SIGTERM or SIGINT (timeout(1) in the bench's long runs,
+// Ctrl-C in make bench-play, docker stop) says what it reached before it
+// goes: the budgets and the av counts, as a normal exit does. The signals
+// are blocked in every thread and taken here (a handler could not log).
+static sigset_t stop_signals;
+
+static void stopper(void *arg)
+{
+	int sig = 0;
+
+	(void)arg;
+	if (sigwait(&stop_signals, &sig))
+		return;
+	log_printf("gx: stopped by signal %d\n", sig);
+	report_budgets("when stopped");
+	bench_av_report();
+	log_flush();
+	_exit(128 + sig);
 }
 
 static const char *const constraint_text[] = {
@@ -581,7 +621,14 @@ void *host_symbol(const char *name)
 
 void host_on_exec(void)
 {
+	// The program before has said all it will, under the old rule.
 	console_flush_all();
+	// The UI may have changed the switch since the start.
+	if (ui_path[0])
+		session_load_ui(ui_path);
+	if (session_on_exec())
+		log_printf("gx: the engine starts; its output %s\n",
+			   session_game_log() ? "goes to the log (game log on)" : "is not kept (game log off)");
 	bridge_on_exec();
 }
 
@@ -624,6 +671,10 @@ void host_exit(int code)
 	}
 	hostpipes_finish();
 	report_budgets("at exit");
+	if (session_game_lines_dropped())
+		log_printf("gx: %lu line(s) of the engine's output not kept (game log off)\n",
+			   session_game_lines_dropped());
+	session_end(code);
 	log_printf("gx: exit %d\n", code);
 	log_flush();
 	if (profile_mounted) {
@@ -786,7 +837,7 @@ static void populate_root(void)
 // hostfs on the bench: the kernel's half is in LKL (runtime/lkl/hostfs), the
 // host's half is the kernel's own fs/hostfs/hostfs_user.c compiled for this
 // host (hostfs_posix.c), as hostfs_nx.c is for the console.
-int hostfs_posix_init(void);
+int hostfs_posix_init(int card);
 
 #define MAX_MOUNTS 8
 static struct {
@@ -818,6 +869,18 @@ static int mount_host_dirs(void)
 			return -1;
 	}
 	return 0;
+}
+
+// The engine's logs/ in memory, never on the card (ADR 0018); the console
+// does the same.
+static void mount_engine_logs(void)
+{
+	int ret = enginelogs_mount("/mnt/game");
+
+	if (ret < 0)
+		log_printf("gx: /mnt/game/logs in memory: %s\n", lkl_strerror(ret));
+	else if (ret == 0)
+		log_printf("gx: /mnt/game/logs in memory (tmpfs, %s)\n", ENGINELOGS_SIZE);
 }
 
 // ---------- the network ----------
@@ -872,6 +935,7 @@ static pthread_mutex_t relay_lock = PTHREAD_MUTEX_INITIALIZER;
 static void pipe_line(const char *text)
 {
 	log_printf("fd%d: %s\n", GX_FD_HOST_OUT, text);
+	session_protocol_line(text);
 	if (relay) {
 		// The protocol's lines, as the guest wrote them, to the driver.
 		pthread_mutex_lock(&relay_lock);
@@ -963,12 +1027,21 @@ int main(int argc, char **argv)
 	static char *guest_env[GUESTENV_COUNT + 32];
 	static struct lkl_disk root_disk;
 	int env_count = GUESTENV_COUNT, arg = 1, net = 0, net_id = -1, disk_id = -1, cpu_count = 0, pipes = 0, ret;
-	const char *log_path = NULL, *list_path = NULL, *pipe_text = NULL;
+	const char *log_path = NULL, *list_path = NULL, *pipe_text = NULL, *sink = NULL;
+	int record = 0;
+	long long log_offset = -1;
 	struct sigaction sa = { 0 };
 	struct stat root;
 	char **prog_argv;
 	int prog_argc;
 	const char *prog;
+
+	// Before any thread: they all inherit the mask (stopper()).
+	sigemptyset(&stop_signals);
+	sigaddset(&stop_signals, SIGTERM);
+	sigaddset(&stop_signals, SIGINT);
+	pthread_sigmask(SIG_BLOCK, &stop_signals, NULL);
+	host_thread_start(stopper, NULL);
 
 	start_ns = 0;
 	start_ns = clock_since_start();
@@ -985,6 +1058,10 @@ int main(int argc, char **argv)
 			pipes = 1;
 		else if (!strcmp(argv[arg], "-P"))
 			pipes = relay = 1;
+		else if (!strcmp(argv[arg], "-R"))
+			record = 1;
+		else if (!strcmp(argv[arg], "-S") && arg + 1 < argc)
+			sink = argv[++arg];
 		else if (!strcmp(argv[arg], "-i") && arg + 1 < argc)
 			pipe_text = argv[++arg];
 		else if (!strcmp(argv[arg], "-e") && arg + 1 < argc && env_count < GUESTENV_COUNT + 28)
@@ -1007,13 +1084,19 @@ int main(int argc, char **argv)
 			break;
 	}
 	if (argc < arg + (list_path ? 1 : 2) || argv[arg][0] == '-') {
-		fprintf(stderr, "usage: gx-bench [-t] [-n] [-x] [-p] [-i text] [-c n] [-e name=value] "
+		fprintf(stderr, "usage: gx-bench [-t] [-n] [-x] [-p] [-R] [-S ip:port] [-i text] [-c n] [-e name=value] "
 				"[-m hostdir:guestdir] [-l log] [-L list] [-D WxH] [-A audio.raw] [-K script] "
-				"[-k profile] [-G] <root> [<program> [args...]]\n");
+				"[-k profile] [-G] [-V port] <root> [<program> [args...]]\n");
 		return 2;
 	}
 
 	log_init(clock_since_start);
+	if (log_path) {
+		struct stat ls;
+
+		// Where this session's lines begin (the log is appended to).
+		log_offset = stat(log_path, &ls) ? 0 : (long long)ls.st_size;
+	}
 	if (log_open_file(log_path ? log_path : "/dev/stderr")) {
 		fprintf(stderr, "gx: cannot open the log %s\n", log_path ? log_path : "/dev/stderr");
 		return 1;
@@ -1026,6 +1109,42 @@ int main(int argc, char **argv)
 		gx_patch_counter = 1;
 		gx_refuse_wx = 1;
 	}
+	if (sink) {
+		// -S: the log server too (tools/logserver.py), as the console's
+		// data/logsink.conf does.
+		char ip[64];
+		const char *colon = strrchr(sink, ':');
+
+		if (!colon || (size_t)(colon - sink) >= sizeof(ip)) {
+			log_printf("gx: -S %s: not ip:port\n", sink);
+			return 2;
+		}
+		memcpy(ip, sink, (size_t)(colon - sink));
+		ip[colon - sink] = 0;
+		if (log_open_tcp(ip, (uint16_t)atoi(colon + 1)))
+			log_printf("gx: no log server at %s\n", sink);
+	}
+	session_set_logger(log_printf);
+	session_set_game_log(1);
+	for (int i = 0; record && i < mount_count; i++)
+		if (!strcmp(mounts[i].guest, "/mnt/data")) {
+			snprintf(record_path, sizeof(record_path), "%s/last-session.json", mounts[i].host);
+			snprintf(ui_path, sizeof(ui_path), "%s/ui.json", mounts[i].host);
+		}
+	if (record && !record_path[0]) {
+		log_printf("gx: -R needs a folder on /mnt/data (-m dir:/mnt/data)\n");
+		return 2;
+	}
+	if (record) {
+		session_load_ui(ui_path);
+		session_begin(record_path, "bench", log_offset, ms_since_start);
+		if (session_previous())
+			log_printf("gx: the previous session %s after \"%s\" (its log from byte %lld)\n",
+				   session_previous_silent() ? "stopped silently" : "ended",
+				   session_previous_stage(), session_previous_log_offset());
+		log_printf("gx: last-session record %s; game log %s\n", record_path,
+			   session_game_log() ? "on" : "off");
+	}
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
 	// Phase 8: display, audio and input for the guest's shims.
@@ -1036,7 +1155,7 @@ int main(int argc, char **argv)
 		log_printf("gx: cannot read %s\n", argv[arg]);
 		return 1;
 	}
-	if (mount_count && hostfs_posix_init())
+	if (mount_count && hostfs_posix_init(nx2like))
 		return 1;
 	ret = lkl_init(&lkl_host_ops);
 	if (!ret && net && (net_id = net_add()) < 0)
@@ -1092,6 +1211,7 @@ int main(int argc, char **argv)
 	populate_root();
 	if (mount_host_dirs())
 		return 1;
+	mount_engine_logs();
 	guestenv_make_dirs(make_dir);
 	empty_cache_tmp();
 	if (cpu_count)

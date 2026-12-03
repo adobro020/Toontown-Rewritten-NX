@@ -34,6 +34,7 @@ this protocol instead, and so does the game start.
 | `status` | `text`, `severity` (`info`/`warn`/`error`), `source` (`launcher`/`adapter`) | a line the launcher printed, with its wording, or the adapter's own |
 | `progress` | `stage` (`download`/`decompress`), `file`, `done`, `total`, `label` | patcher progress, at most every 0.25 s per file, plus the first and last |
 | `plan` | `stage` (`download`), `files` | the patcher is about to download this many files (adapter 0.6.0) |
+| `stage` | `stage` (`login`) | the login API said yes (after ToonGuard, 2FA and the queue): the launcher checks for updates next. For the host's last-session record (ADR 0019); no screen changes (Phase 9) |
 | `queue` | `position`, `eta` (integers, the API's values; `null` if absent), or `done: true` | the login API answered `delayed` (before upstream prints its position), or answered something else after being delayed (adapter 0.6.0) |
 | `link` | `url` | the launcher asked to open a web page (only its text menu does; not offered) |
 | `handoff` | `id`, `engine`, `cwd`, `exec`, `interpreter` (runtime counters) | the game is about to start; wait for the host's answer |
@@ -118,8 +119,15 @@ happens (no request, no settings write, no game start).
    interpreter in place (ADR 0009). The cookie is in that environment and
    nowhere else.
 
-`<exec>` is `NX2_ENGINE_EXEC` (default `/opt/box64/bin/box64`; tests use
-`/opt/ttr-nx2/tests/stub-engine`).
+`<exec>` is `NX2_ENGINE_EXEC` (default `/usr/bin/box64`, the image's Box64,
+Phase 9; tests use `/opt/ttr-nx2/tests/stub-engine`).
+
+Before the patcher's first download the adapter compares the SD card's free
+space with a bound (`nx2_shims.space_needed`: 1.5 GB for a first install,
+twice the replaced files' size for an update; ADR 0020) and refuses with a
+`status` of severity `error` and `result` `failed` when there is less
+(Phase 9). `NX2_SPACE_CHECK=0` turns the check off for tests of a card that
+fills up during the download.
 
 ## Secrets (rule 4)
 

@@ -14,6 +14,11 @@ typedef struct {
     void (*send)(const char *line, size_t len, int secret);
     const char *version;    // "0.6.0 (<commit>)"
     const char *app_dir;    // "sdmc:/switch/ttr-nx2"
+    // The previous session, in words, when it did not end cleanly (NULL
+    // otherwise), and the report the UI offers then (ADR 0019): 0 and where
+    // holds the path for the user, or -1.
+    const char *last_session;
+    int (*save_report)(char *where, size_t cap);
 } gui_nx_config;
 
 // The inbound queue, before the runtime starts.

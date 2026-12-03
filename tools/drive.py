@@ -79,7 +79,7 @@ GUEST_PY = "/opt/python/bin/python3.12"
 GUEST_ADAPTER = "/opt/ttr-nx2/adapter/nx2_launcher.py"
 GUEST_STUB = "/opt/ttr-nx2/tests/stub-engine"
 PASSIVE = {"status", "progress", "accounts", "settings", "ready", "result", "hello", "link",
-           "queue", "plan"}
+           "queue", "plan", "stage"}
 REDACTED = "[REDACTED]"
 
 
@@ -187,7 +187,8 @@ class GxTransport(_ProcTransport):
     """The adapter in the guest root under gx-bench -P (docker/bench-arm64)."""
 
     def __init__(self, dirs: "Dirs", args: list[str], env: dict[str, str],
-                 nx2like: bool, image: Path = IMAGE, gx: Path = GX) -> None:
+                 nx2like: bool, image: Path = IMAGE, gx: Path = GX,
+                 gx_args: list[str] | None = None) -> None:
         for f in (gx, image):
             if not f.exists():
                 raise DriveError(f"no {f} (make bench-build rootfs; gx transports run in "
@@ -195,7 +196,7 @@ class GxTransport(_ProcTransport):
         self.log_files = [dirs.logs / "gx.log"]
         cmd = [str(gx), *(["-x"] if nx2like else []), "-n", "-P",
                "-m", f"{dirs.data}:/mnt/data", "-m", f"{dirs.game}:/mnt/game",
-               "-m", f"{dirs.cache}:/mnt/cache", "-l", str(self.log_files[0])]
+               "-m", f"{dirs.cache}:/mnt/cache", "-l", str(self.log_files[0]), *(gx_args or [])]
         for k, v in env.items():
             cmd += ["-e", f"{k}={v}"]
         cmd += [str(image), GUEST_PY, GUEST_ADAPTER, *args]
@@ -412,10 +413,11 @@ class Session:
 
     def start_fake(self, scenario: str = "success", faults: Faults | None = None,
                    fixture: GameFixture | None = None, refuse_first: int = 0,
-                   sleep_scale: float = 0.0) -> FakeTTR:
+                   sleep_scale: float = 0.0, gameserver: str | None = None) -> FakeTTR:
         bind = "127.0.0.1"
+        extra = {"gameserver": gameserver} if gameserver else {}
         self.fake = FakeTTR(self.root / "fake", scenario, fixture=fixture, faults=faults,
-                            bind=(bind, 0)).start()
+                            bind=(bind, 0), **extra).start()
         self.secrets += [self.fake.cookie, *self.fake.tokens.values()]
         test = self.dirs.data / "nx2-test"
         test.mkdir(exist_ok=True)
@@ -432,7 +434,8 @@ class Session:
         return ["--test-redirect", f"{guest_data}/nx2-test/redirect.json"]
 
     def start_adapter(self, args: list[str] | None = None, env: dict[str, str] | None = None,
-                      python: str = sys.executable) -> Driver:
+                      python: str = sys.executable, gx_args: list[str] | None = None) -> Driver:
+        """gx_args: more gx-bench options (gx transports; Phase 9: -R, -S)."""
         if self.driver is not None:
             self.stop_adapter()
         args = self.redirect_arg() if args is None else args
@@ -446,7 +449,8 @@ class Session:
             env.setdefault("NX2_ENGINE_EXEC", GUEST_STUB)
             env.setdefault("NX2_GAME", "/mnt/game")
             dirs = self.dirs if self.game_dir is None else _GameElsewhere(self.root, self.game_dir)
-            self._t = GxTransport(dirs, args, env, nx2like=self.transport == "gx-nx2like")
+            self._t = GxTransport(dirs, args, env, nx2like=self.transport == "gx-nx2like",
+                                  gx_args=gx_args)
         else:
             raise DriveError(f"unknown transport {self.transport!r}")
         self.driver = Driver(self._t, self.dirs.logs / "driver.log", timeout=self.timeout)

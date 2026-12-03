@@ -114,11 +114,32 @@ for t in gl-triangle gl-scene gl-shader gl-rtt; do
 		"$log" "$code" "$extra"
 done
 
+echo "== display $MODE: the live view (gx-bench -V: a frame and input over HTTP, Phase 9)"
+log=$LOGS/view.log
+# shellcheck disable=SC2086
+timeout "$TIMEOUT" python3 "$ROOT/tests/bench/lib/view_check.py" "$log" "$GX" $X -c 6 -m "$data:/mnt/data" -- \
+	"$IMG" /usr/bin/box64 "$T/mini-loop" 20
+code=$?
+judge "live view" "$log" "$code"
+
 echo "== display $MODE: input echo (the script, through the controller profile)"
 log=$LOGS/input-echo.log
 gx "$log" -K "$D/input-echo.script" "$IMG" /usr/bin/box64 "$T/input-echo" "$T/display/input-echo.expect"
 code=$?
 judge "input-echo ($(grep -o 'input-echo: [0-9]* events[^"]*' "$log" | tail -1))" "$log" "$code"
+
+echo "== display $MODE: the pointer (Phase 9, issue #35): the program's Xcursor image, drawn by the host"
+log=$LOGS/cursor.log
+gx "$log" -K "$D/cursor.script" "$IMG" /usr/bin/box64 "$T/cursor"
+code=$?
+# The image the program loaded (32x32, hot spot 3,4), drawn where the mouse
+# moved the pointer (640+200+40, 360+150+30 from the screen's middle) and
+# green under its hot spot, then hidden by a clear cursor.
+chk=1
+grep -q 'input: cursor image 32x32, hot spot 3,4' "$log" &&
+	grep -q 'gl: pointer drawn at .*(32x32 image): pixel 00c000' "$log" &&
+	grep -q 'input: pointer absolute, cursor hidden' "$log" && chk=0
+judge "cursor ($(grep -o 'gl: pointer drawn at [^:]*' "$log" | head -1 | cut -c5-))" "$log" "$code" "$chk"
 
 echo "== display $MODE: audio, read back from the host's file sink"
 log=$LOGS/audio-tone.log

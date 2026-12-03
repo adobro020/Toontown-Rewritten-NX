@@ -50,5 +50,10 @@ for t in gl-triangle gl-scene gl-shader gl-rtt input-echo; do
 	cc -o "$OUT/$t" "$D/$t.c" "${GLLIBS[@]}" -lm
 done
 cc -o "$OUT/mini-loop" "$D/mini-loop.c" "${GLLIBS[@]}" -lm
+# Phase 9: the engine's cursor through libXcursor.so.1, opened at run time as
+# Panda3D opens it (issue #35).
+cc -o "$OUT/cursor" "$D/cursor.c" "${GLLIBS[@]}" -ldl -lm
+# Phase 9: TTREngine's stand-in for the full-path tests (tests/bench/engine.sh).
+cc -o "$OUT/engine-stub" "$HERE/engine-stub.c" "${GLLIBS[@]}" -lm
 cc -o "$OUT/audio" "$D/audio.c" -lopenal -lm
 ls "$OUT"
