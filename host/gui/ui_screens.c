@@ -163,6 +163,7 @@ const char *ui_screen_title(const ui *u)
 {
     switch (u->screen) {
     case SCR_NOTICE: return "Before you start";
+    case SCR_LAST_SESSION: return "The last session";
     case SCR_STARTING: return "Starting the launcher";
     case SCR_HOME: return "Play";
     case SCR_PROMPT:
@@ -197,7 +198,8 @@ int ui_back_action(const ui *u)
     case SCR_INFO:
     case SCR_LICENCES:
     case SCR_LINK: return ID_BACK;
-    case SCR_ERROR: return ID_OK;
+    case SCR_ERROR:
+    case SCR_LAST_SESSION: return ID_OK;
     default: return 0;
     }
 }
@@ -719,6 +721,24 @@ static void fatal(ui *u, tk_canvas *c)
     tk_add(&u->tk, ID_QUIT, TKW_BUTTON, x, by, S(320), S(96), TKF_DEFAULT, "Quit", NULL);
 }
 
+// How the previous session ended, and a report to keep (ADR 0019). The
+// report stays on the card until the user shares it: the screen says what
+// is in it and what is not.
+static void last_session(ui *u, tk_canvas *c)
+{
+    int x = S(MARGIN), y = S(TOP), w = content_w(u), by = buttons_y(u);
+    const char *about = "A report holds that session's log, with passwords, tokens and the play cookie "
+                        "removed. It stays on this console, in /switch/ttr-nx2/logs/, until you share it.";
+
+    y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, 0, u->last_text, T->text) + S(32);
+    y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, 0, about, T->muted) + S(32);
+    if (u->last_result[0])
+        tk_paragraph(c, TK_BOLD, S(TK_PX_BODY), x, y, w, by - S(40) - y, u->last_result, T->text);
+    tk_add(&u->tk, ID_REPORT, TKW_BUTTON, x, by, S(420), S(96),
+           u->last_result[0] ? TKF_DISABLED : 0, "Save a report", NULL);
+    tk_add(&u->tk, ID_OK, TKW_BUTTON, x + S(460), by, S(320), S(96), TKF_PRIMARY | TKF_DEFAULT, "Continue", NULL);
+}
+
 static void handoff(ui *u, tk_canvas *c)
 {
     const char *t = "Handing over to the game. This screen closes now.";
@@ -730,6 +750,7 @@ static void screen(ui *u, tk_canvas *c)
 {
     switch (u->screen) {
     case SCR_NOTICE: notice(u, c); break;
+    case SCR_LAST_SESSION: last_session(u, c); break;
     case SCR_STARTING: starting(u, c); break;
     case SCR_HOME: home(u, c); break;
     case SCR_PROMPT: prompt(u, c); break;

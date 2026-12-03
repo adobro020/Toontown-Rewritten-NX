@@ -20,6 +20,11 @@ struct gl_platform {
 	// Called once before EGL is first used: the display becomes the GL
 	// service's (console: the login UI has let it go). 0 or -1.
 	int (*acquire)(void);
+	// The bench's live view (Phase 9, -V): whether a frame is wanted now,
+	// and the window's pixels (RGBA, rows from the bottom) just before its
+	// swap, pointer included. NULL on the console.
+	int (*want_frame)(void);
+	void (*frame)(const void *rgba, uint32_t width, uint32_t height);
 };
 void gl_service_init(const struct gl_platform *p);
 // Lets go of EGL (the end of the process, before the host's own teardown).
@@ -56,6 +61,17 @@ void input_service_mode(uint32_t width, uint32_t height);
 // thread reads it (the keyboard request is taken once).
 int input_service_wants_keyboard(void);
 int input_service_relative(void);
+// The pointer to draw over a frame (issue #35): 1 and out filled, pixels
+// (NX2HOST_CURSOR_MAX squared ARGB, premultiplied, rows from the top) holding
+// the image, when the program shows a pointer, is not in relative mode, and a
+// mouse, the Joy-Con 2 mouse or a stick moved it last (a touch hides it: the
+// finger is the pointer); 0 otherwise. The program's image, or the host's
+// arrow when it has none.
+struct input_cursor {
+	int32_t x, y, hot_x, hot_y;
+	uint32_t width, height;
+};
+int input_service_cursor(struct input_cursor *out, uint32_t *pixels);
 // Text typed on the software keyboard, as key presses and releases.
 void input_service_text(const char *utf8);
 // An X keysym by its name (guest/shims/x11/keysyms.h), or 0.

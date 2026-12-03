@@ -18,6 +18,10 @@
 // program's environment. A program passes when it exits 0, printed a line
 // that is exactly "PASS" and none that starts with "FAIL", and its script (if
 // any) reached its end.
+//
+// A program named "play" is the game, not a test (Phase 9: the console's
+// list, /etc/console.txt): it passes when it exits 0, and its output is
+// never read for PASS or FAIL (what the engine prints decides nothing).
 #include <stdlib.h>
 #include <string.h>
 #include "gx.h"
@@ -46,6 +50,18 @@ void runlist_set_driver(void (*start)(const char *name, const char *script), int
 {
 	driver_start = start;
 	driver_finish = finish;
+}
+
+static int is_play(const struct program *p)
+{
+	return !strcmp(p->name, "play");
+}
+
+static int program_passed(const struct program *p)
+{
+	if (is_play(p))
+		return p->done && !p->code && !p->failed_line;
+	return p->done && !p->code && p->passed_line && !p->failed_line;
 }
 
 static void begin(struct program *p)
@@ -161,6 +177,8 @@ void runlist_line(const char *line)
 	if (current < 0)
 		return;
 	p = &programs[current];
+	if (is_play(p))
+		return;
 	if (!strcmp(line, "PASS"))
 		p->passed_line = 1;
 	else if (!strncmp(line, "FAIL", 4))
@@ -180,8 +198,7 @@ void runlist_exited(int code)
 	if (p->script && driver_finish && driver_finish())
 		p->failed_line = 1;
 	host_stage(p->name, 0, code);
-	host_log("TEST %s %s (exit %d, %lu ms)\n", p->name,
-		 !code && p->passed_line && !p->failed_line ? "PASS" : "FAIL", code,
+	host_log("TEST %s %s (exit %d, %lu ms)\n", p->name, program_passed(p) ? "PASS" : "FAIL", code,
 		 (unsigned long)((host_now_ns() - started_ns) / 1000000));
 	if (++current < count) {
 		p = &programs[current];
@@ -193,7 +210,7 @@ void runlist_exited(int code)
 		return;
 	}
 	for (int i = 0; i < count; i++)
-		passed += !programs[i].code && programs[i].passed_line && !programs[i].failed_line;
+		passed += program_passed(&programs[i]);
 	host_log("tests done: %d passed, %d failed, of %d\n", passed, count - passed, count);
 	current = -1;
 }
@@ -226,7 +243,6 @@ int runlist_failures(void)
 	int failed = 0;
 
 	for (int i = 0; i < count; i++)
-		failed += !(programs[i].done && !programs[i].code && programs[i].passed_line &&
-			    !programs[i].failed_line);
+		failed += !program_passed(&programs[i]);
 	return failed;
 }

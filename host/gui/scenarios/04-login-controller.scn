@@ -48,6 +48,9 @@ guest {"type":"queue","position":1,"eta":90}
 expect text "Estimated wait: about 2 minutes"
 guest {"type":"queue","done":true}
 expect screen busy
+# Phase 9: the login stage, for the host's record only: the screen stays.
+guest {"type":"stage","stage":"login"}
+expect screen busy
 guest {"type":"plan","stage":"download","files":4}
 guest {"type":"progress","stage":"download","file":"phase_3.mf","done":0,"total":200000000,"label":"Downloading phase_3.mf"}
 expect screen update

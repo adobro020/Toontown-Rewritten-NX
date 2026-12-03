@@ -56,6 +56,12 @@ static uint32_t screen_w = 1280, screen_h = 720;
 static int32_t px, py;               // the pointer
 static int64_t frac_x, frac_y;       // sub-pixel stick movement, in 1/65536 pixels
 static int relative, cursor_on, keyboard_wanted;
+// The pointer as drawn (issue #35): the program's cursor image, and whether
+// a device that needs a drawn pointer moved it last.
+static uint32_t cursor_px[NX2HOST_CURSOR_MAX * NX2HOST_CURSOR_MAX];
+static uint32_t cursor_w, cursor_h;
+static int32_t cursor_hx, cursor_hy;
+static int pointer_device;
 static int holders[8];               // sources holding each X button down
 static uint64_t last_buttons, last_pad_ns;
 static int stick_down[4];
@@ -205,6 +211,8 @@ static void push_locked(const struct nx2host_input_event *in)
 		ev.ns = host_now_ns();
 	switch (ev.type) {
 	case NX2_EV_MOTION:
+		// A position: the touch screen (the finger shows where it is).
+		pointer_device = 0;
 		px = ev.x;
 		py = ev.y;
 		clamp_pointer();
@@ -212,6 +220,8 @@ static void push_locked(const struct nx2host_input_event *in)
 		ev.y = py;
 		break;
 	case NX2_EV_RELATIVE:
+		// Movement: a mouse, the Joy-Con 2 mouse, a stick.
+		pointer_device = 1;
 		if (!relative) {
 			// The program wants a position: move the pointer.
 			px += ev.x;
@@ -404,6 +414,77 @@ int input_service_relative(void)
 	return relative;
 }
 
+// The host's own pointer, for a cursor without an image (a font or glyph
+// cursor): an arrow, original art. X black, . white, space clear.
+static const char *const arrow[] = {
+	"X",          "XX",          "X.X",          "X..X",        "X...X",     "X....X",
+	"X.....X",    "X......X",    "X.......X",    "X........X",  "X.....XXXX", "X..X..X",
+	"X.X X..X",   "XX  X..X",    "X    X..X",    "     X..X",   "      XX",
+};
+#define ARROW_W 11
+#define ARROW_H 17
+
+int input_service_cursor(struct input_cursor *out, uint32_t *pixels)
+{
+	int draw;
+
+	host_lock_acquire(lock);
+	draw = cursor_on && !relative && pointer_device;
+	if (draw) {
+		out->x = px;
+		out->y = py;
+		if (cursor_w) {
+			out->width = cursor_w;
+			out->height = cursor_h;
+			out->hot_x = cursor_hx;
+			out->hot_y = cursor_hy;
+			memcpy(pixels, cursor_px, (size_t)cursor_w * cursor_h * 4);
+		}
+	}
+	host_lock_release(lock);
+	if (draw && !cursor_w) {
+		out->width = ARROW_W;
+		out->height = ARROW_H;
+		out->hot_x = out->hot_y = 0;
+		for (int y = 0; y < ARROW_H; y++)
+			for (int x = 0; x < ARROW_W; x++) {
+				char c = x < (int)strlen(arrow[y]) ? arrow[y][x] : ' ';
+
+				pixels[y * ARROW_W + x] = c == 'X' ? 0xff000000u : c == '.' ? 0xffffffffu : 0;
+			}
+	}
+	return draw;
+}
+
+// NX2HOST_INPUT_CURSOR: the program's cursor image (issue #35).
+static long input_cursor(const void *in, size_t in_len, void *out, size_t out_len)
+{
+	struct nx2host_cursor_image head;
+	size_t n;
+
+	(void)out;
+	(void)out_len;
+	if (in_len < sizeof(head))
+		return -E_INVAL;
+	memcpy(&head, in, sizeof(head));
+	if (head.width > NX2HOST_CURSOR_MAX || head.height > NX2HOST_CURSOR_MAX)
+		return -E_INVAL;
+	n = (size_t)head.width * head.height * 4;
+	if (in_len < sizeof(head) + n)
+		return -E_INVAL;
+	host_lock_acquire(lock);
+	cursor_w = head.height ? head.width : 0;
+	cursor_h = head.width ? head.height : 0;
+	cursor_hx = head.hot_x < 0 ? 0 : head.hot_x;
+	cursor_hy = head.hot_y < 0 ? 0 : head.hot_y;
+	if (cursor_w)
+		memcpy(cursor_px, (const unsigned char *)in + sizeof(head), n);
+	host_lock_release(lock);
+	log_printf("input: cursor image %ux%u, hot spot %d,%d\n", cursor_w, cursor_h, (int)cursor_hx,
+		   (int)cursor_hy);
+	return 0;
+}
+
 void input_service_stats(uint64_t *p, uint64_t *e, uint64_t *d)
 {
 	*p = polls;
@@ -465,6 +546,8 @@ static void input_on_exec(void)
 	relative = 0;
 	cursor_on = 0;
 	keyboard_wanted = 0;
+	cursor_w = cursor_h = 0;
+	pointer_device = 0;
 	host_lock_release(lock);
 }
 
@@ -486,6 +569,7 @@ int input_service_init(const char *json, size_t len, uint32_t width, uint32_t he
 	log_printf("input: profile \"%s\"\n", profile.name);
 	bridge_register(NX2HOST_INPUT, NX2HOST_INPUT_POLL, 1, input_poll);
 	bridge_register(NX2HOST_INPUT, NX2HOST_INPUT_SET, 1, input_set);
+	bridge_register(NX2HOST_INPUT, NX2HOST_INPUT_CURSOR, 1, input_cursor);
 	bridge_on_exec_register(NX2HOST_INPUT, input_on_exec);
 	return rc;
 }

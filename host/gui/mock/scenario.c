@@ -14,6 +14,9 @@
 //
 // Script lines (# comments):
 //   config notice-accepted          before the UI starts: ui.json says so
+//   config last-session "<text>"    before the UI starts: the previous session
+//                                   did not end cleanly (ADR 0019)
+//   config report ok|fails          what "Save a report" does (default ok)
 //   guest <json>                    a line from the guest
 //   guest-gone <text>               the guest's pipe closed
 //   press A|B|UP|DOWN|LEFT|RIGHT|PLUS|MINUS
@@ -67,7 +70,8 @@ static struct {
     int real_clock;
     char data_dir[512], out_dir[512];
     const char *file;
-    int line, failed, stdio, notice_ok;
+    int line, failed, stdio, notice_ok, report_fails, reports;
+    char last_session[512];
     struct {
         char *text;
         int secret, consumed;
@@ -166,6 +170,16 @@ static int host_keyboard(void *ctx, const ui_kbd_request *req, char *out, size_t
 }
 
 static long long host_free(void *ctx) { (void)ctx; return R.free_space; }
+static int host_save_report(void *ctx, char *where, size_t cap)
+{
+    (void)ctx;
+    R.reports++;
+    log_printf("mock: save report (%s)\n", R.report_fails ? "fails" : "ok");
+    if (R.report_fails)
+        return -1;
+    snprintf(where, cap, "/switch/ttr-nx2/logs/report-%d.txt", R.reports);
+    return 0;
+}
 static void host_storage_start(void *ctx) { (void)ctx; }
 static int host_storage_poll(void *ctx, long long out[4])
 {
@@ -221,10 +235,12 @@ static void ensure_ui(void)
     ui_host host = {
         .ctx = NULL, .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
         .storage_start = host_storage_start, .storage_poll = host_storage_poll, .now_ns = host_now,
+        .save_report = host_save_report,
     };
     ui_config cfg = {
         .width = R.w, .height = R.h, .dark = R.dark, .data_dir = R.data_dir,
         .version = "0.6.0 (mock)", .project_url = "https://github.com/adobro020/ttr-nx2",
+        .last_session = R.last_session[0] ? R.last_session : NULL,
     };
 
     if (R.u)
@@ -475,6 +491,12 @@ static void step(char *text)
         if (R.u)
             fail("config after the UI started");
         R.notice_ok = 1;
+    } else if (!strcmp(a[0], "config") && n > 2 && !strcmp(a[1], "last-session")) {
+        if (R.u)
+            fail("config after the UI started");
+        snprintf(R.last_session, sizeof(R.last_session), "%s", a[2]);
+    } else if (!strcmp(a[0], "config") && n > 2 && !strcmp(a[1], "report")) {
+        R.report_fails = !strcmp(a[2], "fails");
     } else if (!strcmp(a[0], "press") && n > 1) {
         press(a[1]);
     } else if (!strcmp(a[0], "tap") && n > 1) {

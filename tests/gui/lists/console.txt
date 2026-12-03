@@ -1,5 +1,7 @@
 # Phase 6 console list (docs/hardware/phase-06-checklist.md): run by
-# ttr-nx2.nro from /etc/console.txt of rootfs.ext4 (runtime/ext/runlist.c).
+# ttr-nx2.nro as /etc/console-gui.txt of rootfs.ext4 when
+# data/nx2-test/list.txt says "gui" (make deploy-gui writes it; Phase 9 made
+# the game the default list, rootfs/lists/console.txt).
 # The adapter, unmodified launcher inside, against the fake TTR API on the
 # Mac (make gui-console writes data/nx2-test/: the redirect and its CA).
 # "@ui": the login UI (host/gui) is the host side of the protocol; the

@@ -145,8 +145,9 @@ changes in relocation (lines 1664–1696) go through `HOST_PROT()` (patch
 |---|---|---|---|
 | 0001 | `HOST_PROT()`: an interpreter build never asks the host for `PROT_EXEC` (`include/os.h`; `InternalMmap()`, `my_mprotect()`, the ELF loader's and `custommem.c`'s `mprotect()`s) | bridges were RWX and every x86 `PF_X` segment executable: the console refuses both (C2); nx2-like aborts on the first | could be offered as it is: no change to recompiler builds |
 | 0002 | `NewBrick()`: when `MAP_32BIT` finds nothing, bricks go anywhere, and `MAP_32BIT` is not asked again | with no memory below 2 GB Box64 went on with a NULL brick and crashed at the first bridge (seen before patch 0015 of gx made the map truthful; still the right answer on any such host) | could be offered as it is |
+| 0003 | libXcursor's `XcursorXcFile*` functions (Phase 9): the library gets a native `XcursorFile` whose `read`, `write` and `seek` run the program's x86-64 callbacks through `RunFunctionFmt` | the plain wrapper let the native library call x86-64 code as aarch64: Panda3D loads TTR's cursor this way, so the engine would fault when it set its pointer (the `cursor` display test did) | could be offered as it is (the generated types file regenerated upstream) |
 
-`box64/series.sh check` (and `make series-check`) applies both to a clean
+`box64/series.sh check` (and `make series-check`) applies all three to a clean
 copy of the tag and refuses a patch without its `Why:` paragraph and
 `Upstream:` line.
 

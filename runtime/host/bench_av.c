@@ -24,6 +24,8 @@
 //            The pad goes through the controller profile (-k <profile>, or
 //            the built-in one), at 120 Hz, as on the console.
 //   -G       the GL call log: every host GL call named in the log (slow).
+//   -V port  the live view (bench_view.c): the window in a browser page, and
+//            the browser's keyboard and mouse into the input service.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <stdio.h>
@@ -38,7 +40,7 @@
 
 static uint32_t disp_w = 1280, disp_h = 720, disp_serial = 1;
 static const char *audio_path, *script_path, *profile_path;
-static int gl_trace;
+static int gl_trace, view_port;
 
 int bench_av_option(int argc, char **argv, int *arg)
 {
@@ -63,6 +65,10 @@ int bench_av_option(int argc, char **argv, int *arg)
 		script_path = argv[*arg + 1];
 	} else if (!strcmp(o, "-k")) {
 		profile_path = argv[*arg + 1];
+	} else if (!strcmp(o, "-V")) {
+		view_port = atoi(argv[*arg + 1]);
+		if (view_port <= 0 || view_port > 65535)
+			return 0;
 	} else {
 		return 0;
 	}
@@ -79,7 +85,12 @@ static void mode(uint32_t *w, uint32_t *h, uint32_t *hz, uint32_t *docked, uint3
 	*serial = disp_serial;
 }
 
-static const struct gl_platform bench_gl = { 1, NULL, mode, NULL };
+static int want_frame(void)
+{
+	return view_port && bench_view_want();
+}
+
+static const struct gl_platform bench_gl = { 1, NULL, mode, NULL, want_frame, bench_view_frame };
 
 // ---- audio: the clocked file sink ----
 static FILE *sink;
@@ -289,6 +300,8 @@ int bench_av_start(void)
 	}
 	if (host_thread_start(audio_device, NULL))
 		return -1;
+	if (view_port && bench_view_start(view_port))
+		return -1;
 	if (script_path) {
 		if (!(script = fopen(script_path, "r"))) {
 			log_printf("input: cannot read the script %s\n", script_path);
@@ -314,4 +327,6 @@ void bench_av_report(void)
 		   (unsigned long long)dropped);
 	if (sink)
 		fflush(sink);
+	if (view_port)
+		bench_view_report();
 }

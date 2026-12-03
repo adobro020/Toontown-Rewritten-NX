@@ -87,19 +87,129 @@ struct lkl_hostfs_ops {
 			 void *fsid_out, int fsid_size, long *namelen_out);
 } lkl_hostfs_ops;
 
-int hostfs_posix_init(void);
-int hostfs_posix_init(void)
+// The card's model (nx2-like mode, Phase 9): the console's hostfs_nx.c
+// answers every stat with the fixed modes of cardfs.h and sets no mode,
+// owner or group; the Mac's folder keeps real ones. Without this the bench
+// started a program the console refuses (Box64 asks for an execute bit,
+// which the card cannot keep).
+#include "cardfs.h"
+
+static int card_stat(const char *path, struct hostfs_stat *p, int fd)
+{
+	int ret = hu_stat_file(path, p, fd);
+
+	if (ret == 0 && S_ISREG(p->mode))
+		p->mode = S_IFREG | CARDFS_FILE_MODE;
+	else if (ret == 0 && S_ISDIR(p->mode))
+		p->mode = S_IFDIR | CARDFS_DIR_MODE;
+	return ret;
+}
+
+static int card_set_attr(const char *file, struct hostfs_iattr *attrs, int fd)
+{
+	attrs->ia_valid &= ~(HOSTFS_ATTR_MODE | HOSTFS_ATTR_UID | HOSTFS_ATTR_GID);
+	return hu_set_attr(file, attrs, fd);
+}
+
+// Folder positions. The kernel's hostfs seeks a folder's stream to the
+// position it reached (seek_dir) before every read of it. Colima's virtiofs,
+// which shares the Mac's folders with the container, ignores seekdir() to a
+// saved position: reading starts at the top again, so every listing of a
+// folder of the Mac's never ended (Phase 9: `make bench-play` keeps data/
+// and cache/ in the repository's build/ folder; tests had kept theirs in
+// the container's /tmp). Here a stream already at the position is left
+// alone (the usual case: one read after the other), position 0 rewinds,
+// and any other position is reached by reading from the top up to the entry
+// whose d_off it is, which is right on every file system.
+#include <pthread.h>
+
+#define DIRPOS_MAX 256
+static struct {
+	void *dir;
+	unsigned long long pos;
+} dirpos[DIRPOS_MAX];
+static pthread_mutex_t dirpos_lock = PTHREAD_MUTEX_INITIALIZER;
+
+// The slot of a stream, or a free one if take, else -1. Under dirpos_lock.
+static int dirpos_slot(void *dir, int take)
+{
+	int free_slot = -1;
+
+	for (int i = 0; i < DIRPOS_MAX; i++) {
+		if (dirpos[i].dir == dir)
+			return i;
+		if (!dirpos[i].dir && free_slot < 0)
+			free_slot = i;
+	}
+	if (take && free_slot >= 0)
+		dirpos[free_slot].dir = dir;
+	return take ? free_slot : -1;
+}
+
+static void dirpos_set(void *dir, unsigned long long pos)
+{
+	int i;
+
+	pthread_mutex_lock(&dirpos_lock);
+	if ((i = dirpos_slot(dir, 1)) >= 0)
+		dirpos[i].pos = pos;
+	pthread_mutex_unlock(&dirpos_lock);
+}
+
+static void posix_seek_dir(void *stream, unsigned long long pos)
+{
+	DIR *dir = stream;
+	struct dirent *e;
+	int i, known;
+
+	pthread_mutex_lock(&dirpos_lock);
+	i = dirpos_slot(stream, 0);
+	known = i >= 0 && dirpos[i].pos == pos;
+	pthread_mutex_unlock(&dirpos_lock);
+	if (known)
+		return;
+	rewinddir(dir);
+	if (pos != 0) {
+		while ((e = readdir(dir)) != NULL && (unsigned long long)e->d_off != pos)
+			;
+	}
+	dirpos_set(stream, pos);
+}
+
+static char *posix_read_dir(void *stream, unsigned long long *pos_out, unsigned long long *ino_out, int *len_out,
+			    unsigned int *type_out)
+{
+	char *name = hu_read_dir(stream, pos_out, ino_out, len_out, type_out);
+
+	if (name)
+		dirpos_set(stream, *pos_out);
+	return name;
+}
+
+static void posix_close_dir(void *stream)
+{
+	int i;
+
+	pthread_mutex_lock(&dirpos_lock);
+	if ((i = dirpos_slot(stream, 0)) >= 0)
+		dirpos[i].dir = NULL;
+	pthread_mutex_unlock(&dirpos_lock);
+	hu_close_dir(stream);
+}
+
+int hostfs_posix_init(int card);
+int hostfs_posix_init(int card)
 {
 	lkl_hostfs_ops = (struct lkl_hostfs_ops){
 		.stat_file = hu_stat_file,
 		.access_file = hu_access_file,
 		.open_file = hu_open_file,
 		.open_dir = hu_open_dir,
-		.seek_dir = hu_seek_dir,
-		.read_dir = hu_read_dir,
+		.seek_dir = posix_seek_dir,
+		.read_dir = posix_read_dir,
 		.close_file = hu_close_file,
 		.replace_file = hu_replace_file,
-		.close_dir = hu_close_dir,
+		.close_dir = posix_close_dir,
 		.read_file = hu_read_file,
 		.write_file = hu_write_file,
 		.lseek_file = hu_lseek_file,
@@ -115,5 +225,9 @@ int hostfs_posix_init(void)
 		.rename2_file = hu_rename2_file,
 		.do_statfs = hu_do_statfs,
 	};
+	if (card) {
+		lkl_hostfs_ops.stat_file = card_stat;
+		lkl_hostfs_ops.set_attr = card_set_attr;
+	}
 	return 0;
 }

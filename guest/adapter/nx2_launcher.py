@@ -34,7 +34,7 @@ import nx2_build
 import nx2_runtime
 import nx2_secrets
 from nx2_protocol import VERSION, Cancelled, Channel, HostGone
-from nx2_shims import Config, HandoffRefused, Shims, Upstream, import_upstream, log
+from nx2_shims import Config, HandoffRefused, NoSpace, Shims, Upstream, import_upstream, log
 
 ADAPTER_VERSION = "0.6.0"
 COMMANDS = ("play", "add_account", "change_password", "remove_account", "get_settings",
@@ -281,6 +281,9 @@ class Adapter:
             raise
         except HandoffRefused as e:
             self.shims.status(f"The game was not started: {e}", "error")
+        except NoSpace as e:
+            self.shims.status(str(e.strerror), "error")
+            log(f"refused before the download: {e.strerror}")
         except OSError as e:
             if e.errno in NO_SPACE:
                 self.shims.status("There is not enough free space on the SD card for the game "

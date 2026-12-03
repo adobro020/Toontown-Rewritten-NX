@@ -1,0 +1,165 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Wed, 2 Dec 2026 00:00:00 +0000
+Subject: [PATCH] libXcursor: run an XcursorFile's callbacks through the
+ emulator
+
+Why: XcursorXcFile{Load,LoadAllImages,LoadImage,LoadImages,Save} take an
+XcursorFile whose read, write and seek members are the program's own
+callbacks. The wrapper passed them straight to the native library, which
+then called x86_64 code as native code and crashed. Panda3D loads its
+cursor this way (x11GraphicsWindow reads the cursor file from its virtual
+file system through XcursorXcFileLoadImages), so TTREngine, the game TTR
+NX2 runs, died as soon as it set its pointer; a small x86_64 test program
+doing the same (TTR NX2's tests/guest/x86_64/display/cursor.c) did too.
+The wrapper now gives the library a native XcursorFile whose callbacks run
+the program's through RunFunctionFmt, each with the program's own
+XcursorFile (so its closure is the one it set).
+
+Upstream: could be offered as it is (the generated types file is edited
+by hand here; upstream would regenerate it with rebuild_wrappers.py).
+---
+ .../generated/wrappedlibxcursortypes.h        | 11 ++-
+ src/wrapped/wrappedlibxcursor.c               | 83 +++++++++++++++++++
+ src/wrapped/wrappedlibxcursor_private.h       | 10 +--
+ 3 files changed, 98 insertions(+), 6 deletions(-)
+
+diff --git a/src/wrapped/generated/wrappedlibxcursortypes.h b/src/wrapped/generated/wrappedlibxcursortypes.h
+index 7794adc..dee43a7 100644
+--- a/src/wrapped/generated/wrappedlibxcursortypes.h
++++ b/src/wrapped/generated/wrappedlibxcursortypes.h
+@@ -12,6 +12,15 @@
+ #endif
+ 
+ 
+-#define SUPER() ADDED_FUNCTIONS()
++typedef void* (*pFp_t)(void*);
++typedef void* (*pFpi_t)(void*, int32_t);
++typedef int32_t (*iFppp_t)(void*, void*, void*);
++
++#define SUPER() ADDED_FUNCTIONS() \
++	GO(XcursorXcFileLoadAllImages, pFp_t) \
++	GO(XcursorXcFileLoadImage, pFpi_t) \
++	GO(XcursorXcFileLoadImages, pFpi_t) \
++	GO(XcursorXcFileLoad, iFppp_t) \
++	GO(XcursorXcFileSave, iFppp_t)
+ 
+ #endif // __wrappedlibxcursorTYPES_H_
+diff --git a/src/wrapped/wrappedlibxcursor.c b/src/wrapped/wrappedlibxcursor.c
+index c9d7992..0bfc3e5 100644
+--- a/src/wrapped/wrappedlibxcursor.c
++++ b/src/wrapped/wrappedlibxcursor.c
+@@ -10,12 +10,95 @@
+ #include "bridge.h"
+ #include "librarian/library_private.h"
+ #include "x64emu.h"
++#include "debug.h"
++#include "callback.h"
+ 
+ const char* libxcursorName = "libXcursor.so.1";
+ #define ALTNAME "libXcursor.so"
+ 
+ #define LIBNAME libxcursor
+ 
++#include "generated/wrappedlibxcursortypes.h"
++
++#include "wrappercallback.h"
++
++// An XcursorFile holds the program's read, write and seek callbacks (x86_64
++// code) and a closure for them. The native library calls them, so it gets a
++// native XcursorFile whose callbacks run the program's through the emulator,
++// each given the program's own XcursorFile (whose closure it reads).
++typedef struct x64_XcursorFile_s {
++    void*       closure;
++    uintptr_t   read;
++    uintptr_t   write;
++    uintptr_t   seek;
++} x64_XcursorFile_t;
++
++typedef struct my_XcursorFile_s {
++    void*       closure;
++    int         (*read)(void* file, unsigned char* buf, int len);
++    int         (*write)(void* file, unsigned char* buf, int len);
++    int         (*seek)(void* file, long offset, int whence);
++    x64_XcursorFile_t* x64;     // not seen by the library: after its fields
++} my_XcursorFile_t;
++
++static int my_XcursorFile_read(void* file, unsigned char* buf, int len)
++{
++    x64_XcursorFile_t* f = ((my_XcursorFile_t*)file)->x64;
++    return f->read ? (int)RunFunctionFmt(f->read, "ppi", f, buf, len) : -1;
++}
++static int my_XcursorFile_write(void* file, unsigned char* buf, int len)
++{
++    x64_XcursorFile_t* f = ((my_XcursorFile_t*)file)->x64;
++    return f->write ? (int)RunFunctionFmt(f->write, "ppi", f, buf, len) : -1;
++}
++static int my_XcursorFile_seek(void* file, long offset, int whence)
++{
++    x64_XcursorFile_t* f = ((my_XcursorFile_t*)file)->x64;
++    return f->seek ? (int)RunFunctionFmt(f->seek, "pli", f, offset, whence) : -1;
++}
++static void* wrap_XcursorFile(my_XcursorFile_t* m, void* file)
++{
++    if(!file)
++        return NULL;
++    m->x64 = (x64_XcursorFile_t*)file;
++    m->closure = m->x64->closure;
++    m->read = my_XcursorFile_read;
++    m->write = my_XcursorFile_write;
++    m->seek = my_XcursorFile_seek;
++    return m;
++}
++
++EXPORT void* my_XcursorXcFileLoadAllImages(x64emu_t* emu, void* file)
++{
++    (void)emu;
++    my_XcursorFile_t m;
++    return my->XcursorXcFileLoadAllImages ? my->XcursorXcFileLoadAllImages(wrap_XcursorFile(&m, file)) : NULL;
++}
++EXPORT void* my_XcursorXcFileLoadImage(x64emu_t* emu, void* file, int size)
++{
++    (void)emu;
++    my_XcursorFile_t m;
++    return my->XcursorXcFileLoadImage ? my->XcursorXcFileLoadImage(wrap_XcursorFile(&m, file), size) : NULL;
++}
++EXPORT void* my_XcursorXcFileLoadImages(x64emu_t* emu, void* file, int size)
++{
++    (void)emu;
++    my_XcursorFile_t m;
++    return my->XcursorXcFileLoadImages ? my->XcursorXcFileLoadImages(wrap_XcursorFile(&m, file), size) : NULL;
++}
++EXPORT int my_XcursorXcFileLoad(x64emu_t* emu, void* file, void* comments, void* images)
++{
++    (void)emu;
++    my_XcursorFile_t m;
++    return my->XcursorXcFileLoad ? my->XcursorXcFileLoad(wrap_XcursorFile(&m, file), comments, images) : 0;
++}
++EXPORT int my_XcursorXcFileSave(x64emu_t* emu, void* file, void* comments, void* images)
++{
++    (void)emu;
++    my_XcursorFile_t m;
++    return my->XcursorXcFileSave ? my->XcursorXcFileSave(wrap_XcursorFile(&m, file), comments, images) : 0;
++}
++
+ #define NEEDED_LIBS "libX11.so.6", "libXfixes.so.3", "libXrender.so.1"
+ 
+ #include "wrappedlib_init.h"
+diff --git a/src/wrapped/wrappedlibxcursor_private.h b/src/wrapped/wrappedlibxcursor_private.h
+index 417b3f1..35cfce5 100644
+--- a/src/wrapped/wrappedlibxcursor_private.h
++++ b/src/wrapped/wrappedlibxcursor_private.h
+@@ -59,8 +59,8 @@ GO(XcursorSupportsAnim, iFp)
+ GO(XcursorSupportsARGB, iFp)
+ GO(XcursorTryShapeBitmapCursor, LFpLLppuu)
+ GO(XcursorTryShapeCursor, LFpLLuupp)
+-GO(XcursorXcFileLoad, iFppp)
+-GO(XcursorXcFileLoadAllImages, pFp)
+-GO(XcursorXcFileLoadImage, pFpi)
+-GO(XcursorXcFileLoadImages, pFpi)
+-GO(XcursorXcFileSave, iFppp)
++GOM(XcursorXcFileLoad, iFEppp)
++GOM(XcursorXcFileLoadAllImages, pFEp)
++GOM(XcursorXcFileLoadImage, pFEpi)
++GOM(XcursorXcFileLoadImages, pFEpi)
++GOM(XcursorXcFileSave, iFEppp)

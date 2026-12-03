@@ -48,6 +48,27 @@ int main(void)
 	expect("a.txt", "/etc/console.txt");
 	expect("0123456789abcdef0123456789abcdef", "/etc/console-0123456789abcdef0123456789abcdef.txt");
 	expect("0123456789abcdef0123456789abcdef0", "/etc/console.txt");   // 33 characters
+	// Phase 9: "play" is the game; its exit code alone decides, and what it
+	// prints is not read ("FAIL" from the engine, no "PASS"). A test beside
+	// it still needs its PASS line.
+	{
+		static char *env[] = { NULL };
+		int argc;
+		char **argv;
+
+		if (runlist_load("play /usr/bin/box64 /mnt/game/TTREngine\nt1 /bin/true\n", env) != 2) {
+			printf("FAIL the play list did not load\n");
+			failures++;
+		}
+		runlist_first(&argc, &argv);
+		runlist_line("FAIL: the engine said this");
+		runlist_line("PASS");
+		runlist_exited(0);   // starts t1 (gx_next_program() returns here: t1 fails 127)
+		if (runlist_failures() != 1) {
+			printf("FAIL play exit 0 passes, t1 fails: %d failures\n", runlist_failures());
+			failures++;
+		}
+	}
 	printf("runlist_choose: %d failures\n", failures);
 	return failures != 0;
 }

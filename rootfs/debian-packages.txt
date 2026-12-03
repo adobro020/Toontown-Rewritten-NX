@@ -18,3 +18,9 @@ ca-certificates
 # brings libsndio7.0, which brings Debian's libasound2: that library is
 # replaced by our shim (guest/shims/alsa) in rootfs/build.sh.
 libopenal1
+# Phase 9: /etc/services and /etc/protocols. The engine resolves its NTP
+# pool with the service name "ntp"; without the file glibc answers
+# "Servname not supported for ai_socktype" and the engine's clock sync
+# gives up for 15 minutes (the Phase 2 reference ran on a Debian that has
+# them). Data only (arch all).
+netbase

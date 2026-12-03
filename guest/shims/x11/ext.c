@@ -294,8 +294,11 @@ EXPORT void XRRFreeOutputInfo(XRROutputInfo *o) { free(o); }
 
 #elif defined(NX2_LIB_XCURSOR)
 #include <X11/Xcursor/Xcursor.h>
+#include <stdint.h>
+#include <stdio.h>
 
 EXPORT Cursor nx2x_new_cursor(int invisible);
+EXPORT Cursor nx2x_new_image_cursor(int w, int h, int hot_x, int hot_y, const uint32_t *argb);
 
 EXPORT XcursorBool XcursorSupportsARGB(Display *dpy) { (void)dpy; return XcursorTrue; }
 EXPORT XcursorBool XcursorSupportsAnim(Display *dpy) { (void)dpy; return XcursorFalse; }
@@ -322,12 +325,135 @@ EXPORT void XcursorImageDestroy(XcursorImage *im) { free(im); }
 
 EXPORT Cursor XcursorImageLoadCursor(Display *dpy, const XcursorImage *im)
 {
-	int invisible = 1;
-
 	(void)dpy;
-	for (size_t i = 0; im && i < (size_t)im->width * im->height && invisible; i++)
-		invisible = (im->pixels[i] >> 24) == 0;
-	return nx2x_new_cursor(invisible);
+	if (!im)
+		return nx2x_new_cursor(0);
+	// The image goes to the host, which draws it at the pointer (issue #35).
+	return nx2x_new_image_cursor((int)im->width, (int)im->height, (int)im->xhot, (int)im->yhot, im->pixels);
+}
+
+// Phase 9: the engine's own cursor. Panda3D reads the cursor file itself
+// and gives libXcursor a stream (x11GraphicsWindow::read_cursor): an
+// Xcursor file through XcursorXcFileLoadImages(), then
+// XcursorImagesLoadCursor() and XcursorImagesDestroy(). Without these three
+// it decides "libXcursor.so.1 does not provide required functions; cursor
+// changing will not work" (and Box64 logs each as not found). The format:
+// a header ("Xcur", its size, a version, the number of table entries),
+// the table (type, nominal size, position), and image chunks (a 36-byte
+// header: size, type 0xfffd0002, nominal size, version, width, height,
+// hot spot x and y, delay; then width x height ARGB pixels).
+#define XCUR_MAGIC 0x72756358u
+#define XCUR_IMAGE 0xfffd0002u
+#define XCUR_MAX_TOC 256
+#define XCUR_MAX_SIDE 256
+
+static int xc_u32(XcursorFile *f, uint32_t *v)
+{
+	unsigned char b[4];
+
+	for (int i = 0; i < 4; i++) {
+		int c = f->read(f, b + i, 1) == 1 ? 0 : -1;
+
+		if (c)
+			return -1;
+	}
+	*v = (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+	return 0;
+}
+
+EXPORT XcursorImages *XcursorImagesCreate(int n)
+{
+	XcursorImages *ims;
+
+	if (n < 0 || n > XCUR_MAX_TOC)
+		return NULL;
+	ims = calloc(1, sizeof(*ims) + (size_t)n * sizeof(XcursorImage *));
+	if (!ims)
+		return NULL;
+	ims->images = (XcursorImage **)(ims + 1);
+	return ims;
+}
+
+EXPORT void XcursorImagesDestroy(XcursorImages *ims)
+{
+	if (!ims)
+		return;
+	for (int i = 0; i < ims->nimage; i++)
+		XcursorImageDestroy(ims->images[i]);
+	free(ims->name);
+	free(ims);
+}
+
+EXPORT XcursorImages *XcursorXcFileLoadImages(XcursorFile *f, int size)
+{
+	uint32_t magic, header, version, ntoc, best = 0, type[XCUR_MAX_TOC], sub[XCUR_MAX_TOC], pos[XCUR_MAX_TOC];
+	XcursorImages *ims;
+	int n = 0;
+
+	if (!f || !f->read || !f->seek || size < 0 || xc_u32(f, &magic) || magic != XCUR_MAGIC ||
+	    xc_u32(f, &header) || xc_u32(f, &version) || xc_u32(f, &ntoc) || ntoc == 0 || ntoc > XCUR_MAX_TOC ||
+	    header < 16 || f->seek(f, (long)header, SEEK_SET) < 0)
+		return NULL;
+	(void)version;
+	for (uint32_t i = 0; i < ntoc; i++)
+		if (xc_u32(f, &type[i]) || xc_u32(f, &sub[i]) || xc_u32(f, &pos[i]))
+			return NULL;
+	// The nominal size nearest the one asked for; all its images (frames).
+	for (uint32_t i = 0; i < ntoc; i++) {
+		uint32_t d = sub[i] > (uint32_t)size ? sub[i] - (uint32_t)size : (uint32_t)size - sub[i];
+		uint32_t bd = best > (uint32_t)size ? best - (uint32_t)size : (uint32_t)size - best;
+
+		if (type[i] == XCUR_IMAGE && (!best || d < bd))
+			best = sub[i];
+	}
+	if (!best)
+		return NULL;
+	for (uint32_t i = 0; i < ntoc; i++)
+		n += type[i] == XCUR_IMAGE && sub[i] == best;
+	ims = XcursorImagesCreate(n);
+	if (!ims)
+		return NULL;
+	for (uint32_t i = 0; i < ntoc; i++) {
+		uint32_t h[9];
+		XcursorImage *im;
+
+		if (type[i] != XCUR_IMAGE || sub[i] != best)
+			continue;
+		if (f->seek(f, (long)pos[i], SEEK_SET) < 0)
+			goto bad;
+		for (int k = 0; k < 9; k++)
+			if (xc_u32(f, &h[k]))
+				goto bad;
+		// header size, type, nominal size, version, width, height, xhot, yhot, delay
+		if (h[0] < 36 || h[1] != XCUR_IMAGE || !h[4] || !h[5] || h[4] > XCUR_MAX_SIDE || h[5] > XCUR_MAX_SIDE ||
+		    h[6] > h[4] || h[7] > h[5])
+			goto bad;
+		im = XcursorImageCreate((int)h[4], (int)h[5]);
+		if (!im)
+			goto bad;
+		im->size = h[2];
+		im->xhot = h[6];
+		im->yhot = h[7];
+		im->delay = h[8];
+		ims->images[ims->nimage++] = im;
+		if (f->seek(f, (long)(pos[i] + h[0]), SEEK_SET) < 0)
+			goto bad;
+		for (size_t p = 0; p < (size_t)h[4] * h[5]; p++)
+			if (xc_u32(f, &im->pixels[p]))
+				goto bad;
+	}
+	return ims;
+bad:
+	XcursorImagesDestroy(ims);
+	return NULL;
+}
+
+EXPORT Cursor XcursorImagesLoadCursor(Display *dpy, const XcursorImages *ims)
+{
+	if (!ims || ims->nimage < 1 || !ims->images[0])
+		return None;
+	// One frame: animated cursors show their first.
+	return XcursorImageLoadCursor(dpy, ims->images[0]);
 }
 
 EXPORT Cursor XcursorFilenameLoadCursor(Display *dpy, const char *file)

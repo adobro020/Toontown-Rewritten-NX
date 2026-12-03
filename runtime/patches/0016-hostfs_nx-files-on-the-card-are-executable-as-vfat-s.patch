@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 19:09:15 -0500
+Subject: [PATCH] hostfs_nx: files on the card are executable, as vfat shows
+ them
+
+Why: the card keeps no permission bits and hfs_set_attr() ignores a mode,
+so every file was 0644 for ever. TTREngine reaches the card from the
+launcher's patcher without execute bits; the launcher's os.chmod() before
+the start does nothing here, and Box64 refuses a program whose mode has no
+execute bit ("is not an executable file"): the game could never start on
+the console (Phase 9; the bench, whose hostfs keeps real modes, did not
+show it). Files are now 0755, as Linux's vfat shows them by default; the
+modes come from runtime/ext/cardfs.h, which the bench's model of the card
+(nx2-like mode) uses too.
+---
+ gx/hostfs_nx.c | 7 +++++--
+ 1 file changed, 5 insertions(+), 2 deletions(-)
+
+diff --git a/gx/hostfs_nx.c b/gx/hostfs_nx.c
+index ac94b05..4ef9567 100644
+--- a/gx/hostfs_nx.c
++++ b/gx/hostfs_nx.c
+@@ -27,6 +27,7 @@
+ #include <stdlib.h>
+ #include <string.h>
+ #include "gx.h"
++#include "cardfs.h"
+ 
+ /* hostfs's own files (the list of links, the folder of files removed while
+  * open) are kept in the program's folder of the card, which the build names:
+@@ -425,14 +426,16 @@ static int hfs_stat(const char *in, struct hostfs_stat *p, int fd)
+ 			return error_of(rc);
+ 		}
+ 		if (type == FsDirEntryType_Dir) {
+-			p->mode = L_S_IFDIR | 0755;
++			p->mode = L_S_IFDIR | CARDFS_DIR_MODE;
+ 			p->size = 4096;
+ 			p->nlink = 2;
+ 		} else {
+ 			struct hfile *o = h ? h : hfile_at(path);
+ 			FsFile f;
+ 
+-			p->mode = L_S_IFREG | 0644;
++			/* Executable, as vfat shows files: the card keeps no modes
++			 * and chmod cannot set one (cardfs.h). */
++			p->mode = L_S_IFREG | CARDFS_FILE_MODE;
+ 			if (o && o->open) {
+ 				flush_write(o);
+ 				fsFileGetSize(&o->f, &size);

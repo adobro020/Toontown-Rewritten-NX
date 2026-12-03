@@ -85,7 +85,11 @@ FUNCTIONS: tuple[Function, ...] = (
     Function("patcher", "Patcher.__init__", ("self", "debug=False"),
              "subclassed: worker count capped"),
     Function("patcher", "Patcher.__download_worker", ("self", "ttr_dir", "download_info"),
-             "wrapped in the subclass: a plan event with the number of files (Phase 6)"),
+             "wrapped in the subclass: a plan event with the number of files (Phase 6); the "
+             "free-space check before the first download (Phase 9)"),
+    Function("patcher", "Patcher.check_update", ("self", "ttr_dir", "patch_manifest"),
+             "wrapped in the subclass: called once the login API said yes, a login stage event "
+             "(Phase 9)"),
     Function("encrypt", "Encrypt.decrypt",
              ("self", "master_password_encoded", "data", "salt", "hashing_params=None"),
              "wrapped: a decrypted password is a secret the moment it exists"),

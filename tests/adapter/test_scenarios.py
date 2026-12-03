@@ -68,6 +68,10 @@ def test_success_fresh_install_and_handoff(run: Run) -> None:
     assert logins(run) == [{"username": user, "password": pw}]
     assert "Requesting login..." in d.statuses() and "Login successful!" in d.statuses()
     installed_ok(run, fixture)
+    # Phase 9: the login stage once the API said yes, before the patcher's plan.
+    kinds = [m["type"] for m in d.messages]
+    assert d.of("stage") == [{"type": "stage", "stage": "login"}], d.of("stage")
+    assert kinds.index("stage") < kinds.index("plan") < kinds.index("handoff"), kinds
     # Phase 6: the patcher's plan (how many files) before the first download.
     plans = d.of("plan")
     linux = [f for f in fixture.files if "linux" in f.only]
@@ -189,12 +193,35 @@ def test_hash_mismatch(run: Run) -> None:
 
 
 def test_disk_full(run_small: Run) -> None:
+    """Phase 9: too little free space is refused before the first download,
+    with the sizes in the message; the adapter goes on."""
     run = run_small
     run.fake("success")
     d = run.adapter()
     login_typed(d, "fixture-user", run.secret("fixture-password"))
     assert d.expect("result", command="play")["outcome"] == "failed"
+    said = [s for s in d.statuses() if "not enough free space" in s]
+    assert said and "1.5 GB is needed" in said[0] and "Free some space" in said[0], d.statuses()
+    assert not d.of("plan") and not d.of("progress"), "refused before the download"
+    assert run.s.fake is not None and not run.s.fake.downloaded()
+    assert not d.of("handoff")
+    assert not [p for p in run.game.iterdir() if p.name.startswith("tmp")]
+    d.expect("ready")
+    d.command("get_settings")
+    assert d.expect("result", command="get_settings")["outcome"] == "ok"
+
+
+def test_disk_fills_during_download(run_small: Run) -> None:
+    """The card fills up during the download all the same (the check is a
+    bound, NX2_SPACE_CHECK=0 here): the patcher's own ENOSPC is reported and
+    its temporary files go (Phase 5)."""
+    run = run_small
+    run.fake("success")
+    d = run.adapter(env={"NX2_SPACE_CHECK": "0"})
+    login_typed(d, "fixture-user", run.secret("fixture-password"))
+    assert d.expect("result", command="play")["outcome"] == "failed"
     assert any("not enough free space" in s for s in d.statuses()), d.statuses()
+    assert d.of("plan"), "this one got as far as the download"
     assert not d.of("handoff")
     assert not [p for p in run.game.iterdir() if p.name.startswith("tmp")]
     # The adapter is still there for the next command.

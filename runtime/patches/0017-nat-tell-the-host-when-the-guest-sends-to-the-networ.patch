@@ -1,0 +1,53 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Adobro <136651358+adobro020@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 19:14:28 -0500
+Subject: [PATCH] nat: tell the host when the guest sends to the network
+
+Why: TTR NX2's last-session record (Phase 9) notes the engine's first
+connection, so the next start can say whether a session that ended
+silently had reached the network. The NAT is the only place that sees a
+guest's TCP connection or UDP datagram leave. A weak host_net_out(): a
+host that does not define it is unaffected. It is called with the NAT's
+lock held, so it must not call back into the NAT.
+---
+ gx/nat.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/gx/nat.c b/gx/nat.c
+index d8a1c4b..d8f540e 100644
+--- a/gx/nat.c
++++ b/gx/nat.c
+@@ -28,6 +28,17 @@
+ #include "nat.h"
+ #include "gx.h"
+ 
++/* The host may want to know when the guest first talks to the network (TTR
++ * NX2: a stage of its last-session record). Weak: a host without it is
++ * unaffected. Called with the NAT's lock held, so it must not call back. */
++void host_net_out(int proto, uint32_t remote, uint16_t port) __attribute__((weak));
++
++static void note_out(int proto, uint32_t remote, uint16_t port)
++{
++	if (host_net_out)
++		host_net_out(proto, remote, port);
++}
++
+ /* Says what went wrong, the first few times of each kind: a page that does
+  * not load leaves nothing else to tell why. */
+ #define COMPLAIN(...)                                \
+@@ -329,6 +340,7 @@ static void tcp_open(struct nat *nat, uint16_t gport, uint32_t remote, uint16_t
+ 	struct sockaddr_in sa = { 0 };
+ 	struct tcp_conn *c = NULL;
+ 
++	note_out(IPPROTO_TCP, remote, rport);
+ 	for (int i = 0; i < MAX_TCP && !c; i++)
+ 		if (nat->tcp[i].state == T_FREE)
+ 			c = &nat->tcp[i];
+@@ -601,6 +613,7 @@ static void udp_input(struct nat *nat, uint32_t remote, const uint8_t *udp, size
+ 
+ 	if (len < 8 || get16(udp + 4) < 8 || get16(udp + 4) > len)
+ 		return;
++	note_out(IPPROTO_UDP, remote, get16(udp + 2));
+ 	f = udp_flow(nat, get16(udp));
+ 	if (!f)
+ 		return;

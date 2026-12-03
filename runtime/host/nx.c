@@ -60,6 +60,8 @@
 #include "guestenv.h"
 #include "protodrive.h"
 #include "cachetmp.h"
+#include "enginelogs.h"
+#include "session.h"
 #include "bridge.h"
 #include "log.h"
 #include "gq.h"
@@ -112,6 +114,7 @@ static void cores_init(void)
 static uint64_t clock_ns(void) { return armTicksToNs(armGetSystemTick()); }
 static uint64_t start_ns;
 static uint64_t since_start(void) { return clock_ns() - start_ns; }
+static uint64_t ms_since_start(void) { return since_start() / 1000000ULL; }
 
 void host_log(const char *fmt, ...)
 {
@@ -139,7 +142,10 @@ static void console_flush_locked(int fd)
 {
 	console_line[fd][console_len[fd]] = 0;
 	runlist_line(console_line[fd]);
-	log_printf("[%d] %s\n", fd, console_line[fd]);
+	// After the handoff the engine's lines reach the log only with the game
+	// log on (ADR 0019); always through the redaction filter.
+	if (session_keep_console_line())
+		log_printf("[%d] %s\n", fd, console_line[fd]);
 	console_len[fd] = 0;
 }
 
@@ -1149,7 +1155,13 @@ void *host_symbol(const char *name) { return bridge_symbol(name); }
 
 void host_on_exec(void)
 {
+	// The program before has said all it will, under the old rule.
 	console_flush_all();
+	// The UI's Settings may have changed the switch since the start.
+	session_load_ui(APP_DIR "/data/ui.json");
+	if (session_on_exec())
+		log_printf("gx: the engine starts; its output %s\n",
+			   session_game_log() ? "goes to the log (game log on)" : "is not kept (game log off)");
 	bridge_on_exec();
 }
 
@@ -1204,6 +1216,10 @@ void host_exit(int code)
 	}
 	hostpipes_finish();
 	gmem_report();
+	if (session_game_lines_dropped())
+		log_printf("gx: %lu line(s) of the engine's output not kept (game log off)\n",
+			   session_game_lines_dropped());
+	session_end(code);
 	log_printf("gx: exit %d\n", code);
 	stage_begin("finished");
 	log_flush();
@@ -1410,6 +1426,7 @@ static void ui_sender(void *arg)
 static void pipe_line(const char *text)
 {
 	log_printf("fd%d: %s\n", GX_FD_HOST_OUT, text);
+	session_protocol_line(text);
 	if (ui_active)
 		gui_nx_line(text);
 	else if (protodrive_active())
@@ -1479,6 +1496,7 @@ static void fail_run(const char *what)
 	log_printf("gx: %s: the tests cannot run\n", what);
 	gui_nx_gone(what);
 	status_failed = -2;
+	session_end(-2);
 	log_flush();
 	finished = 1;
 	for (;;)
@@ -1549,6 +1567,14 @@ static void run(void *arg)
 		fail_run("the root image could not be mounted");
 	populate_root();
 	mount_app_dirs();
+	{
+		// The engine's logs/ in memory: its login token never reaches
+		// the card (ADR 0018, rule 4).
+		int r = enginelogs_mount("/mnt/game");
+
+		log_printf("gx: /mnt/game/logs in memory (tmpfs, %s): %s\n", ENGINELOGS_SIZE,
+			   r < 0 ? lkl_strerror(r) : "mounted");
+	}
 	guestenv_make_dirs(make_dir);
 	empty_cache_tmp();
 	gx_set_cpus(core_count);
@@ -1617,12 +1643,37 @@ static int display_list(void)
 	return !strcmp(line, "display");
 }
 
+// The UI's "Save a report": the previous session's log, filtered again, to
+// the first free logs/report-N.txt (ADR 0019).
+static int save_report(char *where, size_t cap)
+{
+	char path[128];
+
+	log_flush();
+	for (int n = 1; n < 100; n++) {
+		struct stat st;
+
+		snprintf(path, sizeof(path), APP_DIR "/logs/report-%d.txt", n);
+		if (stat(path, &st) == 0)
+			continue;
+		if (session_save_report(LOG_PATH, path))
+			break;
+		snprintf(where, cap, "/switch/ttr-nx2/logs/report-%d.txt", n);
+		log_printf("gx: report on the previous session saved as %s\n", path);
+		return 0;
+	}
+	log_printf("gx: the report on the previous session could not be saved\n");
+	return -1;
+}
+
 int main(int argc, char **argv)
 {
 	static Thread watchdog_thread;
-	static char version[64];
-	gui_nx_config gui = { .send = ui_send, .version = version, .app_dir = APP_DIR };
+	static char version[64], last_words[512];
+	gui_nx_config gui = { .send = ui_send, .version = version, .app_dir = APP_DIR, .save_report = save_report };
 	int ui;
+	long long log_offset;
+	struct stat log_st;
 
 	(void)argc;
 	(void)argv;
@@ -1636,9 +1687,23 @@ int main(int argc, char **argv)
 	mkdir(APP_DIR "/logs", 0777);
 	mkdir(APP_DIR "/data", 0777);
 	log_init(since_start);
+	// Where this session's lines begin in the log (it is appended to).
+	log_offset = stat(LOG_PATH, &log_st) ? 0 : (long long)log_st.st_size;
 	log_open_file(LOG_PATH);
 	log_printf("ttr-nx2 (unofficial) Phase 8 build %s: %d cores (mask %#lx), host heap %lu MB, "
 		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
+	// The last-session record (ADR 0019): read the previous one, then
+	// write this one's start. C1: a fault leaves only what is on the card.
+	session_set_logger(log_printf);
+	session_load_ui(APP_DIR "/data/ui.json");
+	session_begin(APP_DIR "/data/last-session.json", TTR_COMMIT, log_offset, ms_since_start);
+	if (session_previous())
+		log_printf("gx: the previous session %s after \"%s\" (exit %d; its log from byte %lld)\n",
+			   session_previous_silent() ? "stopped silently" : "ended", session_previous_stage(),
+			   session_previous_exit(), session_previous_log_offset());
+	if (session_previous_words(last_words, sizeof(last_words)))
+		gui.last_session = last_words;
+	log_printf("gx: game log %s\n", session_game_log() ? "on" : "off");
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
 	nx_av_init();
@@ -1678,6 +1743,12 @@ int main(int argc, char **argv)
 			nx_av_poll_mode();
 			svcSleepThread(50000000ULL);
 		}
+		if (!finished) {
+			// The system closed the app (HOME's close, the power menu)
+			// while the game ran: the next start says so.
+			log_printf("gx: the system closed the app while the game ran\n");
+			session_end(SESSION_EXIT_CLOSED);
+		}
 		log_printf("gx: tests done: %d passed, %d failed, of %d\n", status_total - status_failed, status_failed,
 			   status_total);
 	} else if (ui < 0) {
@@ -1697,6 +1768,8 @@ int main(int argc, char **argv)
 		}
 		consoleExit(NULL);
 	}
+	// Quit from the UI or a test list's end; host_exit() wrote its own.
+	session_end(0);
 	log_printf("gx: quit\n");
 	log_flush();
 	leave();

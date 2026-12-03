@@ -29,7 +29,7 @@ SCENARIOS = sorted((ROOT / "host/gui/scenarios").glob("*.scn"))
 GOLDEN = ROOT / "host/gui/golden"
 TOLERANCE, MAX_SHARE = 8, 0.001
 GUEST_TYPES = ("hello", "accounts", "settings", "ready", "prompt", "status", "progress", "link",
-               "handoff", "result", "fatal", "engine", "queue", "plan")
+               "handoff", "result", "fatal", "engine", "queue", "plan", "stage")
 
 
 def _run_all(runner: Path, out: Path) -> tuple[subprocess.CompletedProcess[str], Path]:

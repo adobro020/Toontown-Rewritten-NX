@@ -111,6 +111,12 @@ static long long host_free(void *c)
     return sd && R_SUCCEEDED(fsFsGetFreeSpace(sd, "/", &n)) ? (long long)n : -1;
 }
 
+static int host_save_report(void *c, char *where, size_t cap)
+{
+    (void)c;
+    return conf->save_report ? conf->save_report(where, cap) : -1;
+}
+
 // Storage use: a walk of the app's own folders (rule 6), on a thread.
 static volatile int storage_done;
 static long long storage[4];
@@ -484,11 +490,13 @@ static void gui_main(void *arg)
     hidInitializeTouchScreen();
     appletHook(&cookie, on_applet, NULL);
     ui_host host = { .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
-                     .storage_start = host_storage_start, .storage_poll = host_storage_poll, .now_ns = host_now };
+                     .storage_start = host_storage_start, .storage_poll = host_storage_poll, .now_ns = host_now,
+                     .save_report = host_save_report };
     char data_dir[512];
     snprintf(data_dir, sizeof(data_dir), "%s/data", conf->app_dir);
     ui_config cfg = { .width = fb_w, .height = fb_h, .dark = dark_setting(), .data_dir = data_dir,
-                      .version = conf->version, .project_url = "https://github.com/adobro020/ttr-nx2" };
+                      .version = conf->version, .project_url = "https://github.com/adobro020/ttr-nx2",
+                      .last_session = conf->last_session };
     u = ui_create(&host, &cfg);
     if (!u) {
         log_printf("ui: no fonts\n");

@@ -537,6 +537,10 @@ void ui_guest_line(ui *u, const char *line, size_t len)
         u->gone = 1;
         reset_activity(u);
         set_screen(u, SCR_FATAL);
+    } else if (!strcmp(type, "stage")) {
+        // For the host's last-session record (runtime/ext/session.c); the
+        // screens follow status and progress.
+        log_printf("ui: <- stage %.16s\n", json_str(json_root(d), "stage", "?"));
     } else if (!strcmp(type, "engine")) {
         log_printf("ui: <- engine report (tests)\n");
     } else {
@@ -576,9 +580,26 @@ static void act(ui *u, int id)
             u->notice_ok = 1;
             settings_save(u);
             log_printf("ui: notice accepted\n");
-            set_screen(u, u->ready ? SCR_HOME : SCR_STARTING);
+            set_screen(u, u->last_pending ? SCR_LAST_SESSION : u->ready ? SCR_HOME : SCR_STARTING);
         } else if (id == ID_QUIT) {
             u->quit = 1;
+        }
+        break;
+    case SCR_LAST_SESSION:
+        if (id == ID_REPORT && !u->last_result[0]) {
+            char where[256] = "";
+            int r = u->host.save_report ? u->host.save_report(u->host.ctx, where, sizeof(where)) : -1;
+
+            if (r == 0)
+                snprintf(u->last_result, sizeof(u->last_result), "Report saved: %s", where);
+            else
+                snprintf(u->last_result, sizeof(u->last_result), "The report could not be saved.");
+            log_printf("ui: last session: report %s\n", r == 0 ? "saved" : "not saved");
+            u->dirty = 1;
+        } else if (id == ID_OK) {
+            u->last_pending = 0;
+            log_printf("ui: last session: seen\n");
+            set_screen(u, u->ready ? SCR_HOME : SCR_STARTING);
         }
         break;
     case SCR_STARTING:
@@ -846,7 +867,11 @@ ui *ui_create(const ui_host *host, const ui_config *cfg)
     settings_load(u);
     u->last_msg_ns = now(u);
     u->screen = SCR_COUNT;
-    set_screen(u, u->notice_ok ? SCR_STARTING : SCR_NOTICE);
+    if (cfg->last_session && cfg->last_session[0]) {
+        snprintf(u->last_text, sizeof(u->last_text), "%s", cfg->last_session);
+        u->last_pending = 1;
+    }
+    set_screen(u, !u->notice_ok ? SCR_NOTICE : u->last_pending ? SCR_LAST_SESSION : SCR_STARTING);
     log_printf("ui: %dx%d, %s theme, notice %s\n", u->w, u->h, u->dark ? "dark" : "light",
                u->notice_ok ? "accepted earlier" : "to be shown");
     return u;
@@ -865,6 +890,7 @@ const char *ui_screen_name(const ui *u)
 {
     switch (u->screen) {
     case SCR_NOTICE: return "notice";
+    case SCR_LAST_SESSION: return "last-session";
     case SCR_STARTING: return "starting";
     case SCR_HOME: return "home";
     case SCR_PROMPT:
