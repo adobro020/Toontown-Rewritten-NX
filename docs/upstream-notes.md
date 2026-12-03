@@ -532,7 +532,15 @@ rest on:
   `NX_THREAD_CORE`; timers at 0x20, told to `gx_know_thread()`, a weak
   symbol; `nx_thread_join()` closes the handle). libounce's
   `switch/kernel/svc.h`: `InfoType_ThreadTickCount` takes a core number
-  (`TickCountInfo_Core0`–`3`) or `TickCountInfo_Total`.
+  (`TickCountInfo_Core0`–`3`) or `TickCountInfo_Total`; on the console the
+  per-core form read 0 for every thread (run 4), so the heartbeat reads the
+  total. For gx patch 0019: LKL's `tools/lkl/lib/virtio_net.c`
+  `poll_thread()` (as built in `build/nx/lkl/`) calls the device's `poll`
+  in a loop and, on `LKL_DEV_NET_POLL_RX`, `virtio_process_queue()`, which
+  hands frames over only into receive buffers the kernel has posted; it
+  never waits itself. Chromium NX's `gx/host_nx.c` `free_cores()` and
+  `create_kernel_thread()`: `svcSetThreadCoreMask(handle, -3, cores)` on
+  every kernel thread.
 - **The engine itself (TTREngine, build `91bff107`)**, as recorded in
   `docs/recon/engine-91bff107.md`: it opens `libXcursor.so.1` at run time
   and loads its cursor through `XcursorXcFileLoadImages`,
