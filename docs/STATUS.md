@@ -571,6 +571,12 @@ Deviations from the phase prompt, with reasons:
 - **The update screen's counting (#27) and one click per press (#38)** are
   console checks in the checklist.
 
+Decided by the owner (2026-12-02): screenshots of the game's screens from
+the human runs may be committed under `docs/hardware/` as evidence (the
+repository's own assets stay original, rule 8).
+The game's log may go to the card (question 9): on for the human runs,
+redacted; the raw file with the token stays in memory.
+
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 
 Measured on the owner's console, handheld, firmware 23.0.1, kaiHEN
@@ -701,8 +707,12 @@ firmware change.
    tmpfs inside LKL so it never reaches the card (recommended: it also
    survives a silent crash, C1, which an exit-time scrub would not); or
    scrub the file on exit; or ask TTR. Decide before Phase 9.
-   *Phase 9:* implemented as recommended (the tmpfs, ADR 0018), pending
-   your override.
+   *Phase 9:* implemented as recommended (the tmpfs, ADR 0018). The owner
+   (2026-12-02): "log to sd card is fine". Taken as: the game's log goes to
+   the card's `logs/runtime.log` through the redaction filter ("Keep the
+   game's log" on in both run sheets); the engine's raw `game/logs/` file,
+   with the token in clear, stays in memory (rule 4). The switch's default
+   stays off for other users.
 10. **Heartbeats under the interpreter.** The interpreter-only run missed
     the server's heartbeat once and reconnected; when (loading or idle) is
     unknown. Phase 7's console interpreter will be slower still; plan for

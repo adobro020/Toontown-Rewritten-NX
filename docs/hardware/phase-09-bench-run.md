@@ -60,9 +60,11 @@ tell the two apart.) The terminal says where the log is and where the
 game's window will be. A window titled **TTR NX2 (unofficial)** opens with
 the login screen.
 
-Optional, before logging in: **Settings → Keep the game's log → On** keeps
-the engine's own lines in the log (through the redaction filter). It helps
-if something goes wrong in the game; leave it off otherwise.
+Before logging in: **Settings → Keep the game's log → On** (your decision
+of 2026-12-02: the game's log may go to the log on disk). The engine's own
+lines then reach the log, through the redaction filter: its
+`Successful login:` line arrives as `[REDACTED]`. The engine's own log
+file (`game/logs/`, with the token in clear) still stays in memory.
 
 ## 3. Log in and update (the UI window)
 
@@ -84,8 +86,7 @@ if something goes wrong in the game; leave it off otherwise.
    the chat.
 3. The title, then **Play**, then the **toon selection**: take a picture
    (open <http://127.0.0.1:8099/frame.jpg> in a new tab and save it). Keep
-   it on your Mac for now (it shows TTR's artwork and your toons: whether
-   it goes into `docs/hardware/` is your decision, see "Send back").
+   it with the log (see "Send back").
 4. Pick a toon and wait for the **playground** (minutes). Take a picture.
 5. Walk a little with the arrow keys; open and close the chat; a few
    minutes are enough here (the fifteen minutes are the console's).
@@ -118,10 +119,9 @@ report to the log, then stops).
    (or commit them under
    `docs/hardware/runs/phase-09-bench-<date>/` on the phase branch), and
    say how far the run got.
-3. The pictures: tell me whether they may go into `docs/hardware/` (the
-   repository is private; rule 8 is about our assets, and these are
-   evidence, but they show TTR's artwork and your toons' names). If not,
-   describe what they show and I record that instead.
+3. The pictures go with the log (your decision of 2026-12-02: screenshots
+   of the game's screens may be committed under `docs/hardware/`). They
+   should show no account name or email; toon names are fine.
 
 ## What I look for in the log
 
@@ -131,7 +131,7 @@ report to the log, then stops).
   (Box64), no `shim: ... not implemented`;
 - the budgets at exit (`gx: budgets at exit: ...`, or `when stopped` after
   Ctrl-C) and the frame counts, for `docs/perf/engine.md`;
-- `Successful login: [REDACTED]` if the game log was on, and never a value.
+- `Successful login: [REDACTED]` (the game log is on), and never a value.
 
 ## If something goes wrong
 

@@ -29,10 +29,13 @@ it works, not how fast (Phase 10 adds the recompiler).
 **You log in yourself**, on the console, with the controller or the touch
 screen. Nobody else types your details. **One login per session**: if the
 login fails twice, stop and send the log; do not keep retrying (rule 5).
-The game's own log (`game/logs/`) is kept in memory and never reaches the
-card (it carries a login token; ADR 0018). Your password, the cookie and
-the token are redacted from `logs/runtime.log`; step A7 checks that before
-anything is shared.
+With "Keep the game's log" on (A3.2) the game's output goes to
+`logs/runtime.log` on the card, through the redaction filter. The game's own
+log file (`game/logs/`) is kept in memory and never reaches the card: it
+carries the login token in clear (ADR 0018), and the engine cannot be
+changed to leave it out. Your password, the cookie and the token are
+redacted from `logs/runtime.log`; step A7 checks that before anything is
+shared.
 
 ## Before you start
 
@@ -72,14 +75,16 @@ anything is shared.
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the
    game again holding R, hbmenu, **TTR NX2 (unofficial)**.
-2. The login screen. Log in with your account: the software keyboard for
+2. The login screen. First **Settings → Keep the game's log → On** (your
+   decision of 2026-12-02), then back. The setting is kept for session B.
+3. Log in with your account: the software keyboard for
    the fields (A on a field, or touch it). If asked, the ToonGuard or
    authenticator code.
-3. The **update screen**: the first time, about 700 MB. Watch it for a
+4. The **update screen**: the first time, about 700 MB. Watch it for a
    minute or two and note (**issue #27**): do the numbers and the bar move
    steadily, or jump? Does the free-space line go down as it downloads?
    Take a photo halfway.
-4. When it is done the screen says the game is starting, then goes **dark**.
+5. When it is done the screen says the game is starting, then goes **dark**.
    Note the time.
 
 ### A4. The game starts (wait)
@@ -148,8 +153,8 @@ while it loads.
    `nothing found`. If it lists anything, do not share the log: send me
    its output (file and line, never the value).
 4. Tell me the log is there, with your notes and times from A3 to A6, and
-   the photos (whether the photos of the game's screens may go into
-   `docs/hardware/` is your call: they show TTR's artwork and your toons).
+   send the photos (they go into `docs/hardware/` with the verdict: your
+   decision of 2026-12-02).
 
 ## B. Life cycle
 
