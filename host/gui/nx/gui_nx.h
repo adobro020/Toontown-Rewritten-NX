@@ -33,3 +33,6 @@ void gui_nx_gone(const char *why);
 // textures, GL context and window surface; 0 when the user quit or the
 // system asked the application to exit; -1 if the display could not start.
 int gui_nx_run(const gui_nx_config *cfg);
+// For the runtime's 10 s heartbeat (any thread): frames since the last
+// call, and a free-space question to the card that has not come back.
+void gui_nx_report(void);

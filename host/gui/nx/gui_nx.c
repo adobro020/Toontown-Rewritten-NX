@@ -102,13 +102,44 @@ static int host_keyboard(void *c, const ui_kbd_request *req, char *out, size_t c
     return 1;
 }
 
+// For gui_nx_report(): frames drawn, and a free-space question to the card
+// that has not come back. On the console both runs with a login stopped as
+// the update screen opened, which asks the card at once, while the download
+// writes to it: these say whether the screen waits there (C1: the log is
+// all a silent end leaves).
+static volatile uint64_t frames_drawn, free_asked_ns, free_slowest_ns;
+
 static long long host_free(void *c)
 {
     FsFileSystem *sd = fsdevGetDeviceFileSystem("sdmc");
     s64 n = 0;
+    int ok;
+    uint64_t took;
 
     (void)c;
-    return sd && R_SUCCEEDED(fsFsGetFreeSpace(sd, "/", &n)) ? (long long)n : -1;
+    free_asked_ns = now_ns();
+    ok = sd && R_SUCCEEDED(fsFsGetFreeSpace(sd, "/", &n));
+    took = now_ns() - free_asked_ns;
+    free_asked_ns = 0;
+    if (took > free_slowest_ns)
+        free_slowest_ns = took;
+    if (took > 500000000ULL)
+        log_printf("ui: the card's free space took %llu ms\n", (unsigned long long)(took / 1000000));
+    return ok ? (long long)n : -1;
+}
+
+void gui_nx_report(void)
+{
+    static uint64_t last_frames;
+    uint64_t frames = frames_drawn, asked = free_asked_ns;
+
+    log_printf("ui: %llu frames since the last report; free space slowest %llu ms\n",
+               (unsigned long long)(frames - last_frames), (unsigned long long)(free_slowest_ns / 1000000));
+    last_frames = frames;
+    free_slowest_ns = 0;
+    if (asked)
+        log_printf("ui: a free-space question to the card waiting for %llu ms\n",
+                   (unsigned long long)((now_ns() - asked) / 1000000));
 }
 
 static int host_save_report(void *c, char *where, size_t cap)
@@ -509,6 +540,7 @@ static void gui_main(void *arg)
         uint64_t t = now_ns();
         gq_item *it;
 
+        frames_drawn++;
         if (t - last > GAP_NS || resumed) {
             // HOME or sleep stopped the process (Budgets 7): redraw all.
             ui_resumed(u, t - last);

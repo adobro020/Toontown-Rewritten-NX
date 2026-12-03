@@ -1622,6 +1622,20 @@ static void watchdog(void *arg)
 		log_printf("gx: after %d s\n", seconds);
 		report_budgets("now");
 		log_flush();
+		// What a stopped download needs said (both console runs with a
+		// login stopped at about 40 MB, the screen with them): the
+		// screen, the card, the network, the threads that wait. Each part
+		// is flushed before the next: one that hangs names itself (C1).
+		if (ui_active)
+			gui_nx_report();
+		hostfs_nx_card_report();
+		hostfs_nx_report();
+		nat_report();
+		log_flush();
+		gx_report_threads();
+		log_flush();
+		gx_report_kernel_memory();   // asks the kernel: last, it may wait
+		log_flush();
 	}
 }
 

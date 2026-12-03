@@ -507,6 +507,16 @@ rest on:
   with fixed modes, chmod ignored: gx patch 0016 takes the modes from
   `cardfs.h`) and `gx/nat.c` (the first outbound connection, where gx patch
   0017 tells the host: the last-session record's "network" stage).
+  For the stalled downloads on the console (gx patch 0018): `gx/gsys.c`
+  `gx_report_threads()` and `report_thread()` (each guest thread's current
+  syscall in `nr`/`args`, idle threads skipped) and
+  `gx_report_kernel_memory()` (reads `/proc/meminfo` through LKL);
+  `gx/hostfs_nx.c` `hostfs_nx_report()` (calls and time per kind of host
+  call, every 10 s) and its one `lock` around every `fsFileWrite`;
+  `gx/host_nx.c` lines 5489–5491 (the browser's watchdog calls the thread,
+  syscall-cost and hostfs reports every 10 s: TTR NX2's heartbeat now does
+  the same); `gx/nat.c` (`struct tcp_conn`: `buf_len` is what came from
+  the host and the guest has not acked, `guest_window` its last window).
 - **The engine itself (TTREngine, build `91bff107`)**, as recorded in
   `docs/recon/engine-91bff107.md`: it opens `libXcursor.so.1` at run time
   and loads its cursor through `XcursorXcFileLoadImages`,
