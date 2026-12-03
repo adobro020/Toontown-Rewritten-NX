@@ -18,6 +18,11 @@
 #define _POSIX_C_SOURCE 200809L
 #define _DARWIN_C_SOURCE
 #include <SDL.h>
+#include <SDL_syswm.h>
+#ifdef __APPLE__
+#include <objc/message.h>
+#include <objc/runtime.h>
+#endif
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -49,6 +54,29 @@ static uint64_t mono(void)
 static uint64_t t0;
 static uint64_t log_clock(void) { return mono() - t0; }
 static uint64_t host_now(void *ctx) { (void)ctx; return mono(); }
+
+/* Started from a terminal (make bench-play, gui-mac-run) the program is not
+   an app bundle: macOS left its window behind the terminal, or on another
+   desktop when the terminal or the Claude app was full screen, and the
+   person saw nothing. Move the window to the desktop in use when the app is
+   activated (NSWindowCollectionBehaviorMoveToActiveSpace), then activate. */
+static void bring_forward(SDL_Window *w)
+{
+#ifdef __APPLE__
+    SDL_SysWMinfo info;
+    SDL_VERSION(&info.version);
+    if (SDL_GetWindowWMInfo(w, &info) && info.subsystem == SDL_SYSWM_COCOA) {
+        id nswin = (id)info.info.cocoa.window;
+        id app = ((id (*)(id, SEL))objc_msgSend)((id)objc_getClass("NSApplication"),
+                                                 sel_registerName("sharedApplication"));
+        ((void (*)(id, SEL, unsigned long))objc_msgSend)(nswin, sel_registerName("setCollectionBehavior:"),
+                                                         1UL << 1);
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(app, sel_registerName("activateIgnoringOtherApps:"), YES);
+        ((void (*)(id, SEL, id))objc_msgSend)(nswin, sel_registerName("makeKeyAndOrderFront:"), nil);
+    }
+#endif
+    SDL_RaiseWindow(w);
+}
 
 static void make_texture(void)
 {
@@ -251,10 +279,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    /* Started from a terminal (make bench-play, gui-mac-run) the program is
-       not an app bundle, and macOS leaves its window behind the terminal:
-       the person saw nothing. Raise it and take the focus. */
-    SDL_RaiseWindow(win);
+    bring_forward(win);
     make_texture();
     tk_canvas_init(&canvas, fb_w, fb_h);
     ui_host host = { .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
