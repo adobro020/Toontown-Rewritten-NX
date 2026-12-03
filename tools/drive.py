@@ -23,7 +23,7 @@ Transports:
 As a program:
 
     drive.py run --transport T --script FILE [--scenario S]   one script
-    drive.py serve --advertise IP --stage DIR [--big-mb N] [--scenario S]
+    drive.py serve --advertise IP --stage DIR [--big-mb N] [--big-files N] [--scenario S]
               [--refuse-first N]   the fake API and the console's scripted flow
               (docs/hardware/phase-05-checklist.md), or the login UI's session
               (phase-06-checklist.md: --scenario tour --refuse-first 3)
@@ -515,24 +515,47 @@ class _GameElsewhere(Dirs):
 BIG_NAME = "nx2-big.bin"
 
 
-def big_fixture(mb: int, cache: Path) -> GameFixture:
-    """The fixture of the console's flow: the small game of the tests plus one
-    file of ``mb`` MiB of pseudo-random bytes (incompressible, so the download
-    itself is that size), made once and kept in ``cache``."""
+def big_fixture(mb: int, cache: Path, files: int = 1) -> GameFixture:
+    """The fixture of the console's flow: the small game of the tests plus
+    ``mb`` MiB of pseudo-random bytes (incompressible, so the download itself
+    is that size), made once and kept in ``cache``. With ``files`` > 1 the
+    bytes are split over that many files of unequal sizes, so the launcher
+    downloads several at once, as it does the real game (Phase 9: 21 files,
+    four at a time)."""
+    fixture = GameFixture.build()
+    if files <= 1:
+        _add_big(fixture, cache, BIG_NAME, mb << 20, f"ttr-nx2 phase 5 big {mb}", 9)
+        return fixture
+    # Sizes from 1 to 2 shares, the largest first, summing to mb MiB.
+    weights = [2.0 - i / max(files - 1, 1) for i in range(files)]
+    total = mb << 20
+    sizes = [int(total * w / sum(weights)) for w in weights]
+    sizes[0] += total - sum(sizes)
+    for i, size in enumerate(sizes):
+        # bz2 level 1: random bytes do not compress at any level, and the
+        # set is made once in less time.
+        _add_big(fixture, cache, f"nx2-big-{i:02d}.bin", size,
+                 f"ttr-nx2 phase 9 big {mb} {files} {i}", 1)
+    return fixture
+
+
+def _add_big(fixture: GameFixture, cache: Path, name: str, size: int, seed: str,
+             level: int) -> None:
     import bz2
     import hashlib
     import random
-    fixture = GameFixture.build()
-    path = cache / f"{BIG_NAME}.{mb}m.bz2"
+    path = cache / (f"{name}.{size >> 20}m.bz2" if name == BIG_NAME else f"{name}.{size}.bz2")
     meta = path.with_suffix(".json")
     if not (path.exists() and meta.exists()):
         cache.mkdir(parents=True, exist_ok=True)
-        rng = random.Random(f"ttr-nx2 phase 5 big {mb}")
-        comp = bz2.BZ2Compressor(9)
+        rng = random.Random(seed)
+        comp = bz2.BZ2Compressor(level)
         sha_plain = hashlib.sha1()
         with open(path.with_suffix(".tmp"), "wb") as out:
-            for _ in range(mb):
-                block = rng.randbytes(1 << 20)
+            left = size
+            while left:
+                block = rng.randbytes(min(left, 1 << 20))
+                left -= len(block)
                 sha_plain.update(block)
                 out.write(comp.compress(block))
             out.write(comp.flush())
@@ -540,14 +563,12 @@ def big_fixture(mb: int, cache: Path) -> GameFixture:
         data = path.read_bytes()
         meta.write_text(json.dumps({"hash": sha_plain.hexdigest(),
                                     "compHash": hashlib.sha1(data).hexdigest(),
-                                    "size": mb << 20, "size_compressed": len(data)}))
+                                    "size": size, "size_compressed": len(data)}))
     m = json.loads(meta.read_text())
-    data = path.read_bytes()
-    dl = f"{BIG_NAME}.{m['hash'][:10]}.bz2"
-    fixture.downloads[dl] = data
-    fixture.manifest[BIG_NAME] = {"dl": dl, "hash": m["hash"], "compHash": m["compHash"],
-                                  "only": ["linux", "darwin"], "patches": {}}
-    return fixture
+    dl = f"{name}.{m['hash'][:10]}.bz2"
+    fixture.downloads[dl] = path.read_bytes()
+    fixture.manifest[name] = {"dl": dl, "hash": m["hash"], "compHash": m["compHash"],
+                              "only": ["linux", "darwin"], "patches": {}}
 
 
 def flow_script(fixture: GameFixture, user: str, password: str, big: bool) -> str:
@@ -562,7 +583,7 @@ def flow_script(fixture: GameFixture, user: str, password: str, big: bool) -> st
         'expect prompt "purpose":"password" "kind":"secret"',
         f"answer {json.dumps(password)}",
     ]
-    if big:
+    if big and BIG_NAME in fixture.manifest:
         entry = fixture.manifest[BIG_NAME]
         size = len(fixture.downloads[entry["dl"]])
         lines += [
@@ -585,7 +606,8 @@ def serve(args: argparse.Namespace) -> int:
     stage = Path(args.stage)
     test = stage / "data" / "nx2-test"
     test.mkdir(parents=True, exist_ok=True)
-    fixture = big_fixture(args.big_mb, ROOT / "build" / "fixtures") if args.big_mb else GameFixture.build()
+    fixture = (big_fixture(args.big_mb, ROOT / "build" / "fixtures", args.big_files)
+               if args.big_mb else GameFixture.build())
     fake = FakeTTR(stage / "fake", args.scenario, fixture=fixture, bind=(args.bind, args.port)).start()
     shutil.copyfile(fake.certs.ca_pem, test / "ca.pem")
     (test / "redirect.json").write_text(json.dumps({
@@ -596,15 +618,16 @@ def serve(args: argparse.Namespace) -> int:
     (test / "adapter-flow.script").write_text(
         flow_script(fixture, "nx2-fixture-user", "nx2-fixture-Passw0rd", bool(args.big_mb)))
     print(f"fake TTR API for the console ({args.scenario}): {args.bind}:{fake.port}, the console "
-          f"connects to {args.advertise}; big file {args.big_mb} MiB; the first {args.refuse_first} "
+          f"connects to {args.advertise}; big download {args.big_mb} MiB in {args.big_files} "
+          f"file(s); the first {args.refuse_first} "
           f"connection(s) refused; files in {test}", flush=True)
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     stop.wait()
     fake.stop()
-    big = [r for r in fake.requests if BIG_NAME in r.path]
-    print(f"fake TTR API: {len(fake.requests)} requests served; big file asked {len(big)} time(s); "
+    big = [r for r in fake.requests if "nx2-big" in r.path]
+    print(f"fake TTR API: {len(fake.requests)} requests served; big files asked {len(big)} time(s); "
           f"login done: {fake.login_done()}; unexpected: {fake.errors or 'none'}", flush=True)
     return 0
 
@@ -636,6 +659,8 @@ def main() -> int:
     sv.add_argument("--bind", default="0.0.0.0")
     sv.add_argument("--port", type=int, default=28790)
     sv.add_argument("--big-mb", type=int, default=200)
+    sv.add_argument("--big-files", type=int, default=1,
+                    help="split the big download over this many files (Phase 9: 21)")
     sv.add_argument("--scenario", default="success", help="the fake API's scenario (tour: Phase 6)")
     sv.add_argument("--refuse-first", type=int, default=0,
                     help="connections the guest's redirect refuses first (network down)")

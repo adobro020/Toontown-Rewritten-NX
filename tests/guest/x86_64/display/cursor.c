@@ -17,6 +17,7 @@
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdint.h>
+#include <time.h>
 #include "x64gl.h"
 
 // libXcursor's types (Xcursor.h; the x86-64 image has the library, not its
@@ -145,7 +146,13 @@ int main(void)
 	      "the size nearest 8 is not the 16 one");
 	if (ims)
 		images_destroy(ims);
-	for (int frame = 0; frame < 600 && hidden < 5; frame++) {
+	// Ten seconds, not a number of frames: the bench does not wait for a
+	// display's refresh, and on a fast runner 600 frames were over before
+	// the input script's first motion (100 ms after the first poll) came.
+	struct timespec t0, t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t0);
+	for (t = t0; hidden < 5 && t.tv_sec - t0.tv_sec < 10; clock_gettime(CLOCK_MONOTONIC, &t)) {
 		glClearColor(0.1f, 0.2f, 0.6f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT);
 		glXSwapBuffers(g.dpy, g.win);

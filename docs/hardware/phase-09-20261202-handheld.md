@@ -99,13 +99,90 @@ shares its core, and hold the kernel's only processor. This fits all three
 runs but is **not shown yet**: the heartbeat does not say which host
 thread is running.
 
+## What the next build logs (2026-12-03)
+
+The heartbeat (`runtime/host/nx.c`), every 10 s, after the parts above:
+
+- `gx: host threads in N ms`: each host thread that used the processor
+  (the kernel's threads, the timers, gx's and the guest's, the UI, its
+  storage thread, audio, input, the watchdog, the probe), how many ms on
+  each core, its priority and core. A thread that used 5 s or more of the
+  10 is also shown **where it is** (its pc, lr and up to ten callers, as
+  offsets in `build/nx/ttr-nx2.elf` for `addr2line`, or in a guest image).
+- The kernel's memory report is asked on a thread of its own (`probe`):
+  the heartbeat says `the kernel answered in N ms`, or `the kernel has not
+  answered for N ms`. After 15 s without an answer, every thread is shown
+  where it is, once a minute at most.
+- The watchdog runs at 0x2B, above the kernel's threads and the UI (0x2C),
+  so one of them that keeps a core cannot silence it.
+
+**A lead, not a finding:** Chromium NX gives the kernel's threads every core
+(`free_cores()` in its `host_nx.c`) after a start that "hung now and then"
+with all of them tied to one core. TTR NX2 leaves them where `nx_host.c`
+makes them, core -2 at 0x2C, the core and priority of the login UI's thread,
+and Horizon does not time-slice 0x2C. The Phase 6 console run with the UI
+downloaded one 200 MB file without a stop; the real download is 21 files,
+four at a time.
+
+## Next run: the same download from the fake API (no TTR account)
+
+`make download-console` serves 500 MB in 21 files (16 to 32 MB each); the
+launcher downloads them four at a time into `cache/nx2-test/game` (emptied
+first; `game/` is not touched). Checked on the Mac (2026-12-03): the
+unmodified launcher downloaded and checked all 21 files of a 42 MB set
+against it, four at a time.
+
+1. Mac, terminal 1: `make download-console ADVERTISE=<the Mac's IP>`;
+   leave it running (the first start makes the 500 MB set, about a minute).
+2. Console: hbmenu, OunceShell (FTP screen). Mac, terminal 2: `make
+   deploy-gui` (the NRO, the image, the fake's address and CA, and
+   `list.txt` saying `gui`).
+3. Close OunceShell and the game; start the game holding R, hbmenu, TTR NX2.
+4. Log in with any name and password (the fake accepts the first try).
+5. Watch the update screen. If it stops, wait **two minutes** (the heartbeat
+   needs 15 s to call the kernel stuck, then writes where every thread is),
+   note the time and the MB shown, then HOME and close the game.
+6. If it does not stop, it ends at the stub engine's handoff: note that.
+7. OunceShell again; Mac: `make logs`. Before the next real login, `make
+   deploy-play` sets `list.txt` back to `play`.
+
+## Run 4, the fake API's download (2026-12-03, build `84677213a498`)
+
+`make download-console` (500 MB in 21 files) and `make deploy-gui`
+(216,437,663 bytes in 19 s); one login with fake details, accepted at
+26.3 s. **Reproduced without the owner's account:** the four downloads
+started at 26.5 s, the last progress line was at **27.26 s (about 15 MB)**,
+then nothing, to the end of the log at 221 s. The key scan found nothing.
+
+What the heartbeat said:
+
+- **The kernel never answered again** (`has not answered for 10014 ms` at
+  40 s … `191550 ms` at 221 s). The heartbeat itself kept going (0x2B).
+- **Every host thread but one was waiting** (in
+  `svcWaitProcessWideKeyAtomic` or `svcWaitSynchronization`). The one that
+  was not, at 50 s, 110 s and 171 s, is LKL's virtio-net `poll_thread`
+  (`virtio_net.c:148`), each time inside `nat_poll` (`tcp_timers`,
+  `tcp_output`, `queue_slot`), never in a wait: it **runs without stopping**.
+- **It is a kernel thread: priority 0x2C, core 0, mask 0x1**, as are all
+  the kernel's threads, the login UI's thread and the main thread. Horizon
+  does not time-slice 0x2C: on core 0, nothing else at 0x2C runs.
+- The UI drew 0 frames in most 10 s windows after 30 s; one free-space call
+  took 60,495 ms. The four download threads sat in `read` (syscall 63).
+- The per-core CPU counts were 0 for every thread, including during the
+  download: `InfoType_ThreadTickCount` with a core number does not count on
+  this console. The next build should read the total (`-1`), as gx's own
+  report does.
+
+**Cause (from the code, consistent with every run).** `poll_thread` loops:
+`nat_poll` returns "RX" at once whenever the NAT has frames queued for the
+kernel, and `virtio_process_queue` can hand them over only if the kernel has
+posted receive buffers. With four fast downloads the receive ring fills; the
+kernel would refill it on one of its own threads, all on core 0 at 0x2C,
+behind `poll_thread`, which never waits. So the ring is never refilled,
+`poll_thread` spins forever, and core 0's other threads (the kernel, the
+UI) never run again: a livelock. One download at a time (Phases 5 and 6)
+never filled the ring.
+
 ## Pending
 
-- A heartbeat that names the thread that runs: CPU time, priority and core
-  of every host thread (the runtime already reads CPU time per thread), and
-  the kernel memory report moved to a thread of its own so the heartbeat
-  never waits on the kernel.
-- A way to reproduce it without the owner's account: the fake TTR API
-  (`tools/fake_ttr_api/`, used on the console since Phase 4) serving a
-  download of a few hundred MB.
-- Then this record's verdict on the cause.
+- The fix, then the fake run again, then the real login.

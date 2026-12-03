@@ -517,6 +517,22 @@ rest on:
   syscall-cost and hostfs reports every 10 s: TTR NX2's heartbeat now does
   the same); `gx/nat.c` (`struct tcp_conn`: `buf_len` is what came from
   the host and the guest has not acked, `guest_window` its last window).
+  For the heartbeat's host threads (after console run 3, 2026-12-03):
+  `gx/host_nx.c` `know_thread()`/`forget_thread()` (every thread by its
+  handle), `report_where()` (pause with `svcSetThreadActivity`, read with
+  `svcGetThreadContext3`, let go before logging; frames walked through
+  `svcQueryMemory`), `report_address()` (offsets from `_start`, for
+  `ttr-nx2.elf`), `kernel_probe()` (the kernel asked on a thread of its
+  own: "a kernel that has stopped never answers") and
+  `create_kernel_thread()` (wraps `lkl_host_ops.thread_create`; upstream
+  also gives those threads every core with `free_cores()`, "a start that
+  hung now and then … the kernel's threads and ours were all tied to one
+  core": **not** done here yet, see the Phase 9 hardware record);
+  `nro/source/nx_host.c` (kernel threads made at priority 0x2C on core -2,
+  `NX_THREAD_CORE`; timers at 0x20, told to `gx_know_thread()`, a weak
+  symbol; `nx_thread_join()` closes the handle). libounce's
+  `switch/kernel/svc.h`: `InfoType_ThreadTickCount` takes a core number
+  (`TickCountInfo_Core0`–`3`) or `TickCountInfo_Total`.
 - **The engine itself (TTREngine, build `91bff107`)**, as recorded in
   `docs/recon/engine-91bff107.md`: it opens `libXcursor.so.1` at run time
   and loads its cursor through `XcursorXcFileLoadImages`,

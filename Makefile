@@ -201,7 +201,14 @@ gui-console: venv
 	@[ -n "$(ADVERTISE)" ] || { echo "gui-console: no address; ADVERTISE=<this Mac's IP>" >&2; exit 1; }
 	$(VENV)/bin/python tools/drive.py serve --advertise $(ADVERTISE) --bind 0.0.0.0 --port 28790 \
 	  --stage $(CONSOLE_STAGE6) --big-mb $(or $(BIG_MB),200) --scenario $(or $(SCENARIO),tour) \
-	  --refuse-first $(or $(REFUSE),3)
+	  --refuse-first $(or $(REFUSE),3) $(if $(BIG_FILES),--big-files $(BIG_FILES))
+
+# Phase 9 (docs/hardware/phase-09-20261202-handheld.md): the real download's
+# shape against the fake API, without a TTR account: one login (any name and
+# password), then 500 MB in 21 files, downloaded four at a time by the
+# launcher into cache/nx2-test/game. Upload with make deploy-gui.
+download-console:
+	$(MAKE) gui-console BIG_MB=$(or $(BIG_MB),500) BIG_FILES=$(or $(BIG_FILES),21) SCENARIO=success REFUSE=0
 
 deploy-gui:
 	@[ -e $(CONSOLE_STAGE6)/data/nx2-test/redirect.json ] || \
