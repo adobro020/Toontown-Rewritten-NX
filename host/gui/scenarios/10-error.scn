@@ -3,7 +3,7 @@
 # returns home.
 config notice-accepted
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
-guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"status","text":"an adapter line from before the command","severity":"info","source":"adapter"}
 guest {"type":"ready"}
 press A

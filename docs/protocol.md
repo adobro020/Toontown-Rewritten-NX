@@ -28,7 +28,7 @@ this protocol instead, and so does the game start.
 |---|---|---|
 | `hello` | `protocol` (1), `adapter` (version), `build` (`debug`/`release`), `test_redirect` (bool) | first line, before the launcher's modules are imported |
 | `accounts` | `accounts`: `[{number, username}]` | stored accounts (never passwords); after start and after every command |
-| `settings` | `stored_accounts`, `encrypted`, `install_dir`, `accounts` (count), `writable` (setting names the host may set) | after start, after every command, and for `get_settings` |
+| `settings` | `stored_accounts`, `install_dir`, `accounts` (count), `writable` (setting names the host may set) | after start, after every command, and for `get_settings` |
 | `ready` | — | waiting for a command |
 | `prompt` | `id`, `kind`, `purpose`, `label`, `context`, kind's bounds, optional `error`, `options` | an answer is needed (below) |
 | `status` | `text`, `severity` (`info`/`warn`/`error`), `source` (`launcher`/`adapter`) | a line the launcher printed, with its wording, or the adapter's own |
@@ -63,7 +63,9 @@ prompt (the login UI also accepts one string).
 
 `purpose` is a stable key from `guest/adapter/nx2_contract.py` (the UI
 chooses its screen by it, never by `label`): `username`, `password`,
-`token` (2FA or ToonGuard), `new_password`, `master_password`,
+`token` (2FA or ToonGuard), `new_password`, `master_password` (asked only
+once, at start, to move accounts saved by a build with a master password:
+ADR 0026),
 `new_master_password`, `account`, `confirm_create_dir`,
 `confirm_remove_encryption`, `confirm_keyring`, `install_path`; `unknown`
 for a prompt not in the contract (the drift check prevents that). `label` is
@@ -88,12 +90,12 @@ Commands:
 
 | command | fields | what runs |
 |---|---|---|
-| `play` | optional `account` (1-based) | `Launcher.prepare_login()`: stored account (asks `account` if more than one and none given, then the master password) or typed `username`/`password`; then 2FA/ToonGuard, the queue, the patcher, the handoff |
-| `add_account` | — | the first time: `Encrypt.manage_password_encryption()` (`new_master_password`), then `Launcher.add_account()` |
+| `play` | optional `account` (1-based) | `Launcher.prepare_login()`: stored account (asks `account` if more than one and none given; the password comes from the account file, ADR 0026) or typed `username`/`password`; then 2FA/ToonGuard, the queue, the patcher, the handoff |
+| `add_account` | — | `Launcher.add_account()`: `username`, `password`, saved to the account file through the keyring (ADR 0026) |
 | `change_password` | — | `Launcher.change_account()` |
 | `remove_account` | — | `Launcher.remove_account()` |
 | `get_settings` | — | sends `settings` |
-| `set_setting` | `name`, `value` | only `use-stored-accounts` (bool); turning it on without a master password asks for one. Refused: `use-password-encryption`, `use-os-keyring`, `ttr-dir`, `display-logging` |
+| `set_setting` | `name`, `value` | only `use-stored-accounts` (bool); no question. Refused: `use-password-encryption`, `use-os-keyring`, `ttr-dir`, `display-logging` |
 | `quit` | — | exit 0 |
 
 **Cancel.** `cancel: true` on a prompt that upstream itself can cancel ("…

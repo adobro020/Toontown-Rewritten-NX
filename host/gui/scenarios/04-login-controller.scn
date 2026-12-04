@@ -6,7 +6,7 @@ config notice-accepted
 free-space 23456789012
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
 guest {"type":"accounts","accounts":[]}
-guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
 expect focus "Log in"
 press A

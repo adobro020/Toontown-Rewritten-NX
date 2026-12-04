@@ -104,7 +104,8 @@ Linux binaries inside one Horizon homebrew process**.
   `helper.quit_launcher()`, `webbrowser.open()`, `tqdm`/`thread_map`.
 - `launcher.json` is stored next to `helper.py` (`get_launcher_path()`).
 - Passwords go to the OS keyring by default, or into `launcher.json`
-  optionally encrypted with a master password (Argon2id → Fernet).
+  optionally encrypted with a master password (Argon2id → Fernet). (This
+  project: no master password since ADR 0026; a scrambled file on the card.)
 - `Patcher._get_system()` uses `sys.platform`; `'linux'` selects the Linux
   files. Downloads are staged through `tempfile`.
 - `Launcher._start_game()` sets `TTR_GAMESERVER` and `TTR_PLAYCOOKIE` in the

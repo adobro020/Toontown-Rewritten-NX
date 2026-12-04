@@ -16,7 +16,6 @@
 #include "log.h"
 #include "ui_internal.h"
 
-#define NOTICE_VERSION 1
 #define SILENCE_NS 300000000ULL     // spinner after 300 ms without a message
 #define SPIN_STEP_NS 125000000ULL
 #define FREE_EVERY_NS 2000000000ULL
@@ -62,7 +61,7 @@ static void settings_load(ui *u)
         log_printf("ui: %s unreadable; defaults used\n", path);
         return;
     }
-    u->notice_ok = json_int(json_root(d), "notice", 0) >= NOTICE_VERSION;
+    u->notice_ok = json_int(json_root(d), "notice", 0) >= UI_NOTICE_VERSION;
     u->game_log = json_bool(json_root(d), "game_log", 1);
     json_free(d);
 }
@@ -79,7 +78,7 @@ static void settings_save(ui *u)
         log_printf("ui: cannot write %s\n", tmp);
         return;
     }
-    fprintf(f, "{\"notice\":%d,\"game_log\":%s}\n", u->notice_ok ? NOTICE_VERSION : 0,
+    fprintf(f, "{\"notice\":%d,\"game_log\":%s}\n", u->notice_ok ? UI_NOTICE_VERSION : 0,
             u->game_log ? "true" : "false");
     fclose(f);
     remove(path);
@@ -131,7 +130,11 @@ static void back_to_activity(ui *u)
 {
     clear_prompt(u);
     u->last_msg_ns = now(u);
-    set_screen(u, u->activity);
+    // A question while the launcher starts (no command yet: the one-time
+    // master password of ADR 0026) goes back to the starting screen, which
+    // "ready" turns into home; the busy screen would wait for a result that
+    // never comes.
+    set_screen(u, !u->command[0] && !u->ready ? SCR_STARTING : u->activity);
 }
 
 static void answer_value(ui *u, const char *json_value, int secret)
@@ -491,7 +494,6 @@ void ui_guest_line(ui *u, const char *line, size_t len)
         const json_value *w = json_get(m, "writable");
         u->have_settings = 1;
         u->stored_accounts = json_bool(m, "stored_accounts", 0);
-        u->encrypted = json_bool(m, "encrypted", 0);
         u->store_writable = 0;
         if (w && w->type == JSON_ARRAY)
             for (size_t i = 0; i < w->length; i++)
@@ -668,8 +670,8 @@ static void act(ui *u, int id)
             send_command(u, "change_password", NULL);
         } else if (id == ID_REMOVE) {
             send_command(u, "remove_account", NULL);
-        } else if (id == ID_MASTER) {
-            open_info(u, INFO_MASTER);
+        } else if (id == ID_SAVED) {
+            open_info(u, INFO_SAVED);
         } else if (id == ID_GAMELOG) {
             u->game_log = !u->game_log;
             settings_save(u);
@@ -909,7 +911,7 @@ const char *ui_screen_name(const ui *u)
     case SCR_QUEUE: return "queue";
     case SCR_UPDATE: return "update";
     case SCR_SETTINGS: return "settings";
-    case SCR_INFO: return u->info == INFO_MASTER ? "master-info" : "storage";
+    case SCR_INFO: return u->info == INFO_SAVED ? "saved-info" : "storage";
     case SCR_LICENCES: return "licences";
     case SCR_LINK: return u->back_to == SCR_SETTINGS && !strcmp(u->link_url, u->url) ? "about" : "link";
     case SCR_ERROR: return "error";

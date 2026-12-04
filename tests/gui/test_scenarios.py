@@ -87,7 +87,7 @@ def test_no_secret_in_the_ui_log(runner: Path, tmp_path: Path) -> None:
             if "kind=secret" in prompt:
                 asked += 1
                 assert "(password mode)" in line, (prompt, line)
-    assert asked >= 8, asked
+    assert asked >= 6, asked
 
 
 def test_every_message_type_has_a_scenario() -> None:

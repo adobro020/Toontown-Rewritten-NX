@@ -1,24 +1,15 @@
-# Add account: create a master password (screen 5), username, password, the
+# Add account: username, password (no master password, ADR 0026), the
 # result (ok) and the accounts message: back home with upstream's line.
 config notice-accepted
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
 guest {"type":"accounts","accounts":[]}
-guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
 press RIGHT
 expect focus "Add account"
 press A
 expect sent "command":"add_account"
 expect text "Adding an account"
-guest {"type":"prompt","id":1,"kind":"secret","purpose":"new_master_password","label":"Create a master password","context":["You can use a master password to encrypt your stored accounts."],"max_length":256}
-expect screen master-password
-expect text "it cannot be recovered"
-snap new-master-password
-keyboard "Master-Key-77"
-press A
-expect keyboard password
-expect sent "id":1 "value":"Master-Key-77"
-guest {"type":"settings","stored_accounts":true,"encrypted":true,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"prompt","id":2,"kind":"text","purpose":"username","label":"Enter username to store or 0 to cancel","context":[],"max_length":256}
 keyboard "fixture-user"
 press A
@@ -28,17 +19,13 @@ keyboard "S3cret-Passw0rd!"
 press A
 expect keyboard password
 expect sent "id":3
-guest {"type":"prompt","id":4,"kind":"secret","purpose":"master_password","label":"Enter your master password","context":[],"max_length":256}
-keyboard "Master-Key-77"
-press A
-expect sent "id":4
 guest {"type":"status","text":"Account has been added.","severity":"info","source":"launcher"}
 guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
-guest {"type":"settings","stored_accounts":true,"encrypted":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
+guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
 guest {"type":"result","command":"add_account","outcome":"ok"}
 guest {"type":"ready"}
 expect screen home
 expect text "Account has been added."
 expect text "Play as fixture-user"
 snap home-added
-expect keyboard-calls 4
+expect keyboard-calls 2
