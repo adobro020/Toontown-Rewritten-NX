@@ -9,6 +9,11 @@ docked runs). Two sessions, which may be on the same day:
 - **B. Life cycle** (about 45 minutes): sleep, HOME, a lost connection, a
   close from the HOME menu, and the notice the next start shows.
 
+**Skipped by your decision of 2026-12-03** (after the download fix passed
+with the fake API, run 5b): sessions A and B are not run in Phase 9.
+Phase 10's engine run repeats them with the recompiler; this checklist is
+its starting point.
+
 The bench rehearsal (`docs/hardware/phase-09-bench-run.md`) is skipped by
 your decision of 2026-12-02: this is the first run with a login, so the
 whole log matters, even from a run that fails early.

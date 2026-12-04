@@ -234,4 +234,6 @@ one scripted login was used by run 4).
   says so on screen (a warning); test
   `tests/adapter/test_scenarios.py::test_empty_settings_left_by_a_crash`
   (empty and 225 zeros; both fail without the change).
-- The real login (checklist A3 onwards: `make deploy-play`).
+- The real login and the engine on the console: **skipped by the owner's
+  decision (2026-12-03)**, left to Phase 10's engine run. The console has
+  build `e83d6b8be710` and `list.txt` saying `play` (uploaded, not run).
