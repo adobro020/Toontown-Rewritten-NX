@@ -38,3 +38,7 @@ void budget_mapped(uint64_t addr, uint64_t len, int mapped, int prot);
 // Whether any page of [addr, addr+len) is executable for the host now.
 int budget_any_exec(uint64_t addr, uint64_t len);
 void budget_get(struct budget_peaks *out);
+// A staged-JIT region was made (+1) or let go (-1) (Phase 10): one of RO's
+// code mappings each, shared with the images' (C2), and its mappings'
+// kernel blocks (C6: the execute view, the staging buffer, RO's backing).
+void budget_jit_regions(int delta);

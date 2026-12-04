@@ -81,6 +81,8 @@
 #include "bridge.h"
 #include "log.h"
 #include "bench_av.h"
+#include "bench_jit.h"
+#include "jit.h"
 
 // ---------- the console's numbers (ADR 0010) ----------
 
@@ -237,6 +239,13 @@ static void violation_exit(int c)
 		   c > 0 && c <= 6 && constraint_text[c] ? constraint_text[c] : "?");
 	log_flush();
 	_exit(100 + c);
+}
+
+// The staged JIT's rules (Phase 10): executable memory only as RO gives it
+// and as kaiHEN says to use it (C2).
+static void jit_violation(void)
+{
+	violation_exit(2);
 }
 
 void host_violation(int constraint, const char *what, uint64_t addr, uint64_t len)
@@ -670,6 +679,7 @@ void host_exit(int code)
 		code = runlist_failures() ? 1 : 0;
 	}
 	hostpipes_finish();
+	jit_service_report("at exit");
 	report_budgets("at exit");
 	if (session_game_lines_dropped())
 		log_printf("gx: %lu line(s) of the engine's output not kept (game log off)\n",
@@ -733,6 +743,8 @@ static void on_fault(int sig, siginfo_t *info, void *uctx)
 		if (fixed)
 			return;
 	}
+	if (sig == SIGSEGV && jit_service_owns_x(addr))
+		put_text("nx2jit: a store to a JIT execute mapping: only RO writes there (C2)\n");
 	if (nx2like)
 		put_text("nx2like: C1: a fault in the guest (the console would end the process here "
 			 "without a word)\n");
@@ -1147,6 +1159,8 @@ int main(int argc, char **argv)
 	}
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
+	// Phase 10: staged JIT regions for Box64's recompiler.
+	bench_jit_start(nx2like, jit_violation);
 	// Phase 8: display, audio and input for the guest's shims.
 	if (bench_av_start())
 		return 1;

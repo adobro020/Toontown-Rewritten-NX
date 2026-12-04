@@ -209,6 +209,81 @@ struct nx2host_input_set {
 	int32_t x, y;              // the pointer as the program last placed it
 };
 
+// ---------------------------------------------------------------------------
+// jit (version 1, Phase 10; ADR 0025, docs/jit-design.md): staged JIT regions
+// for Box64's recompiler. A region is an execute mapping X (read and execute;
+// never writable by the guest) and a separate staging buffer S (read and
+// write, not an alias of X), with X = S + (x - s) throughout. Bytes become
+// executable when published (copied S -> X by the platform: RO on the
+// console). A publish invalidates the instruction cache of the calling
+// thread only: every other thread syncs (NX2HOST_JIT_SYNC) before it enters
+// code published after its last sync. The host counts publishes in a global
+// epoch, readable by the guest at info.epoch, so a thread can tell cheaply
+// whether it is behind.
+#define NX2HOST_JIT_INFO 1         // out: struct nx2host_jit_info
+#define NX2HOST_JIT_REGION 2       // in: struct nx2host_jit_region (size); out: the same, filled
+#define NX2HOST_JIT_PUBLISH 3      // in: struct nx2host_jit_publish, then its ranges; out: struct nx2host_jit_epochs
+#define NX2HOST_JIT_SYNC 4         // out: struct nx2host_jit_epochs (this thread's, after)
+#define NX2HOST_JIT_STATS 5        // out: struct nx2host_jit_stats
+#define NX2HOST_JIT_VIOLATION 6    // in: struct nx2host_jit_violation (the guest's own checks)
+#define NX2HOST_JIT_MAX_REGIONS 16 // the prompt's budget for the recompiler (C2: RO's 512 are shared)
+#define NX2HOST_JIT_MAX_RANGES 64  // ranges per publish
+
+struct nx2host_jit_info {
+	uint32_t size;
+	uint32_t max_regions;      // how many regions the host gives at most
+	uint64_t epoch;            // address of the global publish epoch (uint64_t, host memory)
+	uint32_t check;            // 1: the guest should check every entry (the bench's nx2-like mode)
+	uint32_t host;             // 1: PC bench, 2: Switch 2
+	uint64_t latency_ns;       // what a 4 KB publish costs on this host (informative)
+};
+
+struct nx2host_jit_region {
+	uint32_t size;
+	uint32_t id;               // out: 1..max_regions
+	uint64_t bytes;            // in: wanted (a multiple of 64 KB); out: given
+	uint64_t s;                // out: the staging buffer (the guest writes here)
+	uint64_t x;                // out: the execute mapping (the guest jumps here)
+};
+
+struct nx2host_jit_range {
+	uint64_t offset;           // from the region's start
+	uint64_t bytes;
+};
+
+struct nx2host_jit_publish {
+	uint32_t size;             // of this header
+	uint32_t id;               // the region
+	uint32_t count;            // ranges that follow, 1..NX2HOST_JIT_MAX_RANGES
+	uint32_t pad;
+};
+
+struct nx2host_jit_epochs {
+	uint32_t size;
+	uint32_t pad;
+	uint64_t epoch;            // the global epoch after the call
+	uint64_t seen;             // this thread's: everything up to it is safe to enter
+};
+
+struct nx2host_jit_stats {
+	uint32_t size;
+	uint32_t regions;          // made so far (each one code mapping, C2)
+	uint64_t bytes;            // of X in them (as much again of staging)
+	uint64_t publishes, published, publish_ns;   // count, bytes, time spent
+	uint64_t syncs, synced_ranges, wraps;        // syncs that invalidated, ranges, journal overruns
+	uint64_t violations;       // reported by the guest or found by the host
+	uint64_t epoch;
+};
+
+enum { NX2HOST_JIT_V_ENTRY = 1, NX2HOST_JIT_V_COUNTER = 2, NX2HOST_JIT_V_RANGE = 3 };
+struct nx2host_jit_violation {
+	uint32_t size;
+	uint32_t kind;             // NX2HOST_JIT_V_*
+	uint64_t x;                // where (an address in X)
+	uint64_t block_epoch;      // the epoch the code was published at
+	uint64_t thread_epoch;     // what the entering thread had seen
+};
+
 // The host's ABI (NX2HOST_ABI), or -1 if there is no host (not under gx).
 int nx2host_version(void);
 int nx2host_ping(enum nx2host_ns ns, uint32_t value, struct nx2host_ping *out);
