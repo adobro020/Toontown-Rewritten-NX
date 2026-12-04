@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-03 (Phase 9: bench done; the console's download stop found and fixed, the fake 500 MB download passes; the real login and engine run skipped by the owner, left to Phase 10's engine run; Phase 10 next).
+Last updated: 2026-12-03 (Phase 10: Box64's recompiler on the staged JIT, bench done, G6 passed on the bench at 33.5× the interpreter; console session 1 pending the owner; the engine's console session skipped by the owner, to Phase 11).
 
 ## Feasibility gates
 
@@ -11,7 +11,7 @@ Last updated: 2026-12-03 (Phase 9: bench done; the console's download stop found
 | G3 | Console gives enough memory, JIT regions, GL, sockets, keyboard applet? | Phase 1 | **passed with limits** (2026-11-29, handheld) | guest memory 8,512 MiB once the heap is given back; JIT regions up to 256 MB, range publish 0.024–0.55 ms, but only ~270 small scattered regions live; GL 4.6 Compatibility Profile with fixed-function when asked for explicitly; DNS + TCP 443 work; software keyboard in text and password modes. Kernel blocks refused at ~10,460 (2 MB system resource). Budgets below. `docs/hardware/probe-summary.md`, `docs/hardware/probe-20261129-handheld.json`. Docked and the destructive probes not run (owner's decision) |
 | G4 | Python 3.12 with `cryptography` and `requests` runs on gx on the console? | Phase 4 | **passed** (2026-11-29, handheld) | console, build `da00f68669b5`: `tests done: 9 passed, 0 failed, of 9`: the launcher's 23 imports and its own 4 (1.905 s from start to "imports done"), TLS with the certificate checked and refused when it should be, Fernet and Argon2id with the launcher's parameters, the keyring backend, folder listings, eight downloads at once, the 100 MB patch work; 19 code mappings of 512. Two earlier attempts failed outside Python (the test's server; the arena), both fixed with tests. Bench: plain and nx2-like 10 of 10. `docs/hardware/phase-04-20261129-handheld.md` |
 | G5 | Box64 interpreter runs real x86-64 programs on gx with no signals? | Phase 7 | **passed** (2026-12-01, handheld) | console, build `aa1848d5761a`: `tests done: 15 passed, 0 failed, of 15`. Our x86-64 programs under Box64 (interpreter only): dynamic and static, threads and TLS, SSE/x87, allocator, `dlopen` of an x86-64 library, C++ exceptions and `std::thread`, setjmp, clocks, files on the card's `game/`, 1 MB through the NAT to the Mac, signal handlers never called, ptrace(TRACEME) = 0. Benchmark **88.2** (the bench's M4: about 400). Kernel blocks at most 347 of 8,000, code mappings at most 10 of 512, no shared memory, no counter reads to rewrite. Bench, plain and nx2-like: the same 15, and Box64's own suite 30 of 34 with the other 4 classified. **No start-up step and no test needs a delivered signal.** `docs/hardware/phase-07-20261201-handheld.md`, `docs/box64-notes.md`, `docs/perf/box64.md` |
-| G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | open | — |
+| G6 | Staged-JIT dynarec passes Box64's tests and gives ≥ 10× the interpreter? | Phase 10 | **bench passed (2026-12-03); console pending human** | bench, nx2-like (the console's rules modelled: separate staging, execute views never written, the console's publish time, every block entry checked): Box64's suite 30 of 34 with the recompiler (the interpreter's set), our 17 x86-64 programs pass, the comparison with the interpreter shows only stock Box64's own divergences, a ten-minute eight-thread stress with 9 million functions written has 0 violations, one 64 MB region; **benchmark 33.5× the interpreter** (8,256 against 246). The real engine reaches its window in 40 s (interpreter 131 s). Console: session 1 of `docs/hardware/phase-10-checklist.md` (score ≥ 882 needed); the engine on the console is Phase 11's (owner's decision). `docs/jit-design.md`, `docs/perf/box64.md`, `docs/perf/engine.md` |
 | G7 | Game playable at Phase 11 frame-rate targets? | Phase 11 | open | — |
 | G8 | Public release acceptable to the TTR team's rules? | before Phase 12 (human) | open (partly decided) | 2026-11-24: the human chose to make the **repository public** now. Whether a public *release* is acceptable to the TTR team is still open and still needed before Phase 12. |
 
@@ -29,7 +29,7 @@ Last updated: 2026-12-03 (Phase 9: bench done; the console's download stop found
 | 7 | Box64 interpreter (G5) | **done** (2026-12-01; console 15 of 15, handheld; merged in adobro020/ttr-nx2#28) | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-20261201-handheld.md` |
 | 8 | Display, audio, input | **done** (2026-12-02; bench, two handheld console runs; the five-minute sound check skipped by the owner's decision) | see below; `docs/display-audio-input.md`; `docs/controls.md`; ADRs 0015-0017; `docs/hardware/phase-08-checklist.md` |
 | 9 | First boot | **bench done; console: the download fixed and passed with the fake API (run 5b); the real login and the engine on the console skipped by the owner's decision (2026-12-03), left to Phase 10's engine run** | see below; ADRs 0018-0023; `docs/perf/engine.md`; `docs/hardware/phase-09-bench-run.md`, `docs/hardware/phase-09-checklist.md` |
-| 10 | Staged-JIT dynarec (G6) | not started | |
+| 10 | Staged-JIT dynarec (G6) | **bench done (G6 passed on the bench, 33.5×); console session 1 pending human; the engine's console session skipped by the owner (to Phase 11)** | see below; ADR 0025; `docs/jit-design.md`, `docs/perf/box64.md`, `docs/perf/engine.md`, `docs/hardware/phase-10-checklist.md` |
 | 11 | Playable (G7) | not started | |
 | 12 | Release (G8) | not started | |
 
@@ -582,6 +582,69 @@ now on by default (ADR 0019 amended), redacted; the raw file with the token
 stays in memory. Tests: `test_session_c.py` (the default), GUI scenario 14
 (the toggle on, then off), the engine test (off when saved off; on with no
 `ui.json`).
+
+### Phase 10 acceptance
+
+Branch `phase-10/staged-jit` (from `origin/main`, with PRs #46 and #47
+merged in). Box64's ARM64 recompiler on kaiHEN's staged JIT: Box64 writes
+its code in a staging buffer and the host publishes it to an execute
+mapping Box64 never writes (C2), one publish per block, a publish epoch so
+other threads refetch before entering new code, no write-protection
+(file-backed x86 text immutable, other x86 code CRC-checked on every
+entry), no patching of published code. Design: `docs/jit-design.md`
+(written before the code), ADR 0025. Box64 patches 0004-0011
+(`box64/series.sh check`: 11 apply cleanly to v0.4.4). Host: the bridge's
+`jit` namespace (`host/bridge/jit.c`), the bench's model of the console's
+rules (`runtime/host/bench_jit.c`), the console's half over libounce's Jit
+API and `kaihenJitPublishRanges` (`runtime/host/nx_jit.c`, not run on the
+console yet). One Box64 binary, two profiles: the recompiler
+(`/etc/box64.box64rc`, the default) and Phase 7's interpreter
+(`/etc/box64-interpreter.box64rc`, through `BOX64_RCFILE`).
+
+| Criterion | State | Evidence |
+|---|---|---|
+| The audit lists every site in the four categories with file, function and disposition | **done** | `docs/jit-design.md` §10 (A: addresses from the emit pointer; B: writes into emitted code; C: memory protection and the fault handler) and §9 (D: system registers), each site changed, moved or not needed with the reason |
+| Bench nx2-like: no divergence in the comparison mode across the Phase 7 programs; Box64's suite passes at least the interpreter's set | **done** (final build, 2026-12-03) | `BOX64_DYNAREC_TEST=1 tests/bench/box64.sh nx2like`: `box64 nx2like: 22 passed, 0 failed`. The only divergences are the ones **stock Box64 v0.4.4 has itself** on Linux without the staged JIT, in the same number (the benchmark 768,000: XMM registers left stale; suite tests 16, 17, 22, 30, 31: MXCSR and x87 exception flags), and those of programs that race with the comparison (smc, the suite's thread test). The script checks each log against stock's count. Suite with the recompiler: 30 of 34, the same 30 as the interpreter, the other 4 classified (fork, exec, signals) |
+| The bench JIT layer reports zero violations across the suite, including the ten-minute thread stress | **done** | `STRESS=600 tests/bench/box64.sh nx2like` (the build before the last no-host-only fix, gx path identical): `22 passed, 0 failed`; `jitstress for 600 s: 8 threads, 45,346,422 calls, 9,072,602 functions written, 10,192 shared rewrites, 2,216 library cycles`; `staged JIT: in 52 runs, violations 0, at most 1 region(s)`; every block entry checked against the thread's epoch in nx2-like mode |
+| Benchmark with the recompiler ≥ 10× the interpreter on the bench | **done: 33.5×** (nx2-like; 34.9× plain) | `make box64-perf` (`docs/perf/box64.md`), final build: recompiler on gx nx2-like 8,256.2, interpreter profile 246.1 (medians of three); ours at 87% of stock Box64's recompiler (9,465.1); the interpreter profile within 1.2% of stock's interpreter (Phase 7's criterion still met) |
+| JIT regions ≤ 16 mappings; total with native libraries reported and under the cap; staging overhead reported | **done** | every run of the suite and the stress: 1 region of 64 MB (default cap 4, hard cap 16); code mappings at most 12 of 512 with the libraries; the engine at most 28 of 512. Staging: as much again as each region (64 MB), host memory, not executable |
+| The interpreter profile still passes its suite | **done** | `PROFILE=interpreter tests/bench/box64.sh nx2like`: `20 passed, 0 failed` (17 of 17, suite 30 of 34); `make test-nx2like` now runs it |
+| Hardware: the Phase 7 x86-64 tests and benchmark pass with the recompiler, publish statistics in the log | **pending human** (session 1) | `docs/hardware/phase-10-checklist.md`: 17 programs and the benchmark; G6 on the console needs a score ≥ 882 (10× Phase 7's 88.2). Build for it: `f0abc3d` (NRO `923d2b7d…`, root `e884617b…`) |
+| Hardware: the engine reaches a playground and runs thirty minutes; frame rates beside the interpreter baseline | **skipped by the owner's decision (2026-12-03)**: to Phase 11 | the bench instead: the real engine with the recompiler, offline, reaches its window **40 s** after the handoff (interpreter 131 s) and holds 38–40 fps at the title (llvmpipe-bound, as the interpreter's 40); `docs/perf/engine.md` |
+| G6 marked in `docs/STATUS.md` | **bench passed; console pending human** | gate table above |
+
+Found and fixed on the way, each with the test that caught it:
+
+- **Two threads failing the same block's check at once** worked on a
+  block the first had freed and the allocator had reused (jitstress: a
+  crash in `InvalidDynablock`): patch 0011 looks the block up again under
+  the lock; the deferred-free ring is 2048 deep under NX2JIT.
+- **The exit's flush of that ring read through cleared entries** (smc
+  faulted at exit, address 8; an upstream bug the heavier use exposed):
+  patch 0011.
+- **`cntpct_el0` traps at EL0 on the bench's VM** (x64-time: SIGILL): RDTSC
+  uses Box64's software counter under NX2JIT (patch 0010); the emitted
+  fallback reads `cntpct_el0`, never `cntvct_el0` (C4).
+- **Suite tests 16, 17, 30, 31, 32 differed** under the recompiler: upstream
+  runs them with `BOX64_DYNAREC_FASTNAN/FASTROUND/X87DOUBLE/CALLRET` set;
+  `tests/bench/box64.sh` now does the same.
+- **The tested-block statistic was never counted** (patch 0007), and
+  **Box64 run directly on Linux** (the local model, no host) faulted on its
+  first block: Box64's own `mmap` hook dropped `PROT_EXEC` from the local
+  execute view (patch 0005). Neither touched gx or the console.
+
+Found, not fixed here: issue #48 (Box64 v0.4.4 crashes when threads
+`dlopen` and `dlclose` x86-64 libraries at once, interpreter too; jitstress
+serializes its library cycles). Not done: tuning (§13: the defaults pass
+and give 33.5×; publish batching, region size, CALLRET and BIGBLOCK
+are measured once the console's numbers exist) and the translation cache
+(§14: evaluated, not built). gx-bench does not report the JIT's statistics
+when stopped by a signal (the engine measurement); the console's heartbeat
+does.
+
+Decided by the owner (2026-12-03): the engine's console session (Phase 9's
+sessions A and B with the recompiler) is skipped; Phase 11's first console
+run is the first run of the real game on the console.
 
 ## Budgets from Phase 1 (G3 passed with limits; later phases must respect them)
 

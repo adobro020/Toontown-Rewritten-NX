@@ -1,4 +1,4 @@
-# Box64 on gx: measurements (Phase 7)
+# Box64 on gx: measurements (Phase 7: the interpreter; Phase 10: the recompiler)
 
 Bench: Apple M4 Mac, docker/bench-arm64 (native arm64, no qemu-user), six
 processors. The benchmark is ours: `tests/guest/x86_64/bench.c`, four fixed
@@ -34,6 +34,45 @@ interpreter on the same container — met: −0.8% (plain), −0.0% (nx2-like),*
 inside the run-to-run spread (about 4%). gx adds nothing measurable to
 emulated work: the interpreter makes no syscalls in its loop, and gx's
 cost is per syscall and per mapping.
+
+## The recompiler on the staged JIT (Phase 10, 2026-12-03)
+
+`make box64-perf` on the final build (Box64 `box64/patches` 0001-0011),
+the Mac otherwise idle, median of three; `build/perf/box64.txt`. The Mac
+scored lower than on 2026-12-02 across the board (native 13,271 against
+22,682), so compare within a row set, not with the table above.
+
+| Run | Score | Runs |
+|---|---|---|
+| native aarch64 | 13,270.6 | 13,270.6 / 13,170.8 / 13,276.6 |
+| stock Box64 v0.4.4, recompiler | 9,465.1 | 9,477.0 / 9,465.1 / 9,463.8 |
+| stock Box64 v0.4.4, interpreter | 243.2 | 250.8 / 241.1 / 243.2 |
+| ours, recompiler, on Linux (nx2jit's local model, no host) | 7,863.8 | 8,877.6 / 7,860.0 / 7,863.8 |
+| **ours, recompiler, on gx, plain** | **8,441.3** | 9,012.0 / 8,441.3 / 7,804.3 |
+| **ours, recompiler, on gx, nx2-like** (the console's rules and publish time) | **8,256.2** | 8,334.2 / 8,256.2 / 7,590.0 |
+| ours, interpreter profile, on gx, plain | 242.0 | 243.3 / 240.0 / 242.0 |
+| ours, interpreter profile, on gx, nx2-like | 246.1 | 237.8 / 246.1 / 247.3 |
+
+- **G6's bench criterion, recompiler at least ten times the interpreter:
+  met, 33.5×** in nx2-like mode (34.9× plain).
+- Phase 7's criterion still holds for the interpreter profile: −0.5%
+  (plain) and +1.2% (nx2-like) against stock's interpreter.
+- **The staged JIT's cost**: ours in nx2-like mode reaches 87% of stock
+  Box64's recompiler (8,256 against 9,465): a publish per block (24.5 µs
+  each on average in the suite, the console's measured cost), the epoch
+  guard on indirect jumps and returns, and call/ret prediction
+  (`CALLRET`) and the dynacache off (`docs/jit-design.md` §6, §13).
+- An earlier run on a busy Mac (2026-12-03, before the last fixes) gave
+  30.8× nx2-like and 35.1× plain, with runs spread by up to a factor of 2;
+  this table replaces it.
+- **The console**: Phase 7's interpreter scored 88.2 there. G6 on the
+  console needs at least 882 (session 1 of
+  `docs/hardware/phase-10-checklist.md`, pending the owner).
+- Code that the program writes at run time is CRC-checked on every entry
+  (§7): a synthetic worst case (jitstress: functions rewritten and called
+  at once by eight threads) runs slower with the recompiler than with the
+  interpreter, as every write means a new translation and a publish. The
+  engine wrote no code at run time up to the title screen (Phase 2).
 
 ## Per part (one run each)
 

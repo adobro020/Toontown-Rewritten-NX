@@ -1,4 +1,4 @@
-# TTREngine on gx: the interpreter baseline (Phase 9)
+# TTREngine on gx: the interpreter baseline (Phase 9) and the recompiler (Phase 10)
 
 The real game, unmodified, under our Box64 (interpreter only, `box64/`
 v0.4.4 + patches) on gx, through the X11, GLX and ALSA shims and the host's
@@ -55,6 +55,43 @@ the host there), so the console's host figure will differ; the guest's
 figures should not. The title screen is the lightest scene: the playground
 loads more models and textures, so these are lower bounds until the logged-in
 runs.
+
+## The recompiler (Phase 10), title screen, bench
+
+The same offline run as Phase 9's nx2-like measurement (placeholder cookie,
+unreachable game server, `timeout` at 330 s), with Box64's recompiler on
+kaiHEN's staged JIT as modelled by the bench (the default profile,
+`/etc/box64.box64rc`; Box64 from `box64/patches` 0001-0011 at commit
+`f0abc3d`, whose gx path is the final one: later commits change only Box64
+run without a host). 2026-12-03, `build/p10/run-engine.sh` (not committed;
+Phase 9's `run-measure.sh` without the scripted click).
+
+| Run | Handoff → first window | → first frame | Title screen frame rate |
+|---|---|---|---|
+| interpreter, nx2-like (Phase 9) | 131.3 s | 134.1 s | 40 fps (frames 100 → 1100 in 25.1 s) |
+| **recompiler, nx2-like** | **40.1 s** | **41.4 s** | **38 fps** (frames 100 → 1100 in 26.2 s), **40 fps** (1100 → 2100 in 25.2 s), **39 fps** (2100 → 4100 in 50.9 s) |
+
+- **Start-up is 3.3 times faster** (131 s → 40 s to the window): the
+  engine's start (Python, Panda3D's modules, the phase files' indexes) is
+  CPU work in Box64, which the recompiler speeds up.
+- **The title screen's frame rate does not change** (40 fps either way):
+  on the bench it is bound by Mesa's llvmpipe, which draws in software on
+  the same six processors, not by the emulated engine. The console draws
+  on its GPU; its frame rate with the recompiler is measured there
+  (Phase 11: the owner skipped Phase 10's engine session).
+- At 330 s: **kernel blocks 220** of 8,000 (Phase 9: 199), **code mappings
+  at most 28** of 512 (27 + one JIT region of 64 MB; one region was enough),
+  guest data 511 MB (Phase 9: 311 MB; where the 200 MB more goes is not
+  broken down yet), image pool at most 107 MB, the bench's whole host process
+  1,100 MB resident (Phase 9: 820 MB). Writable-and-executable memory, code
+  among data, shared memory: 0, 0, 0. No `nx2jit: violation`.
+- 12,750 frames shown; audio 13 underruns (28,160 frames, 0.59 s of
+  silence) in 330 s, against 1 under the interpreter; not explained yet
+  (a guess: translation bursts competing with llvmpipe for the bench's six
+  processors). To watch on the console.
+- Not in this log: the staged JIT's publish statistics. gx-bench reports
+  them at exit, not when stopped by a signal (`jit_service_report()` is not
+  in the stop path); the console's heartbeat logs them every 10 s.
 
 ## The console
 
