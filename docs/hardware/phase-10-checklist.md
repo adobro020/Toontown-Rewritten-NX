@@ -186,7 +186,7 @@ commit (`tests/bench/box64.sh nx2like`, and the engine's title-screen run in
 
 | Item | Result | Initials |
 |---|---|---|
-| Session 1: 17 of 17 passed | (owner) | |
-| Benchmark score (≥ 882 for G6) | (owner) | |
-| Echo server saw 1 MB | (owner) | |
+| Session 1: 17 of 17 passed | passed, 2026-12-03, handheld, build `f0abc3d21871` (run 2; run 1 16 of 17, TCP echo stall, issue #50) | |
+| Benchmark score (≥ 882 for G6) | 3,188.8 (run 1: 3,195.5) | |
+| Echo server saw 1 MB | yes, run 2: `sent and got back 1048576 bytes` | |
 | Session 2 | skipped (the owner, 2026-12-03): Phase 11 | |
