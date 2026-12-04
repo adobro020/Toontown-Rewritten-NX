@@ -1969,7 +1969,7 @@ int main(int argc, char **argv)
 	// Where this session's lines begin in the log (it is appended to).
 	log_offset = stat(LOG_PATH, &log_st) ? 0 : (long long)log_st.st_size;
 	log_open_file(LOG_PATH);
-	log_printf("ttr-nx2 (unofficial) Phase 8 build %s: %d cores (mask %#lx), host heap %lu MB, "
+	log_printf("ttr-nx2 (unofficial) Phase 10 build %s: %d cores (mask %#lx), host heap %lu MB, "
 		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
 	// The last-session record (ADR 0019): read the previous one, then
 	// write this one's start. C1: a fault leaves only what is on the card.

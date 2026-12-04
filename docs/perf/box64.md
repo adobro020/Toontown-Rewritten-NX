@@ -65,9 +65,10 @@ scored lower than on 2026-12-02 across the board (native 13,271 against
 - An earlier run on a busy Mac (2026-12-03, before the last fixes) gave
   30.8× nx2-like and 35.1× plain, with runs spread by up to a factor of 2;
   this table replaces it.
-- **The console**: Phase 7's interpreter scored 88.2 there. G6 on the
-  console needs at least 882 (session 1 of
-  `docs/hardware/phase-10-checklist.md`, pending the owner).
+- **The console (2026-12-03, handheld, build `f0abc3d21871`): 3,188.8**
+  (and 3,195.5), **36× Phase 7's interpreter there (88.2)**: crc 0.230 s,
+  mandel 0.729 s, sort 0.237 s, calls 0.244 s. A publish cost 33 µs on
+  average. `docs/hardware/phase-10-20261203-handheld.md`.
 - Code that the program writes at run time is CRC-checked on every entry
   (§7): a synthetic worst case (jitstress: functions rewritten and called
   at once by eight threads) runs slower with the recompiler than with the
