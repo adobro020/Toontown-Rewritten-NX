@@ -196,7 +196,8 @@ static void guest_tcp(struct lkl_netdev *nd, uint16_t port, uint32_t seq, uint32
 	tcp[12] = 5 << 4;
 	tcp[13] = flags;
 	tcp[14] = 0xff, tcp[15] = 0xff;
-	memcpy(tcp + 20, data, len);
+	if (len)
+		memcpy(tcp + 20, data, len);
 	nd->ops->tx(nd, &iov, 1);
 }
 
