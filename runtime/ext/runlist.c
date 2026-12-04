@@ -200,6 +200,7 @@ void runlist_exited(int code)
 	host_stage(p->name, 0, code);
 	host_log("TEST %s %s (exit %d, %lu ms)\n", p->name, program_passed(p) ? "PASS" : "FAIL", code,
 		 (unsigned long)((host_now_ns() - started_ns) / 1000000));
+	host_program_ended(p->name);
 	if (++current < count) {
 		p = &programs[current];
 		begin(p);

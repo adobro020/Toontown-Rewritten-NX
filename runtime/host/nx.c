@@ -137,6 +137,17 @@ void host_stage(const char *name, int begin, long rc)
 		stage_end(name, rc);
 }
 
+// After a program of the list: the engine's own log (its Python tracebacks)
+// into this log, through the filter, when the game log is kept (ADR 0019;
+// enginelogs.c). A breadcrumb around it (C1).
+void host_program_ended(const char *name)
+{
+	if (strcmp(name, "play") || !session_handed_off() || !session_game_log())
+		return;
+	host_stage("engine-log", 1, 0);
+	host_stage("engine-log", 0, enginelogs_dump("/mnt/game", host_log));
+}
+
 // Guest stdout and stderr, in lines per descriptor, to the log (redacted).
 static Mutex console_lock;
 static char console_line[3][1024];

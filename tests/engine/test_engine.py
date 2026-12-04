@@ -171,6 +171,7 @@ def test_engine_start_cookie_and_game_log(engine_run: tuple[Session, GameServer,
     assert "gx: the engine starts; its output is not kept (game log off)" in first
     assert "line(s) of the engine's output not kept (game log off)" in first
     assert "Using gameServer from launcher" not in first, "an engine line reached the log"
+    assert "[game log " not in first, "the engine's log file is copied only with the game log on"
     assert "/mnt/game/logs in memory (tmpfs" in first
     rec = record(session)
     assert rec["ended"] is True and rec["exit"] == 0, rec
@@ -197,6 +198,14 @@ def test_engine_start_cookie_and_game_log(engine_run: tuple[Session, GameServer,
     assert f"[1] Using gameServer from launcher: {GUEST_ADDRESS}:{game_server.port}" in second
     assert "[1] Successful login: [REDACTED]" in second, "the engine's token line, redacted"
     assert "engine-stub: TTR_GAMESERVER present, TTR_PLAYCOOKIE present" in second
+    # The engine's own log file, copied after the exit through the filter
+    # (enginelogs_dump): its traceback there, its token and the cookie not.
+    assert "STAGE engine-log end rc=1" in second, second[-3000:]
+    assert "gx: the game's log stub-engine.log: " in second
+    assert "[game log stub-engine.log] Successful login: [REDACTED]" in second
+    assert "[game log stub-engine.log] engine-stub: connected with the play cookie [REDACTED]" in second
+    assert "[game log stub-engine.log] RuntimeError: engine-stub: a test exception for the log copy" in second
+    assert session.fake.cookie not in second
 
     # The engine's own log went to memory: nothing in game/logs on the card.
     assert not list((session.game / "logs").glob("*")), list((session.game / "logs").glob("*"))

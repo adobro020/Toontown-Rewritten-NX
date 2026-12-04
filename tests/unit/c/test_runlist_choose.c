@@ -18,6 +18,7 @@ void host_log(const char *fmt, ...) { (void)fmt; }
 void host_stage(const char *name, int begin, long rc) { (void)name; (void)begin; (void)rc; }
 uint64_t host_now_ns(void) { return 0; }
 void host_exit(int code) { _exit(code); }
+void host_program_ended(const char *name) { (void)name; }
 void gx_next_program(int argc, char **argv, char **envp) { (void)argc; (void)argv; (void)envp; }
 
 static int failures;

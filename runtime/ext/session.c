@@ -362,6 +362,16 @@ void session_set_game_log(int on)
 	lock_give();
 }
 
+int session_handed_off(void)
+{
+	int h;
+
+	lock_take();
+	h = handed_off;
+	lock_give();
+	return h;
+}
+
 int session_game_log(void)
 {
 	return game_log;

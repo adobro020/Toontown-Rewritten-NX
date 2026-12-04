@@ -18,6 +18,10 @@
 //     to logs/stub-engine.log in its working folder, as the engine writes
 //     its token (docs/recon/engine-91bff107.md §5, STATUS question 9): the
 //     test checks neither reaches the card or a log;
+//   - writes the cookie and a Python-style traceback to that log file too,
+//     as the engine's log can hold both: the host copies the file into its
+//     log after the exit (enginelogs_dump, Phase 11), and the test checks
+//     the traceback is there and the cookie and token are redacted;
 //   - checks its working folder is the install folder and argv[0] is
 //     TTREngine there (Box64 puts the program's path in argv[0]);
 //   - exits 0 with "PASS" (or NX2_STUB_EXIT's code, for the life-cycle test).
@@ -129,6 +133,14 @@ int main(int argc, char **argv)
 		printf("Successful login: %s\n", token);
 		if (log)
 			fprintf(log, "Successful login: %s\n", token);
+	}
+	if (log) {
+		// The value alone, with no key the filter knows: only the host's
+		// table of registered secrets can catch it.
+		fprintf(log, "engine-stub: connected with the play cookie %s\n", cookie);
+		fprintf(log, "Traceback (most recent call last):\n");
+		fprintf(log, "  File \"engine-stub.py\", line 1, in <module>\n");
+		fprintf(log, "RuntimeError: engine-stub: a test exception for the log copy\n");
 	}
 	if (log)
 		fclose(log);

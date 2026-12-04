@@ -78,6 +78,8 @@ void session_protocol_line(const char *line);
 // The host's execve hook (host_on_exec): after a handoff this is the
 // engine's start. Returns 1 then, 0 for any other exec.
 int session_on_exec(void);
+// Whether the engine has been started (the handoff's execve happened).
+int session_handed_off(void);
 // From the GL service and the NAT; ignored before the handoff.
 void session_gl_window(void);
 void session_gl_frame(void);

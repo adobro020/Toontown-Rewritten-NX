@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-03 (Phase 10 done: Box64's recompiler on kaiHEN's staged JIT, G6 passed on the console at 36× the interpreter; the engine's console session skipped by the owner, to Phase 11; Phase 11 next).
+Last updated: 2026-12-03 (the game's own log, filtered, copied into the runtime log after the engine exits, for the first console run's Python exception (ADR 0018 amended); Phase 10 done: Box64's recompiler on kaiHEN's staged JIT, G6 passed on the console at 36× the interpreter; the engine's console session skipped by the owner, to Phase 11; Phase 11 next).
 
 ## Feasibility gates
 
