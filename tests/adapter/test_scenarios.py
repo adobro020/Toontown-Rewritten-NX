@@ -7,7 +7,10 @@ Transport: tests/adapter/conftest.py."""
 from __future__ import annotations
 
 import hashlib
+import json
 from typing import Any
+
+import pytest
 
 from tools.drive import Driver
 from tools.fake_ttr_api import LOGIN_HOST, Faults, GameFixture
@@ -275,3 +278,23 @@ def test_hello_and_files_once(run: Run) -> None:
     assert run.settings_file().exists()
     d.command("quit")
     assert d.until_exit() == 0
+
+
+@pytest.mark.parametrize("left", [b"", b"\0" * 225], ids=["empty", "zeros"])
+def test_empty_settings_left_by_a_crash(run: Run, left: bytes) -> None:
+    """Phase 9 console runs 1 and 4: a process that ended while upstream wrote
+    launcher.json left it empty (on FAT it can also be zeros of its new
+    length). Upstream refuses such a file at every start; the adapter starts
+    again from its first-run settings, says so, and the game still starts."""
+    run.settings_file().parent.mkdir(parents=True, exist_ok=True)
+    run.settings_file().write_bytes(left)
+    run.fake("success", fixture=GameFixture.build())
+    d = run.adapter()
+    warns = [m["text"] for m in d.of("status") if m["severity"] == "warn"]
+    assert any("settings were empty" in t for t in warns), warns
+    settings = json.loads(run.settings_file().read_text())
+    assert settings["accounts"] == {}
+    assert settings["launcher"]["use-stored-accounts"] is False
+    login_typed(d, "fixture-user", run.secret("fixture-password"))
+    handoff(d, run)
+    assert not d.of("fatal"), d.of("fatal")
