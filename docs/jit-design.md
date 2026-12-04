@@ -367,6 +367,16 @@ enforces, loudly:
 - `BOX64_DYNAREC_TEST=1` (each x86 instruction run by both the recompiler
   and the interpreter, registers and memory compared) over the Phase 7
   programs, in nx2-like mode: no divergence line.
+  **Found (2026-12-03):** stock Box64 v0.4.4 itself, on Linux without the
+  staged JIT, diverges in the same places and as many times: the
+  benchmark (768,000 lines: XMM registers the recompiler leaves stale where
+  the interpreter writes them; the benchmark's results still check) and
+  suite tests 16, 17, 22, 30, 31 (the MXCSR and x87 exception flags the
+  recompiler does not track). Programs that rewrite code or share memory
+  across threads (smc, jitstress, the suite's thread tests) also race with
+  the comparison itself. `tests/bench/box64.sh` therefore checks each log
+  against stock's count and reports the racing ones; any other divergence,
+  or a different count, fails.
 - Box64's own suite (`tests/bench/box64.sh`) with the recompiler: at least
   the 30 of 34 that pass under the interpreter.
 - An eight-thread stress (`tests/guest/x86_64/jitstress.c`): threads that

@@ -20,9 +20,9 @@ Upstream: no (a client of TTR NX2's host interface).
 ---
  CMakeLists.txt           |   1 +
  src/emu/x64emu_private.h |   3 +
- src/include/nx2jit.h     |  45 ++++++
- src/os/nx2jit.c          | 340 +++++++++++++++++++++++++++++++++++++++
- 4 files changed, 389 insertions(+)
+ src/include/nx2jit.h     |  45 +++++
+ src/os/nx2jit.c          | 345 +++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 394 insertions(+)
  create mode 100644 src/include/nx2jit.h
  create mode 100644 src/os/nx2jit.c
 
@@ -105,10 +105,10 @@ index 0000000..80aebaa
 +#endif //__NX2JIT_H_
 diff --git a/src/os/nx2jit.c b/src/os/nx2jit.c
 new file mode 100644
-index 0000000..005ce0e
+index 0000000..fae0982
 --- /dev/null
 +++ b/src/os/nx2jit.c
-@@ -0,0 +1,340 @@
+@@ -0,0 +1,345 @@
 +// TTR NX2: the dynarec's code in staged JIT regions (nx2jit.h).
 +//
 +// Under gx, Box64 is a guest program; the regions, the copy into the execute
@@ -130,6 +130,7 @@ index 0000000..005ce0e
 +#include <stdlib.h>
 +#include <string.h>
 +#include <sys/mman.h>
++#include <sys/syscall.h>
 +#include <unistd.h>
 +
 +#include "debug.h"
@@ -280,14 +281,18 @@ index 0000000..005ce0e
 +        void *x = MAP_FAILED, *w = MAP_FAILED, *s = MAP_FAILED;
 +
 +        if(fd >= 0 && !ftruncate(fd, len)) {
-+            x = mmap(NULL, len, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
++            // The raw call: Box64's own mmap (custommem.c's hook, then
++            // InternalMmap) applies HOST_PROT, which drops PROT_EXEC in
++            // NX2JIT builds (patch 0004). This view is the one executable
++            // mapping of the local model, as the host's is under gx.
++            x = (void*)syscall(__NR_mmap, NULL, len, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
 +            w = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
 +            s = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 +        }
 +        if(fd >= 0)
 +            close(fd);
 +        if(x == MAP_FAILED || w == MAP_FAILED || s == MAP_FAILED) {
-+            if(x != MAP_FAILED) munmap(x, len);
++            if(x != MAP_FAILED) syscall(__NR_munmap, x, len);
 +            if(w != MAP_FAILED) munmap(w, len);
 +            if(s != MAP_FAILED) munmap(s, len);
 +            free(r->used);
