@@ -11,8 +11,10 @@
 #   /opt/ttr-nx2       our guest code (guest/adapter), the guest tests
 #                      (tests/guest/python), the stub engine (tests/stub-engine)
 #                      and the launcher's source, unmodified
-#   /usr/bin/box64     Box64 for aarch64, interpreter only, our patch series
-#                      (box64/, Phase 7), its rc file /etc/box64.box64rc and
+#   /usr/bin/box64     Box64 for aarch64 with its recompiler on staged JIT
+#                      regions, our patch series (box64/, Phases 7 and 10),
+#                      its rc files /etc/box64.box64rc (the recompiler) and
+#                      /etc/box64-interpreter.box64rc (the interpreter), and
 #                      the x86-64 libraries it emulates
 #                      (/usr/lib/box64-x86_64-linux-gnu); the x86-64 test
 #                      programs in /opt/ttr-nx2/tests/x86_64 (built by
@@ -179,7 +181,7 @@ echo /opt/ttr-nx2/adapter >"$STAGE$SITE/ttr-nx2.pth"
 cp "$ROOT/guest/adapter/sitecustomize.py" "$STAGE$SITE/sitecustomize.py"
 
 # ---------- Box64 (Phase 7) ----------
-step "Box64 (interpreter only, box64/patches) and the x86-64 tests"
+step "Box64 (recompiler on staged JIT, box64/patches) and the x86-64 tests"
 B64=$ROOT/box64/build
 X86=$ROOT/build/x86_64
 [ -x "$B64/gx/box64" ] || { echo "rootfs: no $B64/gx/box64 (make box64-gx)" >&2; exit 1; }
@@ -191,6 +193,11 @@ mkdir -p "$STAGE/usr/bin" "$STAGE/usr/lib/box64-x86_64-linux-gnu" "$STAGE/usr/sh
 # which it looks itself up by, stay. The same bytes from the same build.
 strip --strip-all -o "$STAGE/usr/bin/box64" "$B64/gx/box64"
 cp "$ROOT/box64/box64rc" "$STAGE/etc/box64.box64rc"
+# The interpreter profile (Phase 10): the same settings, the recompiler off
+# in every section. BOX64_RCFILE names it.
+sed 's/^BOX64_DYNAREC=1$/BOX64_DYNAREC=0/' "$ROOT/box64/box64rc" >"$STAGE/etc/box64-interpreter.box64rc"
+grep -q '^BOX64_DYNAREC=1' "$STAGE/etc/box64-interpreter.box64rc" &&
+	{ echo "rootfs: the interpreter profile still turns the recompiler on" >&2; exit 1; }
 # Only the x86-64 libraries Box64 emulates that a program of ours needs:
 # libstdc++ and libgcc_s (its bundled GCC 14 builds, x64lib/ at v0.4.4).
 # Its old libssl, libcrypto, libpng12 and libunwind are left out.

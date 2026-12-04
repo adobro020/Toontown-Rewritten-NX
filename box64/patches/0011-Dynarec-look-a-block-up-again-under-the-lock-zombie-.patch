@@ -1,0 +1,103 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Dynarec: look a block up again under the lock; zombie ring
+ fixes
+
+Why: in NX2JIT builds code in writable memory is checked on every entry
+instead of write-protected (patch 0007), so rewritten code makes threads
+fail a block's check, invalidate it and free it far more often than
+upstream does. LinkNextInvalid() took the block from the jump table before
+taking the lock, and DBGetBlock() between internalDBGetBlock() and its own
+lock: when two threads failed the same block at once, the second worked on
+a block the first had already freed, whose memory could by then hold
+another block (TTR NX2's jitstress test: a crash in InvalidDynablock on a
+garbage dynablock_t). Both now check, under the lock, that the jump table
+still leads to the same block, and start over if not. The deferred-free
+ring is made larger (2048) in NX2JIT builds for the same reason: a freed
+block's memory is reused, and republished, only after that many later
+frees, the window for a thread still running in it (docs/jit-design.md
+section 6 in TTR NX2). FlushZombieDynablocks() (at exit) now skips the
+ring's NULL entries, as DeferFreeDynablockMap() already did: an entry is
+NULL when its chunk was freed first (DeferFreeDynablockClearRange), and
+the exit then read through a NULL dynablock_t (TTR NX2's smc test, which
+frees code buffers, faulted at exit, address 8).
+
+Upstream: yes for the re-check (the race exists upstream, rarely hit) and
+the NULL check (an upstream bug); no for the ring size.
+---
+ src/dynarec/dynablock.c    | 12 +++++++++++-
+ src/dynarec/dynarec.c      |  9 +++++++++
+ src/include/box64context.h |  8 ++++++++
+ 3 files changed, 28 insertions(+), 1 deletion(-)
+
+diff --git a/src/dynarec/dynablock.c b/src/dynarec/dynablock.c
+index bd296d2..79af29b 100644
+--- a/src/dynarec/dynablock.c
++++ b/src/dynarec/dynablock.c
+@@ -378,7 +378,9 @@ void FlushZombieDynablocks(void)
+     int head = my_context->db_zombie_head;
+     for (int i = 0; i < my_context->db_zombie_count; ++i) {
+         int idx = (head - my_context->db_zombie_count + i + DB_ZOMBIE_SIZE) % DB_ZOMBIE_SIZE;
+-        FreeDynarecMap((uintptr_t)my_context->db_zombie[idx]->actual_block);
++        // NULL: its chunk went already (DeferFreeDynablockClearRange)
++        if(my_context->db_zombie[idx])
++            FreeDynarecMap((uintptr_t)my_context->db_zombie[idx]->actual_block);
+     }
+     my_context->db_zombie_count = 0;
+ }
+@@ -393,6 +395,14 @@ dynablock_t* DBGetBlock(x64emu_t* emu, uintptr_t addr, int create, int is32bits)
+         //if (db->always_test) SchedYield(); // just calm down...
+         uint32_t hash = X31_hash_code((void*)db->x64_readaddr, db->x64_size);
+         mutex_lock(&my_context->mutex_dyndump)?1:0;
++        #ifdef NX2JIT
++        // another thread may have freed it since internalDBGetBlock let the
++        // lock go (rewritten code is checked, not protected, in NX2JIT builds)
++        if(getDB(addr)!=db) {
++            mutex_unlock(&my_context->mutex_dyndump);
++            return DBGetBlock(emu, addr, create, is32bits);
++        }
++        #endif
+         if(hash!=db->hash) {
+             if (is_inhotpage) {
+                 mutex_unlock(&my_context->mutex_dyndump);
+diff --git a/src/dynarec/dynarec.c b/src/dynarec/dynarec.c
+index 2ca796b..9ace0d0 100644
+--- a/src/dynarec/dynarec.c
++++ b/src/dynarec/dynarec.c
+@@ -133,6 +133,15 @@ void* LinkNextInvalid(x64emu_t* emu, uintptr_t addr, void* x2, uintptr_t* x3)
+     dynablock_t* db = getDB(addr);
+     if(db) {
+         mutex_lock(&my_context->mutex_dyndump);
++        #ifdef NX2JIT
++        // Several threads can fail the same block's check at once: another
++        // may have freed it (and its memory been reused) before this one got
++        // the lock. Still the block for addr, it is still valid.
++        if(getDB(addr)!=db || db->gone) {
++            mutex_unlock(&my_context->mutex_dyndump);
++            return LinkNext(emu, addr, x2, x3);
++        }
++        #endif
+         db->done = 0;
+         dynarec_log(LOG_DEBUG, "Invalidating block %p from %p:%p (hash:%X, gone:%d, autocrc:%d, to_delete:%d) for %p\n", db, db->x64_addr, db->x64_addr+db->x64_size, db->hash, db->gone, db->autocrc, db->to_delete, (void*)addr);
+         dynablock_t* old = InvalidDynablock(db, 0);
+diff --git a/src/include/box64context.h b/src/include/box64context.h
+index a814361..c7831d7 100644
+--- a/src/include/box64context.h
++++ b/src/include/box64context.h
+@@ -183,7 +183,15 @@ typedef struct box64context_s {
+     #endif
+     uintptr_t           max_db_size;    // the biggest (in x86_64 instructions bytes) built dynablock
+     rbtree_t*             db_sizes;
++#ifdef NX2JIT
++// TTR NX2: code in writable memory is checked on entry instead of
++// write-protected (no fault can be caught), so rewritten code frees blocks
++// far more often; a freed block's memory is reused, and republished, only
++// after this many later frees, the window for a thread still inside it.
++#define DB_ZOMBIE_SIZE 2048
++#else
+ #define DB_ZOMBIE_SIZE 64
++#endif
+     struct dynablock_s* db_zombie[DB_ZOMBIE_SIZE];  // ring queue of invalidated blocks pending free
+     int                 db_zombie_head;   // next write slot (also the oldest slot when full)
+     int                 db_zombie_count;  // number of entries currently queued

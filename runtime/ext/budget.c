@@ -25,6 +25,8 @@ static struct {
 	uint64_t p, n;
 } code[MAX_CODE];
 static int code_count;
+static long jit_regions;   // budget_jit_regions()
+#define JIT_REGION_BLOCKS 3
 static struct host_lock *lock;
 
 int budget_init(uint64_t arena, uint64_t size, uint64_t image_lo, uint64_t image_hi)
@@ -67,7 +69,7 @@ static void code_add(uint64_t p, uint64_t n)
 		code[code_count].p = p;
 		code[code_count++].n = n;
 	}
-	peaks.code = code_count;
+	peaks.code = code_count + jit_regions;
 	if (peaks.code > peaks.code_peak)
 		peaks.code_peak = peaks.code;
 }
@@ -89,7 +91,7 @@ static void code_remove(uint64_t p, uint64_t n)
 		if (ep + en > p + n)
 			code_add(p + n, ep + en - (p + n));
 	}
-	peaks.code = code_count;
+	peaks.code = code_count + jit_regions;
 }
 
 void budget_mapped(uint64_t addr, uint64_t len, int mapped, int prot)
@@ -166,6 +168,21 @@ void budget_get(struct budget_peaks *out)
 	if (lock)
 		host_lock_acquire(lock);
 	*out = peaks;
+	if (lock)
+		host_lock_release(lock);
+}
+
+void budget_jit_regions(int delta)
+{
+	if (lock)
+		host_lock_acquire(lock);
+	jit_regions += delta;
+	peaks.code = code_count + jit_regions;
+	if (peaks.code > peaks.code_peak)
+		peaks.code_peak = peaks.code;
+	peaks.blocks += JIT_REGION_BLOCKS * delta;
+	if (peaks.blocks > peaks.blocks_peak)
+		peaks.blocks_peak = peaks.blocks;
 	if (lock)
 		host_lock_release(lock);
 }

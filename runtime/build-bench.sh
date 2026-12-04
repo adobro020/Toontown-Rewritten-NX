@@ -48,7 +48,7 @@ for f in runtime/ext/gexec.c runtime/ext/budget.c runtime/ext/hostpipes.c runtim
 	runtime/ext/protodrive.c runtime/ext/cachetmp.c runtime/ext/session.c runtime/ext/enginelogs.c \
 	host/bridge/registry.c host/platform/log.c runtime/host/bench.c \
 	host/bridge/gl.c host/bridge/audio.c host/bridge/input.c runtime/host/bench_av.c runtime/host/bench_view.c \
-	host/gui/json.c host/gui/gq.c; do
+	host/bridge/jit.c runtime/host/bench_jit.c host/gui/json.c host/gui/gq.c; do
 	cc_one "$WARN_OURS" "$ROOT/$f"
 done
 # stb_image_write for the live view's JPEG (-V): upstream's style, not ours.

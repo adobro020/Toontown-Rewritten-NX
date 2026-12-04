@@ -67,6 +67,8 @@
 #include "gq.h"
 #include "gui_nx.h"
 #include "nx_av.h"
+#include "nx_jit.h"
+#include "jit.h"
 
 #ifndef TTR_COMMIT
 #define TTR_COMMIT "unknown"
@@ -1376,6 +1378,7 @@ static void bridge_info(struct bridge_sys_info *out)
 void host_exit(int code)
 {
 	console_flush_all();
+	jit_service_report("after the program");
 	report_budgets("after the program");
 	// Before the next program starts in place (runlist_exited() does not
 	// return then): the first console runs, ended early, had none.
@@ -1860,6 +1863,8 @@ static void watchdog(void *arg)
 		bury_threads();
 		log_printf("gx: after %d s\n", seconds);
 		report_budgets("now");
+		jit_service_report("now");
+		nx_av_heartbeat();
 		log_flush();
 		// What a stopped download needs said (three console runs with a
 		// login stopped with the screen): the screen, the card, the
@@ -1980,6 +1985,8 @@ int main(int argc, char **argv)
 	log_printf("gx: game log %s\n", session_game_log() ? "on" : "off");
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
+	// Phase 10: staged JIT regions for Box64's recompiler (ADR 0025).
+	nx_jit_start();
 	nx_av_init();
 	gq_init(&ui_out);
 	gui_nx_prepare();

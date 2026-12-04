@@ -13,6 +13,14 @@
 #                                   (third_party/box64/tests), every result
 #                                   classified
 #
+# PROFILE=recompiler (the default since Phase 10) or PROFILE=interpreter
+# (BOX64_RCFILE=/etc/box64-interpreter.box64rc: Phase 7's profile, same
+# binary). DYNAREC_TEST=1 runs every program with BOX64_DYNAREC_TEST=1: each
+# x86 instruction run by the recompiler and the interpreter and compared,
+# a divergence printed by Box64 and counted as a failure here. STRESS=<s>
+# also runs the thread stress (jitstress) for that long in a process of its
+# own (the list's runs it for 10 s; make box64-verify: ten minutes).
+#
 # The root is build/rootfs/rootfs.ext4 (the console's). data/, cache/ and
 # game/ are host folders mounted as on the console; an echo server in the
 # container stands for the Mac's (tools/echo_server.py), reached at 10.0.2.2
@@ -31,6 +39,8 @@ GX=$ROOT/build/bench/gx-bench
 IMG=$ROOT/build/rootfs/rootfs.ext4
 LIST=$ROOT/tests/guest/x86_64/lists/console.txt
 SUITE=$ROOT/third_party/box64/tests
+PROFILE=${PROFILE:-recompiler}
+DYNAREC_TEST=${DYNAREC_TEST:-0}
 LOGS=$ROOT/build/bench/logs/box64-$MODE
 TIMEOUT=${TIMEOUT:-300}
 case $MODE in
@@ -38,6 +48,15 @@ plain) X= ;;
 nx2like) X=-x ;;
 *) echo "box64.sh: plain or nx2like" >&2; exit 2 ;;
 esac
+case $PROFILE in
+recompiler) ;;
+interpreter) X="$X -e BOX64_RCFILE=/etc/box64-interpreter.box64rc" LOGS=$LOGS-interpreter ;;
+*) echo "box64.sh: PROFILE=recompiler or interpreter" >&2; exit 2 ;;
+esac
+if [ "$DYNAREC_TEST" = 1 ]; then
+	[ "$PROFILE" = recompiler ] || { echo "box64.sh: DYNAREC_TEST needs the recompiler" >&2; exit 2; }
+	X="$X -e BOX64_DYNAREC_TEST=1" LOGS=$LOGS-test
+fi
 for f in "$GX" "$IMG"; do
 	[ -e "$f" ] || { echo "box64.sh: no $f (make bench-build rootfs)" >&2; exit 2; }
 done
@@ -92,6 +111,35 @@ done <"$LIST"
 note "      $(grep -o 'ptrace(PTRACE_TRACEME) = .*' "$LOGS/x64-ptrace.log" | head -1)"
 note "      $(grep -o 'bench: score .*' "$LOGS/x64-bench.log" | head -1) (native and stock Box64: make box64-perf)"
 note "      $(grep -o 'sockets: 1 MB echoed.*' "$LOGS/x64-sockets.log" | head -1)"
+note "      $(grep -o 'jitstress: .*' "$LOGS/x64-jitstress.log" | head -1)"
+note "      $(grep -o 'smc: cross-thread: .*' "$LOGS/x64-smc.log" | head -1)"
+# docs/jit-design.md §7, limit 1: the recompiler does not notice code
+# rewritten in a writable file mapping. Asserted, so a change is noticed.
+if [ "$PROFILE" = recompiler ]; then
+	if grep -q 'smc: file-backed .*the rewritten code ran: no' "$LOGS/x64-smc.log"; then
+		note "      smc: file-backed writable text rewritten: the old code ran (documented limit)"
+	else
+		failed=$((failed + 1))
+		note "FAIL  smc: file-backed writable text no longer behaves as documented (docs/jit-design.md §7)"
+	fi
+fi
+
+STRESS=${STRESS:-0}
+if [ "$STRESS" -gt 0 ]; then
+	echo "== box64 $MODE: jitstress for $STRESS s"
+	log=$LOGS/x64-jitstress-long.log
+	TIMEOUT=$((STRESS + 300)) gx "$log" "$IMG" /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/jitstress "$STRESS" \
+		/opt/ttr-nx2/tests/x86_64/libx64plugin.so
+	code=$?
+	if [ "$code" = 0 ] && grep -q '\] PASS$' "$log" && ! grep -q '\] FAIL' "$log"; then
+		passed=$((passed + 1))
+		note "PASS  jitstress for $STRESS s: $(grep -o 'jitstress: .*' "$log" | head -1)"
+	else
+		failed=$((failed + 1))
+		note "FAIL  jitstress for $STRESS s (exit $code), see ${log#"$ROOT"/}"
+		grep '\] FAIL\|nx2like:\|gx: fault\|nx2jit: violation' "$log" | head -n 10 | sed 's/^/      /' >&2
+	fi
+fi
 
 echo "== box64 $MODE: the console's list in one process (data/nx2-test/list.txt says x86_64)"
 want=$(grep -cv '^\s*\(#\|$\)' "$LIST")
@@ -111,7 +159,8 @@ else
 fi
 
 # Box64's own suite (third_party/box64/tests/CMakeLists.txt at v0.4.4): each
-# test's stdout against its reference. Under gx a guest's stdout goes to the
+# test's stdout against its reference, with the settings that file gives
+# each test (the recompiler's precise NaN, rounding and x87 modes). Under gx a guest's stdout goes to the
 # host log a line at a time (the "[1]" lines); the log cuts lines at 1 KB and
 # ends the last one with a newline, so a test whose output matches with its
 # line breaks taken out passes, said so. Expected non-passes, by cause (all
@@ -166,13 +215,13 @@ done <<'EOF'
 12 fpu                      -
 13 contexts                 -
 15 linkingIndirectNoversion -
-16 sse_asm                  -
-17 sse_intrinsics           -
+16 sse_asm                  -      BOX64_DYNAREC_FASTROUND=0
+17 sse_intrinsics           -      BOX64_DYNAREC_FASTNAN=0;BOX64_DYNAREC_FASTROUND=0
 18 aes                      -
 19 backtrace                exec
 20 irelative_reloc          -
 21 longjumpInSignals        signal
-22 x87                      -
+22 x87                      -      BOX64_DYNAREC_FASTROUND=0
 23 pshufb                   -
 24 bswap                    -
 25 x87cache                 -
@@ -180,9 +229,9 @@ done <<'EOF'
 27 sse4_2                   -
 28 shaext                   -
 29 lock                     -
-30 avx_intrinsics           -      BOX64_AVX=2
-31 fpu_rounding             -
-32 x87pc                    -
+30 avx_intrinsics           -      BOX64_DYNAREC_FASTNAN=0;BOX64_DYNAREC_FASTROUND=0;BOX64_AVX=2;BOX64_DYNAREC_CALLRET=0
+31 fpu_rounding             -      BOX64_DYNAREC_FASTROUND=0
+32 x87pc                    -      BOX64_DYNAREC_X87DOUBLE=2
 33 Boundary                 -
 34 mmx                      -
 35 xsave_xrstor             -
@@ -195,6 +244,64 @@ if [ "$s_fail" = 0 ]; then
 else
 	failed=$((failed + 1))
 	note "FAIL  box64-suite: $s_pass passed, $s_expected expected, $s_fail unexpected, of $total"
+fi
+
+# The staged JIT (Phase 10): in every run, no rule broken (the host's
+# violations, the entry checks of nx2-like mode), at most 16 regions; with
+# DYNAREC_TEST, no divergence between the recompiler and the interpreter.
+if [ "$PROFILE" = recompiler ]; then
+	runs=$(grep -l 'nx2jit: at exit' "$LOGS"/*.log | wc -l | tr -d ' ')
+	bad=$(grep -h 'nx2jit: at exit' "$LOGS"/*.log | grep -vc 'violations 0$')
+	viol=$(grep -h 'nx2jit: violation' "$LOGS"/*.log | head -3)
+	# per program (a list's programs each make their own; the host's count
+	# at exit adds them up)
+	regions=$(grep -ho 'nx2jit: box64: [0-9]* region' "$LOGS"/*.log | awk '{print $3}' | sort -n | tail -1)
+	pubs=$(grep -ho 'publishes [0-9]* ([0-9]* KB, [0-9.]* ms)' "$LOGS"/*.log |
+		awk '{n+=$2; kb+=substr($3,2); ms+=$5} END {printf "%d publishes, %d KB, %.1f ms", n, kb, ms}')
+	if [ "$bad" = 0 ] && [ -z "$viol" ] && [ "$runs" -gt 0 ] && [ "${regions:-0}" -le 16 ]; then
+		passed=$((passed + 1))
+		note "PASS  staged JIT: in $runs runs, violations 0, at most ${regions:-0} region(s) (cap 16); $pubs"
+	else
+		failed=$((failed + 1))
+		note "FAIL  staged JIT: $bad run(s) with violations, regions up to ${regions:-?}"
+		[ -n "$viol" ] && printf '      %s\n' "$viol" >&2
+	fi
+	if [ "$DYNAREC_TEST" = 1 ]; then
+		# Divergences stock Box64 v0.4.4 has too (BOX64_DYNAREC_TEST=1 on
+		# Linux, no staged JIT, 2026-12-03): exactly as many, or the port
+		# changed something. The suite's are the exception flags the
+		# recompiler does not track (MXCSR, x87 status bit 0); the
+		# benchmark's are XMM registers the recompiler leaves stale where
+		# the interpreter writes them (its results still check).
+		declare -A stock=([x64-bench]=768000 [suite-16]=20 [suite-17]=2 [suite-22]=66 [suite-30]=2 [suite-31]=24)
+		# Code or data another thread changes between the recompiler's run
+		# of an instruction and the interpreter's: the comparison races
+		# with the program. Reported, not judged.
+		racy=" x64-smc x64-jitstress x64-threads x64-cxx suite-06 suite-10 "
+		dbad=() dnote=()
+		for f in "$LOGS"/*.log; do
+			n=$(basename "$f" .log)
+			# the list's programs are each checked in their own run above
+			[ "$n" = list ] && continue
+			c=$(grep -c 'DIFF: Dynarec' "$f")
+			[ "$c" = 0 ] && [ -z "${stock[$n]:-}" ] && continue
+			if [ -n "${stock[$n]:-}" ]; then
+				[ "$c" = "${stock[$n]}" ] && dnote+=("$n $c (as stock)") || dbad+=("$n $c (stock ${stock[$n]})")
+			elif [[ $racy == *" $n "* ]]; then
+				dnote+=("$n $c (races with the program's own writes)")
+			else
+				dbad+=("$n $c")
+			fi
+		done
+		if [ ${#dbad[@]} = 0 ]; then
+			passed=$((passed + 1))
+			note "PASS  BOX64_DYNAREC_TEST: no divergence but stock Box64's own and the racing programs'"
+		else
+			failed=$((failed + 1))
+			note "FAIL  BOX64_DYNAREC_TEST: divergences: ${dbad[*]}"
+		fi
+		[ ${#dnote[@]} = 0 ] || note "      divergences as expected: ${dnote[*]}"
+	fi
 fi
 
 # The console's constraints, from the host's counters at each program's end.
@@ -216,7 +323,7 @@ data_mb=$(grep -ho 'data [0-9]* MB (at most [0-9]*' "$LOGS"/*.log | sed 's/.*at 
 note "      peaks over every run: kernel blocks $blocks of 8000, code mappings $code of 512, image pool $pool MB, data $data_mb MB"
 
 {
-	echo "== box64 $MODE: summary"
+	echo "== box64 $MODE ($PROFILE$([ "$DYNAREC_TEST" = 1 ] && echo ", BOX64_DYNAREC_TEST=1")): summary"
 	printf '%s\n' "${results[@]}"
 	echo "box64 $MODE: $passed passed, $failed failed"
 } | tee "$LOGS/summary.txt"

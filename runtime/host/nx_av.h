@@ -15,3 +15,6 @@ int nx_av_start(uint64_t cores);
 void nx_av_poll_mode(void);
 // At each program's end: frames, audio and its underruns, input.
 void nx_av_report(void);
+// From the heartbeat (every 10 s): frames shown, in all and since the last
+// call, so a long run's log gives the frame rate scene by scene (Phase 10).
+void nx_av_heartbeat(void);

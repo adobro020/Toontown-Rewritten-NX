@@ -1,0 +1,295 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Dynarec: the thread protocol of the staged JIT
+
+Why: a staged-JIT publish makes the new bytes current for the publishing
+thread only; any other thread must invalidate its own instruction cache
+before it enters them (kaiHEN's JIT.md; docs/jit-design.md section 5 in
+TTR NX2). The host counts publishes in a global epoch; each thread keeps
+the epoch it synced to (x64emu_t.nx2_epoch). Where a thread enters
+generated code from C (EmuRun before native_prolog, LinkNext and
+LinkNextInvalid before arm64_next branches) it syncs. Between blocks,
+jump_to_next and ret_to_next load the jump-table target with acquire and
+then compare the thread's epoch with the global one; a thread that is
+behind goes through arm64_next instead, whose LinkNext syncs and returns
+the same target. A publish bumps the epoch before the block reaches the
+jump table, so a thread that reads a new target also reads the new epoch.
+In the bench's nx2-like mode (nx2jit_check_entries) every block entry
+also checks the thread's epoch against the block's own and reports a
+failure to the host, which ends the run: a path the guard misses is found.
+
+Upstream: no (a staged-JIT host).
+---
+ src/dynarec/arm64/arm64_emitter.h        |  2 +
+ src/dynarec/arm64/dynarec_arm64_consts.c |  5 +++
+ src/dynarec/arm64/dynarec_arm64_consts.h |  4 ++
+ src/dynarec/arm64/dynarec_arm64_helper.c | 53 ++++++++++++++++++++++++
+ src/dynarec/arm64/dynarec_arm64_helper.h |  6 +++
+ src/dynarec/dynarec.c                    | 28 ++++++++++++-
+ src/dynarec/dynarec_native_pass.c        |  5 +++
+ src/emu/x64emu.c                         |  3 ++
+ 8 files changed, 105 insertions(+), 1 deletion(-)
+
+diff --git a/src/dynarec/arm64/arm64_emitter.h b/src/dynarec/arm64/arm64_emitter.h
+index f2d4415..27a4e75 100644
+--- a/src/dynarec/arm64/arm64_emitter.h
++++ b/src/dynarec/arm64/arm64_emitter.h
+@@ -347,6 +347,8 @@ int convert_bitmask(uint64_t bitmask);
+ #define LDAXRw(Rt, Rn)                  EMIT(MEMAX_gen(0b10, 1, 31, Rn, Rt))
+ #define STLXRw(Rs, Rt, Rn)              EMIT(MEMAX_gen(0b10, 0, Rs, Rn, Rt))
+ #define LDAXRx(Rt, Rn)                  EMIT(MEMAX_gen(0b11, 1, 31, Rn, Rt))
++// LDAR: load-acquire (no exclusive)
++#define LDARx(Rt, Rn)                   EMIT(MEMAX_gen(0b11, 1, 31, Rn, Rt) | 1<<23)
+ #define STLXRx(Rs, Rt, Rn)              EMIT(MEMAX_gen(0b11, 0, Rs, Rn, Rt))
+ #define LDAXRxw(Rt, Rn)                 EMIT(MEMAX_gen(2+rex.w, 1, 31, Rn, Rt))
+ #define STLXRxw(Rs, Rt, Rn)             EMIT(MEMAX_gen(2+rex.w, 0, Rs, Rn, Rt))
+diff --git a/src/dynarec/arm64/dynarec_arm64_consts.c b/src/dynarec/arm64/dynarec_arm64_consts.c
+index 67c3188..96da22d 100644
+--- a/src/dynarec/arm64/dynarec_arm64_consts.c
++++ b/src/dynarec/arm64/dynarec_arm64_consts.c
+@@ -23,6 +23,7 @@
+ #include "x64test.h"
+ #include "dynarec/dynarec_next.h"
+ #include "random.h"
++#include "nx2jit.h"
+ 
+ static const int8_t mask_shift8[] = { -7, -6, -5, -4, -3, -2, -1, 0 };
+ static const int8_t mask_string8[] = { 7, 6, 5, 4, 3, 2, 1, 0 };
+@@ -140,6 +141,10 @@ uintptr_t getConst(arm64_consts_t which)
+         case const_4f_1_m1_1_m1: return (uintptr_t)&subaddps;
+         case const_2d_m1_1: return (uintptr_t)&addsubpd;
+         case const_2d_1_m1: return (uintptr_t)&subaddpd;
++        #ifdef NX2JIT
++        case const_nx2jit_epoch: return (uintptr_t)nx2jit_epoch_addr();
++        case const_nx2jit_bad_entry: return (uintptr_t)nx2jit_bad_entry;
++        #endif
+ 
+         case const_last: dynarec_log(LOG_NONE, "Warning, const last used\n");
+             return 0;
+diff --git a/src/dynarec/arm64/dynarec_arm64_consts.h b/src/dynarec/arm64/dynarec_arm64_consts.h
+index 9f62fa5..a16488e 100644
+--- a/src/dynarec/arm64/dynarec_arm64_consts.h
++++ b/src/dynarec/arm64/dynarec_arm64_consts.h
+@@ -103,6 +103,10 @@ typedef enum arm64_consts_s {
+     const_2d_m1_1,
+     const_4f_1_m1_1_m1,
+     const_2d_1_m1,
++    #ifdef NX2JIT
++    const_nx2jit_epoch,
++    const_nx2jit_bad_entry,
++    #endif
+ 
+     const_last
+ } arm64_consts_t;
+diff --git a/src/dynarec/arm64/dynarec_arm64_helper.c b/src/dynarec/arm64/dynarec_arm64_helper.c
+index 8b57be5..2e2458b 100644
+--- a/src/dynarec/arm64/dynarec_arm64_helper.c
++++ b/src/dynarec/arm64/dynarec_arm64_helper.c
+@@ -17,6 +17,7 @@
+ #include "dynarec_native.h"
+ #include "../dynablock_private.h"
+ #include "custommem.h"
++#include "nx2jit.h"
+ 
+ #include "arm64_printer.h"
+ #include "dynarec_arm64_private.h"
+@@ -383,7 +384,13 @@ static int indirect_lookup(dynarec_arm_t* dyn, int ninst, int is32bits, int s1,
+     UBFXx(s1, xRIP, JMPTABL_START1, JMPTABL_SHIFT1);
+     LDRx_REG_LSL3(s2, s2, s1);
+     UBFXx(s1, xRIP, JMPTABL_START0, JMPTABL_SHIFT0);
++    #ifdef NX2JIT
++    // with acquire: the epoch read after it is at least the target's (nx2jit_guard)
++    ADDx_REG_LSL(s1, s2, s1, 3);
++    LDARx(s1, s1);
++    #else
+     LDRx_REG_LSL3(s1, s2, s1);
++    #endif
+     return s1;
+ }
+ 
+@@ -412,12 +419,19 @@ void jump_to_next(dynarec_arm_t* dyn, uintptr_t ip, int reg, int ninst, int is32
+         if(dyn->need_reloc) AddRelocTable64JmpTbl(dyn, ninst, ip, STEP);
+         TABLE64_(x3, p);
+         GETIP_(ip);
++        #ifdef NX2JIT
++        LDARx(x2, x3);  // with acquire (nx2jit_guard)
++        #else
+         LDRx_U12(x2, x3, 0);
++        #endif
+         dest = x2;
+     }
+     if(reg!=x1) {
+         MOVx_REG(x1, xRIP);
+     }
++    #ifdef NX2JIT
++    nx2jit_guard(dyn, ninst);
++    #endif
+     if(dyn->have_purge && !dyn->insts[ninst].x64.has_callret)
+         doLeaveBlock(dyn, ninst, x4, x5, x6);
+     #ifdef HAVE_TRACE
+@@ -451,6 +465,9 @@ void ret_to_next(dynarec_arm_t* dyn, uintptr_t ip, int ninst, rex_t rex)
+     }
+     NOTEST(x2);
+     int dest = indirect_lookup(dyn, ninst, rex.is32bits, x2, x3);
++    #ifdef NX2JIT
++    nx2jit_guard(dyn, ninst);
++    #endif
+     if(dyn->have_purge && !BOX64DRENV(dynarec_callret))
+         doLeaveBlock(dyn, ninst, x4, x5, x6);
+     #ifdef HAVE_TRACE
+@@ -3004,3 +3021,39 @@ void checkCRC(dynarec_arm_t* dyn, int ninst)
+     TABLE64C(x3, const_native_next_invalidate);
+     BLR(x3);
+ }
++
++#ifdef NX2JIT
++// TTR NX2, staged JIT (docs/jit-design.md section 5). Between loading a
++// target from the jump table (x2, with acquire) and branching to it, with the
++// x86 address in x1: if this thread has not synced to the global publish
++// epoch, go through the linker (arm64_next -> LinkNext), which syncs and
++// returns the target. A publish bumps the epoch before the target is stored
++// in the jump table, so a thread that sees a new target sees the new epoch.
++// The guard runs in the jumping block, which this thread already entered.
++void nx2jit_guard(dynarec_arm_t* dyn, int ninst)
++{
++    MESSAGE(LOG_DUMP, "nx2jit guard\n");
++    LDRx_U12(x3, xEmu, offsetof(x64emu_t, nx2_epoch));
++    TABLE64C(x4, const_nx2jit_epoch);
++    LDRx_U12(x4, x4, 0);
++    CMPSx_REG(x3, x4);
++    Bcond(cEQ, 2*4);
++    TABLE64C(x2, const_native_next);
++}
++
++// The bench's check (nx2-like mode): a thread enters a block only after it
++// synced past the block's publish. The block's epoch is in its dynablock_t
++// (S, data), reached through the back-pointer before the code.
++void nx2jit_entry_check(dynarec_arm_t* dyn, int ninst)
++{
++    MESSAGE(LOG_DUMP, "nx2jit entry check\n");
++    int delta = -(dyn->native_size + sizeof(void*));
++    LDRx_literal(x1, delta);
++    LDRx_U12(x1, x1, offsetof(dynablock_t, nx2_epoch));
++    LDRx_U12(x2, xEmu, offsetof(x64emu_t, nx2_epoch));
++    CMPSx_REG(x2, x1);
++    Bcond(cCS, 3*4);
++    TABLE64C(x3, const_nx2jit_bad_entry);
++    BLR(x3);    // x0 = emu, x1 = the block's epoch; does not return
++}
++#endif
+diff --git a/src/dynarec/arm64/dynarec_arm64_helper.h b/src/dynarec/arm64/dynarec_arm64_helper.h
+index 7586592..5d4bdd3 100644
+--- a/src/dynarec/arm64/dynarec_arm64_helper.h
++++ b/src/dynarec/arm64/dynarec_arm64_helper.h
+@@ -1326,6 +1326,8 @@
+ #define doEnterBlock      STEPNAME(doEnterBlock)
+ #define doLeaveBlock      STEPNAME(doLeaveBlock)
+ #define checkCRC          STEPNAME(checkCRC)
++#define nx2jit_guard      STEPNAME(nx2jit_guard)
++#define nx2jit_entry_check STEPNAME(nx2jit_entry_check)
+ 
+ #define fpu_pushcache   STEPNAME(fpu_pushcache)
+ #define fpu_popcache    STEPNAME(fpu_popcache)
+@@ -1605,6 +1607,10 @@ void doEnterBlock(dynarec_arm_t* dyn, int ninst, int s1, int s2, int s3);
+ void doLeaveBlock(dynarec_arm_t* dyn, int ninst, int s1, int s2, int s3);
+ // in case of allways_test, this insert a check of crc of the dynablock (and exit to ArmNext if wrong)
+ void checkCRC(dynarec_arm_t* dyn, int ninst);
++#ifdef NX2JIT
++void nx2jit_guard(dynarec_arm_t* dyn, int ninst);
++void nx2jit_entry_check(dynarec_arm_t* dyn, int ninst);
++#endif
+ 
+ uintptr_t dynarec64_00(dynarec_arm_t* dyn, uintptr_t addr, uintptr_t ip, int ninst, rex_t rex, int* ok, int* need_epilog);
+ uintptr_t dynarec64_0F(dynarec_arm_t* dyn, uintptr_t addr, uintptr_t ip, int ninst, rex_t rex, int* ok, int* need_epilog);
+diff --git a/src/dynarec/dynarec.c b/src/dynarec/dynarec.c
+index 5800f16..2ca796b 100644
+--- a/src/dynarec/dynarec.c
++++ b/src/dynarec/dynarec.c
+@@ -22,6 +22,7 @@
+ #include "dynarec_next.h"
+ #include "custommem.h"
+ #include "x64test.h"
++#include "nx2jit.h"
+ #endif
+ #ifdef HAVE_TRACE
+ #include "elfloader.h"
+@@ -29,6 +30,27 @@
+ 
+ extern int running32bits;
+ #ifdef DYNAREC
++#ifdef NX2JIT
++// TTR NX2, staged JIT: arm64_next branches to what the linker returns, so
++// the linker brings this thread up to date with every publish first (the
++// guard in generated code sends a thread that is behind here).
++void* LinkNext_(x64emu_t* emu, uintptr_t addr, void* x2, uintptr_t* x3);
++void* LinkNextInvalid_(x64emu_t* emu, uintptr_t addr, void* x2, uintptr_t* x3);
++void* LinkNext(x64emu_t* emu, uintptr_t addr, void* x2, uintptr_t* x3)
++{
++    void* ret = LinkNext_(emu, addr, x2, x3);
++    nx2jit_sync(emu);
++    return ret;
++}
++void* LinkNextInvalid(x64emu_t* emu, uintptr_t addr, void* x2, uintptr_t* x3)
++{
++    void* ret = LinkNextInvalid_(emu, addr, x2, x3);
++    nx2jit_sync(emu);
++    return ret;
++}
++#define LinkNext LinkNext_
++#define LinkNextInvalid LinkNextInvalid_
++#endif
+ void* LinkNext(x64emu_t* emu, uintptr_t addr, void* x2, uintptr_t* x3)
+ {
+     int is32bits = (R_CS == 0x23);
+@@ -312,8 +334,12 @@ void EmuRun(x64emu_t* emu, int use_dynarec, int no_alt)
+                 if(!jblock) {
+                     printf_log(LOG_NONE, "Warning, cannot find Secondary Entry Point %p in dynablock %p\n", (void*)R_RIP, block);
+                     skip = 1;
+-                } else
++                } else {
++                    #ifdef NX2JIT
++                    nx2jit_sync(emu);   // the block may be newer than this thread's last sync
++                    #endif
+                     native_prolog(emu, jblock);
++                }
+             }
+             if(emu->fork) {
+                 int forktype = emu->fork;
+diff --git a/src/dynarec/dynarec_native_pass.c b/src/dynarec/dynarec_native_pass.c
+index b23d078..5e49800 100644
+--- a/src/dynarec/dynarec_native_pass.c
++++ b/src/dynarec/dynarec_native_pass.c
+@@ -17,6 +17,7 @@
+ #include "dynarec_native.h"
+ #include "dynablock_private.h"
+ #include "custommem.h"
++#include "nx2jit.h"
+ #include "x64test.h"
+ #include "pe_tools.h"
+ 
+@@ -171,6 +172,10 @@ uintptr_t native_pass(dynarec_native_t* dyn, uintptr_t addr, int alternate, int
+         ip = addr;
+         #ifdef ARM64
+         if(!ninst) {
++            #ifdef NX2JIT
++            if(nx2jit_check_entries())
++                nx2jit_entry_check(dyn, 0);
++            #endif
+             if(dyn->have_purge)
+                 doEnterBlock(dyn, 0, x1, x2, x3);
+             if(dyn->always_test)
+diff --git a/src/emu/x64emu.c b/src/emu/x64emu.c
+index 5b3c1e3..871609b 100644
+--- a/src/emu/x64emu.c
++++ b/src/emu/x64emu.c
+@@ -55,6 +55,9 @@ static void reset_deferred_signal(x64emu_t* emu)
+ static void internalX64Setup(x64emu_t* emu, box64context_t *context, uintptr_t start, uintptr_t stack, int stacksize, int ownstack)
+ {
+     emu->context = context;
++    #ifdef NX2JIT
++    emu->nx2_epoch = 0;     // nothing synced yet (an emu may live on a stack)
++    #endif
+     // setup cpu helpers
+     for (int i=0; i<16; ++i)
+         emu->sbiidx[i] = &emu->regs[i];

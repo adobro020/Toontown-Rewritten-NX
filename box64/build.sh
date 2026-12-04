@@ -1,8 +1,9 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Box64 for gx (Phase 7): the pinned tag plus box64/patches/, generic ARM64,
-# recompiler off, position independent, built in docker/bench-arm64
+# Box64 for gx (Phase 7, recompiler since Phase 10): the pinned tag plus
+# box64/patches/, generic ARM64, the recompiler on staged JIT regions,
+# position independent, built in docker/bench-arm64
 # (make box64-gx). Output under box64/build/ (git-ignored):
 #
 #   box64/build/src/      the patched tree (box64/series.sh apply)
@@ -15,7 +16,11 @@
 #   ARM64=ON          generic ARMv8 target: the console's cores (Cortex-A78C)
 #                     need nothing a board profile adds, and no CPU tuning
 #                     flags that the bench's Apple cores would run differently
-#   ARM_DYNAREC=OFF   interpreter only (Phase 7); no executable memory (C2)
+#   ARM_DYNAREC=ON    the ARM64 recompiler (Phase 10); BOX64_DYNAREC=0 at run
+#                     time is the interpreter profile, the same binary
+#   NX2JIT=ON         its code in the host's staged JIT regions, never in
+#                     memory Box64 maps itself (C2; patches 0004-0010,
+#                     docs/jit-design.md)
 #   NOLOADADDR=ON     no fixed -Ttext-segment: Debian's GCC then links a PIE
 #                     (ET_DYN), the only kind gx's loader accepts, and gx
 #                     chooses where it goes (its image window)
@@ -32,7 +37,7 @@ STAMP=$HERE/build/SERIES
 
 # Rebuild the source tree when the series changes.
 shopt -s nullglob
-want=$(cat "$HERE"/series.sh "$HERE"/patches/*.patch | git hash-object --stdin)
+want=$(cat "$HERE"/build.sh "$HERE"/series.sh "$HERE"/patches/*.patch | git hash-object --stdin)
 shopt -u nullglob
 same_series() {   # the tree in $SRC is the series (it was just exported from it)
 	local tmp base rc=1
@@ -47,8 +52,8 @@ same_series() {   # the tree in $SRC is the series (it was just exported from it
 if [ "$(cat "$STAMP" 2>/dev/null)" != "$want" ]; then
 	if ! same_series; then
 		"$HERE"/series.sh apply "$SRC"
-		rm -rf "$BLD"
 	fi
+	rm -rf "$BLD"   # the options may have changed too
 	echo "$want" >"$STAMP"
 fi
 
@@ -63,7 +68,7 @@ export GIT_DIR=$SRC/.git
 export SOURCE_DATE_EPOCH=1785663119   # v0.4.4 (git log -1 --format=%ct)
 if [ ! -f "$BLD/build.ninja" ]; then
 	cmake -S "$SRC" -B "$BLD" -G Ninja \
-		-D ARM64=ON -D ARM_DYNAREC=OFF -D NOLOADADDR=ON \
+		-D ARM64=ON -D ARM_DYNAREC=ON -D NX2JIT=ON -D NOLOADADDR=ON \
 		-D CMAKE_BUILD_TYPE=RelWithDebInfo
 fi
 cmake --build "$BLD" -j"$(nproc)"
@@ -72,4 +77,4 @@ DESTDIR=$STAGE cmake --install "$BLD" >/dev/null
 type=$(readelf -h "$BLD/box64" | sed -n 's/^ *Type: *\([A-Z]*\).*/\1/p')
 [ "$type" = DYN ] || { echo "box64/build.sh: box64 is $type, gx loads only DYN (PIE)" >&2; exit 1; }
 "$BLD/box64" --version
-echo "box64/build.sh: $BLD/box64 (PIE, interpreter only) and $STAGE ready"
+echo "box64/build.sh: $BLD/box64 (PIE, recompiler on staged JIT regions; BOX64_DYNAREC=0 for the interpreter) and $STAGE ready"

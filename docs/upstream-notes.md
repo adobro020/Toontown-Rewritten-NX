@@ -558,3 +558,47 @@ rest on:
   `appletMainLoop()` returns false when the system asks the app to exit
   (HOME's close, the power menu): `runtime/host/nx.c` records the session
   as closed by the system then (`SESSION_EXIT_CLOSED`).
+
+### Phase 10 (2026-12-03)
+
+- **kaiHEN `3695f36` `libkaihen/JIT.md`, `libkaihen/source/jit.c`,
+  `libkaihen/include/kaihen.h`** (the console's half,
+  `runtime/host/nx_jit.c`): `jitCreate` gives locked backing and a staging
+  buffer separate from the execute mapping (`jitGetRwAddr() !=
+  jitGetRxAddr()` is checked and anything else refused, C2);
+  `jitTransitionToExecutable` publishes the whole staging buffer once
+  (65014) and invalidates it on the calling thread, after which
+  `kaihenJitPublishRanges(jit, ranges, n)` (`KaihenJitRange { offset,
+  size }`) merges adjacent ranges, sends their staged bytes (65015), RO
+  copies them through its own alias and cleans the data cache, and the
+  calling thread's instruction cache is invalidated; other threads
+  invalidate for themselves (`armICacheInvalidate`). Rule relied on: do
+  not modify a block another thread executes (JIT.md), which is why freed
+  blocks go through Box64's zombie ring before their memory is reused
+  (`docs/jit-design.md` §6).
+- **libounce `7270a6a`** `nx/source/kernel/jit.c`, `include/switch/kernel/jit.h`:
+  `jitCreate`, `jitTransitionToWritable`, `jitTransitionToExecutable`,
+  `jitGetRwAddr`, `jitGetRxAddr`, `jitClose`; `armICacheInvalidate`
+  (`arm/cache.h`).
+- **Phase 1's probe numbers** (`docs/hardware/`, kaiHEN 20261117.1):
+  0.024 ms per publish request plus 0.37 ms per MB; the bench's nx2-like
+  mode waits that long per publish (`runtime/host/bench_jit.c`).
+- **Box64 v0.4.4 (`5b67616` with our series), read at that commit** for
+  the recompiler port (patches 0004–0011, `docs/jit-design.md` §10's
+  audit): `custommem.c` (`AllocDynarecMap`, `FreeDynarecMap`,
+  `DelMmaplist`, `protectDB`, `protectDBJumpTable`, `unprotectDB`,
+  `neverprotectDB`, `updateProtection`, `refreshProtection`,
+  `FindDynablockFromNativeAddress`, `IsAddrElfOrFileMapped`),
+  `dynarec/dynarec_native.c` (`FillBlock64`, `CreateEmptyBlock`),
+  `dynarec/dynarec_native_pass.c` (`always_test`, `CALLRET_LOOP`),
+  `dynarec/dynablock.c` (`InvalidDynablock`, `MarkDynablock`,
+  `DBGetBlock`, `getX64Address`), `dynarec/dynarec.c` (`LinkNext`,
+  `LinkNextInvalid`, `EmuRun`), `dynarec/arm64/dynarec_arm64_helper.c`
+  (`jump_to_next`, `ret_to_next`, `indirect_lookup`, `checkCRC`),
+  `dynarec/arm64/arm64_emitter.h` (`MEMAX_gen`, for `LDAR`),
+  `dynarec/arm64/updateflags_arm64.c`, `dynarec/arm64/dynarec_arm64_0f.c`
+  (RDTSC, RDTSCP, RDRAND), `core.c` (`computeRDTSC`), `tools/env.c`
+  (`applyCustomRules`, `pushNewEntry`: where an rc file's settings land),
+  `include/box64context.h` (`DB_ZOMBIE_SIZE`), and upstream's
+  `CMakeLists.txt` test environment (`BOX64_DYNAREC_FASTNAN`,
+  `FASTROUND`, `X87DOUBLE`, `CALLRET` for tests 16, 17, 22, 30–32).

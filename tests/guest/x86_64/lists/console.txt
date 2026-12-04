@@ -1,10 +1,12 @@
-# Phase 7: the x86-64 test programs under Box64 (interpreter only), in one
-# process, in this order (docs/hardware/phase-07-checklist.md). In the image
+# Phase 7: the x86-64 test programs under Box64 (the recompiler on staged JIT
+# since Phase 10; the interpreter with BOX64_RCFILE=/etc/box64-interpreter.box64rc),
+# in one process, in this order (docs/hardware/phase-07-checklist.md). In the image
 # as /etc/console-x86_64.txt; the console runs it when
 # data/nx2-test/list.txt says "x86_64", the bench as -L.
 # sockets: the echo server's address is in data/nx2-test/echo.txt (made by
 # `make box64-console` on the Mac; the bench writes its own). files: the
 # card's game/ folder (it makes and removes x64-files-test/ there).
+# smc (Phase 10): its file mapping in cache/. jitstress: 10 s, eight threads.
 x64-hello        /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/hello
 x64-hello-static /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/hello-static
 x64-sysinfo      /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/sysinfo
@@ -19,4 +21,6 @@ x64-dlopen       /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/dlopen /opt/ttr-nx2/te
 x64-cxx          /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/cxx
 x64-files        /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/files /mnt/game
 x64-sockets      /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/sockets /mnt/data/nx2-test/echo.txt
+x64-smc          /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/smc /mnt/cache
+x64-jitstress    /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/jitstress 10 /opt/ttr-nx2/tests/x86_64/libx64plugin.so
 x64-bench        /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/bench

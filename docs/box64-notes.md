@@ -1,4 +1,4 @@
-# Box64 notes: the interpreter build on gx (Phase 7)
+# Box64 notes: the build on gx (Phase 7: the interpreter; Phase 10: the recompiler)
 
 Read at Box64 v0.4.4 (`2f130fab1d6e1a4ee8a71dc60cfdfcc839ad192a`, the
 pinned submodule), 2026-12-01. File names are under
@@ -11,7 +11,8 @@ runtime's side: `docs/runtime-notes.md` §11; numbers: `docs/perf/box64.md`.
 | Option | Value | Why |
 |---|---|---|
 | `ARM64` | ON | generic ARMv8: no board profile's tuning, which the bench's Apple cores and the console's Cortex-A78C would run differently |
-| `ARM_DYNAREC` | OFF | interpreter only (Phase 7): no executable memory at all (C2). Phase 10 adds the staged-JIT recompiler |
+| `ARM_DYNAREC` | ON (Phase 10; OFF in Phase 7) | the ARM64 recompiler. Phase 7 built without it (no executable memory at all, C2); the interpreter is still in the same binary and is a profile now (`/etc/box64-interpreter.box64rc`, `BOX64_RCFILE`) |
+| `NX2JIT` | ON (Phase 10) | our option (patch 0004): the recompiler's code goes into kaiHEN's staged JIT regions through the host bridge (`docs/jit-design.md`, ADR 0025); Box64 never asks for `PROT_EXEC` and never `mprotect`s |
 | `NOLOADADDR` | ON | no `-Ttext-segment` (`CMakeLists.txt` line 1364): Debian's GCC then links a PIE, `ET_DYN`, the only kind gx's loader accepts (`gelf.c`); gx places it in its image window |
 | `STATICBUILD` | not used | marked "not working" upstream; Box64 must `dlopen` the native libraries it wraps through glibc's `ld.so` |
 | `CMAKE_BUILD_TYPE` | RelWithDebInfo | `-O2 -g`; the image gets a `strip --strip-all` copy (19.5 MB), the bench keeps the symbols for fault reports |
@@ -147,7 +148,9 @@ changes in relocation (lines 1664–1696) go through `HOST_PROT()` (patch
 | 0002 | `NewBrick()`: when `MAP_32BIT` finds nothing, bricks go anywhere, and `MAP_32BIT` is not asked again | with no memory below 2 GB Box64 went on with a NULL brick and crashed at the first bridge (seen before patch 0015 of gx made the map truthful; still the right answer on any such host) | could be offered as it is |
 | 0003 | libXcursor's `XcursorXcFile*` functions (Phase 9): the library gets a native `XcursorFile` whose `read`, `write` and `seek` run the program's x86-64 callbacks through `RunFunctionFmt` | the plain wrapper let the native library call x86-64 code as aarch64: Panda3D loads TTR's cursor this way, so the engine would fault when it set its pointer (the `cursor` display test did) | could be offered as it is (the generated types file regenerated upstream) |
 
-`box64/series.sh check` (and `make series-check`) applies all three to a clean
+| 0004–0011 | the recompiler on the staged JIT (Phase 10): the `NX2JIT` option; the `nx2jit` client (regions, chunks, publish, sync); code memory from the regions with X code pointers and S data; no write-protection (file-backed text immutable, anonymous code always tested); the thread protocol (epoch guard, syncs, the bench's entry check); no in-place patching of published code; RDTSC from the software counter; blocks looked up again under the lock, a 2048-entry zombie ring, and the exit's flush of the ring skipping cleared entries | `docs/jit-design.md` §15 and each patch's `Why:` | 0011's re-check and NULL check could be offered as they are (upstream has both bugs, rarer there); the rest are specific to a staged JIT |
+
+`box64/series.sh check` (and `make series-check`) applies all eleven to a clean
 copy of the tag and refuses a patch without its `Why:` paragraph and
 `Upstream:` line.
 
@@ -249,4 +252,11 @@ Box64 emulates it without signals.
 - `BOX64_LOG=1` puts about 15 lines per start in the host log; the engine
   will add its libraries' lines.
 - The recompiler (Phase 10) changes §3's last item: it needs executable
-  memory, through kaiHEN's staged JIT, and `HOST_PROT()` is identity there.
+  memory, through kaiHEN's staged JIT. `HOST_PROT()` still drops
+  `PROT_EXEC` in `NX2JIT` builds (patch 0004): only the regions are
+  executable, and only through the host.
+- **Found in Phase 10, not fixed here**: Box64 v0.4.4's x86-64 library
+  loader crashes when threads `dlopen` and `dlclose` at the same time
+  (`IsSameLib`, `librarian/library.c`), with the interpreter as well as the
+  recompiler. The stress test serializes its library cycles; the engine
+  loads its libraries from one thread. Filed as an upstream issue.

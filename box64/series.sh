@@ -40,7 +40,8 @@ apply() {
 	for p in "$PATCHES"/*.patch; do
 		grep -q '^Why:' "$p" || { echo "series: $(basename "$p") has no Why: paragraph" >&2; exit 1; }
 		grep -q '^Upstream:' "$p" || { echo "series: $(basename "$p") has no Upstream: line" >&2; exit 1; }
-		git_q "$dir" am -q --committer-date-is-author-date "$p" ||
+		# --keep-cr: some upstream files have CRLF line ends (dynarec_arm64_0f.c)
+		git_q "$dir" am -q --keep-cr --committer-date-is-author-date "$p" ||
 			{ echo "series: $(basename "$p") does not apply" >&2; git -C "$dir" am --abort || true; exit 1; }
 	done
 	git -C "$dir" log --oneline | sed 's/^/series: /'
