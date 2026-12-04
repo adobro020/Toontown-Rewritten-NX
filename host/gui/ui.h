@@ -72,6 +72,11 @@ void ui_input(ui *u, const tk_input *in);
 #define UI_REDRAW 1    // the screen changed: render a frame
 #define UI_RELEASE 2   // the handoff screen is up: release the GPU, then ui_released()
 #define UI_QUIT 4      // the user asked to quit
+
+// The first-run notice's version, recorded in data/ui.json when accepted; a
+// higher one shows the notice again. 2: saved passwords are scrambled on the
+// card with no master password (ADR 0026).
+#define UI_NOTICE_VERSION 2
 int ui_tick(ui *u);
 // Draws the whole screen into c (the size given to ui_create/ui_resize).
 void ui_render(ui *u, tk_canvas *c);

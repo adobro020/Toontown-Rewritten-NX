@@ -15,7 +15,7 @@ expect text "Report saved: /switch/ttr-nx2/logs/report-1.txt"
 expect widget "Save a report" disabled
 snap last-session-saved
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
-guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
 # The launcher is ready meanwhile: the screen stays until the user goes on.
 expect screen last-session

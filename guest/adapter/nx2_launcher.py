@@ -9,10 +9,11 @@ driven by the host over protocol version 1 (docs/protocol.md) on the
 descriptors NX2_HOST_IN and NX2_HOST_OUT. The same file runs on macOS (unit
 tests, tools/drive.py), on the gx bench and on the console.
 
-Credential policy (ADR 0012): stored accounts are always encrypted with a
-master password, by upstream's own Argon2id + Fernet path; the OS keyring is
-never used; nothing offers plaintext storage. The install directory is the
-game/ mount, always.
+Credential policy (ADR 0026, replacing ADR 0012's master password): saved
+passwords go through upstream's own OS-keyring path into one scrambled file
+on data/ (nx2_keyring, Fernet), whose key is a random file beside it. No
+master password; nothing stores a password in launcher.json. The install
+directory is the game/ mount, always.
 
 The first line of the log (stderr) says which build this is and whether the
 test redirection is on.
@@ -21,6 +22,7 @@ test redirection is on.
 from __future__ import annotations
 
 import argparse
+import base64
 import errno
 import json
 import os
@@ -36,7 +38,7 @@ import nx2_secrets
 from nx2_protocol import VERSION, Cancelled, Channel, HostGone
 from nx2_shims import Config, HandoffRefused, NoSpace, Shims, Upstream, import_upstream, log
 
-ADAPTER_VERSION = "0.6.0"
+ADAPTER_VERSION = "0.7.0"
 COMMANDS = ("play", "add_account", "change_password", "remove_account", "get_settings",
             "set_setting", "quit")
 # tempfile.TemporaryDirectory names: "tmp" + 8 of [a-z0-9_] (CPython's
@@ -44,6 +46,18 @@ COMMANDS = ("play", "add_account", "change_password", "remove_account", "get_set
 # install directory; a process that ended silently (C1) leaves it.
 STALE_TEMP = re.compile(r"^tmp[a-z0-9_]{8}$")
 NO_SPACE = {errno.ENOSPC, errno.EFBIG, errno.EDQUOT}
+# Upstream's keyring service name and its launcher.json placeholder
+# (helper.add_keyring_account, launcher.add_account).
+KEYRING_SERVICE = "Simple-TTR-Launcher"
+KEYRING_PASS = "KEYRING_PASS"
+# The account file and its key, in data/launcher/ beside launcher.json.
+ACCOUNTS_FILE = "accounts.nx2"
+ACCOUNTS_KEY = "accounts.key"
+# The key is 32 random bytes, not something a person chose: stretching it
+# buys nothing, so Argon2id at its smallest cost (8 KiB, one pass).
+ACCOUNTS_KDF = {"t": 1, "m": 8, "p": 1}
+# What upstream's master password left in launcher.json.
+MASTER_KEYS = ("password-verification", "salt-verification")
 
 
 class Adapter:
@@ -56,9 +70,9 @@ class Adapter:
 
     # -- start -------------------------------------------------------------------
     def first_run_settings(self) -> None:
-        """Before upstream creates launcher.json with its defaults (OS
-        keyring on, install directory next to the source): our own, with
-        storage off until a master password exists."""
+        """Before upstream creates launcher.json with its defaults (install
+        directory next to the source): our own, storage off until the first
+        account, passwords through the keyring (our account file)."""
         os.makedirs(self.cfg.settings_dir, exist_ok=True)
         path = os.path.join(self.cfg.settings_dir, "launcher.json")
         if os.path.exists(path):
@@ -79,12 +93,12 @@ class Adapter:
                                  "use-stored-accounts": False,
                                  "use-password-encryption": False,
                                  "display-logging": False,
-                                 "use-os-keyring": False}}
+                                 "use-os-keyring": True}}
         tmp = path + ".new"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(settings, f, indent=4)
         os.replace(tmp, path)
-        log(f"first run: {path} written (accounts stored only with a master password)")
+        log(f"first run: {path} written (saved passwords go to {ACCOUNTS_FILE})")
 
     @staticmethod
     def empty_settings(path: str) -> bool:
@@ -112,30 +126,28 @@ class Adapter:
 
     def policy(self) -> str | None:
         """Holds the credential policy over launcher.json; returns a reason
-        when stored accounts are not encrypted (they must be, first)."""
+        when saved accounts are not in the account file yet (they must be
+        moved first: move_accounts)."""
         assert self.up is not None
         data = self.launcher.settings_data
         s = data["launcher"]
         changed = False
-        if s.get("use-os-keyring"):
-            if any(a.get("password") == "KEYRING_PASS" for a in data["accounts"].values()):
-                return "launcher.json keeps passwords in an OS keyring, which the console has not"
-            s["use-os-keyring"] = False
-            changed = True
         if s.get("ttr-dir") != self.cfg.game:
             s["ttr-dir"] = self.cfg.game
             changed = True
-        if not s.get("use-password-encryption"):
-            if s.get("use-stored-accounts"):
-                # Storage on with no master password (a cancelled set-up):
-                # off, or the next account would be stored in clear.
-                s["use-stored-accounts"] = False
-                changed = True
+        outside = s.get("use-password-encryption") or not s.get("use-os-keyring") or any(
+            a.get("password") != KEYRING_PASS for a in data["accounts"].values())
+        if outside:
             if data["accounts"]:
-                reason = "stored accounts are not encrypted"
                 if changed:
                     self.up.helper.update_launcher_json(data)
-                return reason
+                return "saved accounts are not in the app's account file"
+            # Nothing saved: only the settings change.
+            s["use-password-encryption"] = False
+            s["use-os-keyring"] = True
+            for key in MASTER_KEYS:
+                s.pop(key, None)
+            changed = True
         if changed:
             self.up.helper.update_launcher_json(data)
         return None
@@ -143,54 +155,173 @@ class Adapter:
     def start(self) -> None:
         self.up = import_upstream(self.cfg.launcher_dir)
         self.shims.install(self.up)
-        self._refuse_keyring()
         self.clean_stale_temp()
         os.makedirs(self.cfg.settings_dir, exist_ok=True)
+        self._install_store()
         # helper renames ./login.json (relative to the working directory).
         os.chdir(self.cfg.settings_dir)
         self.first_run_settings()
-        self.launcher = self.up.launcher.Launcher()
-        self.shims.launcher_obj = self.launcher
-        was_stored = bool(self.launcher.settings_data["launcher"].get("use-stored-accounts"))
-        reason = self.policy()
-        if reason:
-            # Upstream's own path: create a master password, encrypt them.
-            self.shims.status(f"{reason}: create a master password to encrypt them", "warn")
-            try:
-                self.launcher.manage_password_encryption()
-            except Cancelled:
-                pass
-            if self.policy():
-                self.fatal(f"{reason}; remove {self.cfg.settings_dir}/launcher.json "
-                           "or encrypt them")
-            if was_stored:
-                self.launcher.settings_data["launcher"]["use-stored-accounts"] = True
-                self.up.helper.update_launcher_json(self.launcher.settings_data)
+        self._new_launcher()
+        if self.policy():
+            self.move_accounts()
+            reason = self.policy()
+            if reason:
+                self.fatal(reason)
+        self.check_store()
         self.send_accounts()
         self.send_settings()
 
-    @staticmethod
-    def _refuse_keyring() -> None:
-        """No OS keyring on the console, and on the Mac the tests must never
-        touch the user's keychain: every keyring call fails (upstream
-        reports it and changes nothing)."""
+    def _new_launcher(self) -> None:
+        assert self.up is not None
+        self.launcher = self.up.launcher.Launcher()
+        self.shims.launcher_obj = self.launcher
+
+    # -- the account file (ADR 0026) ---------------------------------------------
+    def _install_store(self) -> None:
+        """Upstream's keyring calls go to one file on data/ (nx2_keyring),
+        scrambled with a random key kept beside it. Not a secret from anyone
+        who has the card (ADR 0026: the owner's choice over a master
+        password); it keeps passwords out of launcher.json, logs, reports
+        and a glance over FTP. On the Mac the tests never touch the user's
+        keychain: the backend is set explicitly."""
         import keyring
-        import keyring.backend
-        import keyring.errors
 
-        class Refuse(keyring.backend.KeyringBackend):
-            priority = 1  # type: ignore[assignment]
+        import nx2_keyring
 
+        key_path = os.path.join(self.cfg.settings_dir, ACCOUNTS_KEY)
+
+        class Store(nx2_keyring.NX2Keyring):
             def get_password(self, service: str, username: str) -> str | None:
-                raise keyring.errors.KeyringError("no OS keyring (TTR NX2)")
+                value = super().get_password(service, username)
+                if value:
+                    nx2_secrets.register(value)   # rule 4: from here on, redacted
+                return value
 
-            def set_password(self, service: str, username: str, password: str) -> None:
-                raise keyring.errors.PasswordSetError("no OS keyring (TTR NX2)")
+        self.store = Store(path=os.path.join(self.cfg.settings_dir, ACCOUNTS_FILE),
+                           secret_callback=lambda: self._account_key(key_path),
+                           kdf_params=ACCOUNTS_KDF)
+        keyring.set_keyring(self.store)
 
-            def delete_password(self, service: str, username: str) -> None:
-                raise keyring.errors.PasswordDeleteError("no OS keyring (TTR NX2)")
+    @staticmethod
+    def _account_key(path: str) -> bytes:
+        """The account file's key: read, or made on first use. Written to a
+        new file and renamed (C1: a crash leaves no key or the whole key)."""
+        try:
+            with open(path, "rb") as f:
+                key = f.read().strip()
+            if len(key) >= 43:                     # 32 bytes in base64
+                return key
+        except FileNotFoundError:
+            pass
+        key = base64.urlsafe_b64encode(os.urandom(32))
+        tmp = path + ".new"
+        with open(tmp, "wb") as f:
+            f.write(key)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+        return key
 
-        keyring.set_keyring(Refuse())
+    def move_accounts(self) -> None:
+        """Accounts saved by an earlier version (encrypted with a master
+        password, ADR 0012) or brought from a desktop (in clear): into the
+        account file, once. The master password is asked one last time; a
+        cancel or three wrong ones set launcher.json aside (kept, not
+        deleted) and start with no saved accounts."""
+        assert self.up is not None
+        data = self.launcher.settings_data
+        s = data["launcher"]
+        accounts = data["accounts"]
+        names = [accounts[f"account{n}"]["username"] for n in range(1, len(accounts) + 1)
+                 if f"account{n}" in accounts]
+        if len(names) != len(accounts) or (s.get("use-os-keyring") and any(
+                a.get("password") == KEYRING_PASS for a in accounts.values())):
+            # Numbered oddly, or kept in a desktop's own keyring: nothing here
+            # can read them.
+            self._set_aside("they are kept in a desktop's keyring, which this console cannot read")
+            return
+        master = None
+        if s.get("use-password-encryption"):
+            self.shims.status("Saved accounts no longer need a master password. Type it one last "
+                              "time to move them into the app's account file.", "info")
+            try:
+                master = self.launcher.encrypt.verify_master_password(
+                    data, "\nYou made too many password attempts. No changes have been made.")
+            except Cancelled:
+                master = None
+            if not master:
+                self._set_aside("the master password was not given")
+                return
+        plain: list[str] = []
+        try:
+            for n in range(1, len(accounts) + 1):
+                acc = accounts[f"account{n}"]
+                if master:
+                    plain.append(self.launcher.encrypt.decrypt(
+                        master, acc["password"], acc["salt"]))
+                else:
+                    nx2_secrets.register(acc["password"])
+                    plain.append(acc["password"])
+        except Exception as e:  # noqa: BLE001 - a damaged entry: set the file aside
+            log(f"moving the saved accounts: {type(e).__name__}")
+            self._set_aside("a saved password could not be decrypted")
+            return
+        # The account file first, then launcher.json: a crash between them
+        # (C1) leaves launcher.json as it was, and the next start moves them
+        # again.
+        for name, pw in zip(names, plain):
+            self.store.set_password(KEYRING_SERVICE, name, pw)
+        for acc in accounts.values():
+            acc["password"] = KEYRING_PASS
+            acc.pop("salt", None)
+        s["use-password-encryption"] = False
+        s["use-os-keyring"] = True
+        for key in MASTER_KEYS:
+            s.pop(key, None)
+        self.up.helper.update_launcher_json(data)
+        log(f"moved {len(names)} saved account(s) into {ACCOUNTS_FILE}")
+        self.shims.status(f"{len(names)} saved account(s) moved. No master password is needed "
+                          "any more.", "info")
+
+    def _set_aside(self, why: str) -> None:
+        """launcher.json renamed to launcher.json.old (the user's file: kept),
+        and a new one with no saved accounts."""
+        path = os.path.join(self.cfg.settings_dir, "launcher.json")
+        os.replace(path, path + ".old")
+        log(f"saved accounts not moved ({why}): launcher.json kept as launcher.json.old")
+        self.first_run_settings()
+        self._new_launcher()
+        self.shims.status(f"The saved accounts could not be moved ({why}). Add them again; "
+                          "the old settings are kept in data/launcher/launcher.json.old.", "warn")
+
+    def check_store(self) -> None:
+        """Every saved account has its password in the account file. One
+        that has not (the file or its key deleted or damaged) is removed
+        from the list, with a message, rather than logging in with no
+        password."""
+        assert self.up is not None
+        data = self.launcher.settings_data
+        accounts = data["accounts"]
+        if not accounts:
+            return
+        try:
+            missing = [a["username"] for a in accounts.values()
+                       if not self.store.get_password(KEYRING_SERVICE, a["username"])]
+        except Exception as e:  # noqa: BLE001 - WrongSecret, damaged, unreadable
+            log(f"the account file cannot be read: {type(e).__name__}")
+            path = self.store.path
+            if os.path.exists(path):
+                os.replace(path, path + ".old")
+            missing = [a["username"] for a in accounts.values()]
+        if not missing:
+            return
+        kept = [a for a in (accounts[f"account{n}"] for n in range(1, len(accounts) + 1))
+                if a["username"] not in missing]
+        data["accounts"] = {f"account{n}": a for n, a in enumerate(kept, 1)}
+        self.up.helper.update_launcher_json(data)
+        log(f"{len(missing)} saved account(s) had no password in {ACCOUNTS_FILE}: removed")
+        self.shims.status(f"{len(missing)} saved account(s) could not be read from the account "
+                          "file and were removed from the list. Add them again.", "warn")
 
     # -- messages ------------------------------------------------------------------
     def send_accounts(self) -> None:
@@ -203,7 +334,6 @@ class Adapter:
         s = self.launcher.settings_data["launcher"]
         self.ch.send({"type": "settings",
                       "stored_accounts": bool(s.get("use-stored-accounts")),
-                      "encrypted": bool(s.get("use-password-encryption")),
                       "install_dir": self.cfg.game,
                       "accounts": len(self.launcher.settings_data.get("accounts", {})),
                       "writable": ["use-stored-accounts"]})
@@ -231,11 +361,6 @@ class Adapter:
         return False
 
     def add_account(self, cmd: dict[str, Any]) -> bool:
-        if not self.launcher.settings_data["launcher"].get("use-password-encryption"):
-            # The first stored account: a master password first (upstream's
-            # own Argon2id + Fernet), so nothing is ever stored in clear.
-            self.launcher.manage_password_encryption()
-            self.send_settings()
         return bool(self.launcher.add_account())
 
     def change_password(self, cmd: dict[str, Any]) -> bool:
@@ -247,8 +372,8 @@ class Adapter:
     def set_setting(self, cmd: dict[str, Any]) -> bool:
         name, value = cmd.get("name"), cmd.get("value")
         refused = {
-            "use-password-encryption": "stored accounts are always encrypted",
-            "use-os-keyring": "there is no OS keyring on the console",
+            "use-password-encryption": "saved passwords are always in the app's account file",
+            "use-os-keyring": "saved passwords are always in the app's account file",
             "ttr-dir": "the install directory is the app's game folder",
             "display-logging": "the game's log is the host's",
         }
@@ -259,7 +384,6 @@ class Adapter:
             self.shims.status(f"set_setting: unknown setting or value {name!r}", "error")
             return False
         if bool(self.launcher.settings_data["launcher"].get("use-stored-accounts")) != value:
-            # Turning it on without a master password asks for one (upstream).
             self.launcher.toggle_account_storage()
         return bool(self.launcher.settings_data["launcher"].get("use-stored-accounts")) == value
 

@@ -21,7 +21,8 @@ const char *const ui_notice_text =
     "\n"
     "What it keeps on the SD card, in /switch/ttr-nx2/: its settings, the game files it downloads, "
     "and logs that never contain passwords or codes. If you choose to save accounts, their passwords "
-    "are kept there too, encrypted with a master password that only you know.\n"
+    "are kept there too, in a scrambled file. It is not locked with a password: anyone who has the "
+    "SD card, or any homebrew app, could read them. Save accounts only if you accept that.\n"
     "\n"
     "Your console: this app runs as homebrew. Homebrew can damage a console's software, and a "
     "console used for homebrew may lose access to Nintendo's online services. Use this app only if "
@@ -132,7 +133,8 @@ static void prompt_text(const ui *u, char *out, size_t cap)
     else if (!strcmp(p, "token"))
         snprintf(out, cap, "Your account asked for a security code. Type the code to continue.");
     else if (!strcmp(p, "master_password"))
-        snprintf(out, cap, "Type your master password. It unlocks the accounts saved on this console.");
+        snprintf(out, cap, "Type your master password one last time. Saved accounts no longer need one: they "
+                           "move to the app's account file.");
     else if (!strcmp(p, "new_master_password"))
         snprintf(out, cap, "Your saved accounts are encrypted on the SD card with this password. Choose one "
                            "you can remember: it cannot be recovered.");
@@ -173,7 +175,7 @@ const char *ui_screen_title(const ui *u)
     case SCR_QUEUE: return "Waiting in the queue";
     case SCR_UPDATE: return "Updating the game";
     case SCR_SETTINGS: return "Settings";
-    case SCR_INFO: return u->info == INFO_MASTER ? "Master password" : "Storage used";
+    case SCR_INFO: return u->info == INFO_SAVED ? "Saved passwords" : "Storage used";
     case SCR_LICENCES: return "Licences";
     case SCR_LINK: return !strcmp(u->link_url, u->url) && u->back_to == SCR_SETTINGS ? "About this app"
                                                                                        : "Open this page";
@@ -609,7 +611,7 @@ static void settings(ui *u, tk_canvas *c)
     y += rh + gap;
     tk_add(&u->tk, ID_REMOVE, TKW_ROW, x, y, w, rh, ready | none, "Remove a saved account", n);
     y += rh + gap;
-    tk_add(&u->tk, ID_MASTER, TKW_ROW, x, y, w, rh, 0, "Master password", u->encrypted ? "Set" : "Not set");
+    tk_add(&u->tk, ID_SAVED, TKW_ROW, x, y, w, rh, 0, "How saved passwords are kept", "Scrambled");
     y += rh + gap;
     tk_add(&u->tk, ID_GAMELOG, TKW_TOGGLE, x, y, w, rh, u->game_log ? TKF_ON : 0, "Keep the game's log", NULL);
     y += rh + gap;
@@ -641,14 +643,13 @@ static void info(ui *u, tk_canvas *c)
 {
     char text[1024];
 
-    if (u->info == INFO_MASTER) {
+    if (u->info == INFO_SAVED) {
         snprintf(text, sizeof(text),
-                 "%s\n\nChanging the master password is not available yet. The launcher can only change it by "
-                 "writing your saved passwords to the SD card without encryption for a moment, and this app "
-                 "never does that.",
-                 u->encrypted ? "Your saved accounts are encrypted with your master password. Every login with "
-                                "a saved account asks for it."
-                              : "No master password is set. The first account you save asks you to create one.");
+                 "Saved passwords are kept on the SD card in a scrambled file (data/launcher/accounts.nx2), "
+                 "with its key beside it. No master password is needed to log in.\n\nThe scrambling keeps "
+                 "passwords out of the settings file, the logs and reports, but it is not a lock: anyone who "
+                 "has the SD card, or any homebrew app, could read them. To keep no password on the card, turn "
+                 "off \"Save accounts on this console\" and remove your saved accounts.");
     } else if (u->storage_state == 2) {
         char d[32], g[32], k[32], l[32];
         ui_format_bytes(u->storage[0], d, sizeof(d));

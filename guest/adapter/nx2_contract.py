@@ -78,8 +78,6 @@ FUNCTIONS: tuple[Function, ...] = (
     Function("launcher", "Launcher.add_account", ("self",), "command add_account"),
     Function("launcher", "Launcher.change_account", ("self",), "command change_password"),
     Function("launcher", "Launcher.remove_account", ("self",), "command remove_account"),
-    Function("launcher", "Launcher.manage_password_encryption", ("self",),
-             "first account: create the master password"),
     Function("launcher", "Launcher.toggle_account_storage", ("self",),
              "set_setting use-stored-accounts"),
     Function("patcher", "Patcher.__init__", ("self", "debug=False"),
@@ -93,8 +91,13 @@ FUNCTIONS: tuple[Function, ...] = (
     Function("encrypt", "Encrypt.decrypt",
              ("self", "master_password_encoded", "data", "salt", "hashing_params=None"),
              "wrapped: a decrypted password is a secret the moment it exists"),
-    Function("encrypt", "Encrypt.manage_password_encryption",
-             ("self", "settings_data", "upgrade=False"), "creates the master password"),
+    Function("encrypt", "Encrypt.verify_master_password",
+             ("self", "settings_data", "msg='\\nYou have made too many password attempts.'"),
+             "asked once at start to move accounts saved under a master password (ADR 0026)"),
+    Function("helper", "add_keyring_account", ("username", "password"),
+             "saved passwords go to the account file through the keyring (ADR 0026)"),
+    Function("helper", "get_keyring_password", ("username",), "a saved account's password"),
+    Function("helper", "remove_keyring_account", ("username",), "remove_account"),
 )
 
 MODULE_NAMES: tuple[ModuleName, ...] = (

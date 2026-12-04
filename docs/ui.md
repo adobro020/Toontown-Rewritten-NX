@@ -32,18 +32,18 @@ as they come. Design decisions: ADR 0013.
 
 | # | Screen | Shown when | Content | Actions |
 |---|---|---|---|---|
-| 1 | **First-run notice** (`notice`) | the app starts and `data/ui.json` has not recorded this notice's version as accepted | unofficial, not affiliated with Nintendo, Disney or the Toontown Rewritten team; what is stored on the SD card (`sdmc:/switch/ttr-nx2/`: settings, encrypted accounts, the game, logs without secrets); console risks (homebrew can brick a console; it may lose access to online services); account risk (TTR may not support unofficial platforms) | "I understand" (recorded once), "Quit" |
+| 1 | **First-run notice** (`notice`) | the app starts and `data/ui.json` has not recorded this notice's version as accepted | unofficial, not affiliated with Nintendo, Disney or the Toontown Rewritten team; what is stored on the SD card (`sdmc:/switch/ttr-nx2/`: settings, saved accounts in a scrambled file that anyone with the card could read (ADR 0026), the game, logs without secrets); its version is 2 (`UI_NOTICE_VERSION`); console risks (homebrew can brick a console; it may lose access to online services); account risk (TTR may not support unofficial platforms) | "I understand" (recorded once), "Quit" |
 | 2 | **Starting** (`starting`) | before `ready` | "Starting the launcher…", spinner, status lines | "Quit" |
 | 3 | **Home** (`home`) | `ready`, no command running | header "TTR NX2 (unofficial)"; stored accounts (`accounts`) as "Play as <name>" rows when `settings.stored_accounts`; else "Log in"; the last command's final status line as a note | Play as… / Log in (`play`), "Add account" (`add_account`), "Settings", "Quit" |
 | 4 | **Type a value** (`prompt`) | `prompt` of kind `text` or `secret` | a title and one plain sentence per `purpose` (below), upstream's `label`, the prompt's `context` lines verbatim, its `error` in the danger colour | "Type …" opens the system keyboard (password mode for `secret`); "Cancel" (`cancel: true`). Cancelling the keyboard returns here; nothing is sent |
-| 5 | **Master password** | `purpose` `master_password` / `new_master_password` | screen 4 with the explanation: what it protects, that it cannot be recovered | as 4 |
+| 5 | **Master password** | `purpose` `master_password`, asked only once, at start, after an update from a build with one (ADR 0026) | screen 4 with the explanation: the last time, the accounts move to the account file | as 4 |
 | 6 | **Security code** | `purpose` `token` | screen 4 with the launcher's lines verbatim in a "From the launcher" box (`context`: the API's banner among them) | as 4 |
 | 7 | **Choose an account** (`choice`) | `prompt` of kind `choice` | upstream's label; one row per `options` entry (or the numbers `min`…`max`) | a row answers its value; "Cancel" |
 | 8 | **Confirm** (`confirm`) | `prompt` of kind `confirm` | upstream's label and context | "Yes" (`true`), "No" (`false`), B cancels |
 | 9 | **Working** (`busy`) | a command runs and no other screen applies | "Logging in", "Adding the account", … by command; the last eight status lines (warnings and errors coloured); spinner after 300 ms of silence | "Cancel" is not offered (the protocol cannot cancel a running request); HOME works |
 | 10 | **Queue** (`queue`) | `queue` message | position (large), estimated wait from the API's `eta`, status lines | as 9 |
 | 11 | **Update** (`update`) | `progress` messages | stage (downloading / unpacking), current file name and its bar, files done of `plan.files` and a total bar, speed (MB/s, from `done` over time), free space on the SD card | as 9 |
-| 12 | **Settings** (`settings`) | "Settings" on home | save accounts on this console (on/off, `set_setting`), stored accounts (count; "Change a password" `change_password`, "Remove an account" `remove_account`), master password (how to change it, below), game log (on/off, on by default; recorded in `data/ui.json`; from Phase 9 the engine's own output reaches the log only when on, through the redaction filter: ADR 0019), storage use (data, game, cache, logs; counted on a worker thread), licences, about | each row; "Back" |
+| 12 | **Settings** (`settings`) | "Settings" on home | save accounts on this console (on/off, `set_setting`), stored accounts (count; "Change a password" `change_password`, "Remove an account" `remove_account`), how saved passwords are kept (a scrambled file, readable by anyone with the card: ADR 0026), game log (on/off, on by default; recorded in `data/ui.json`; from Phase 9 the engine's own output reaches the log only when on, through the redaction filter: ADR 0019), storage use (data, game, cache, logs; counted on a worker thread), licences, about | each row; "Back" |
 | 13 | **Licences** (`licences`) | from settings | every component, its licence and where its text is | scroll; "Back" |
 | 14 | **About / link** (`link`) | "About" in settings, or a `link` message | the address as text and as a QR code (there is no browser); version and build | "Back" |
 | 15 | **Error** (`error`) | `result` with `outcome` `failed` | "That did not work", then upstream's own lines from that command (the status lines since it started, verbatim) | "OK" → home |
@@ -56,8 +56,8 @@ Purposes and their words (screen 4): `username` "Type the username of your game
 account."; `password` "Type the password for <username>." (the username the
 user just typed, never a secret); `new_password` "Type the new password for this
 account."; `token` "Your account asked for a security code. Type the code to
-continue."; `master_password` "Type your master password to unlock your saved
-accounts."; `new_master_password` "Your saved accounts are encrypted on the SD
+continue."; `master_password` "Type your master password one last time. Saved
+accounts no longer need one: they move to the app's account file."; `new_master_password` "Your saved accounts are encrypted on the SD
 card with this password. Choose one you can remember: it cannot be recovered.";
 `install_path` "Type the folder for the game files."; `quit`, `unknown` and any
 other: upstream's label alone.
@@ -102,11 +102,9 @@ types, ignored by any host that does not know them:
 | `queue` | `position`, `eta` (seconds, the API's values) | the login API's `delayed` answer, as the adapter's `requests` wrapper sees it (before upstream prints "You are queued in position …") |
 | `plan` | `stage` (`download`), `files` (count) | upstream's patcher as it starts its downloads (`Patcher.__download_worker`'s `download_info`) |
 
-**Not offered: changing the master password.** Upstream has no such
-operation; its only path (remove encryption, then set a new password) writes
-every account password to the card in clear in between, which ADR 0012
-forbids. The settings screen says how to do it safely (remove the accounts,
-add them again under a new master password). Follow-up issue filed.
+**No master password** since ADR 0026 (the owner's decision): saved
+passwords are in a scrambled file on the card, and the settings screen and
+the notice say that anyone with the card could read them.
 
 ## Tests (`make gui-test`, in `make test`)
 
