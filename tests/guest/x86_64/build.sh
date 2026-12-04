@@ -42,6 +42,9 @@ cc -pthread -o "$OUT/signals" "$HERE/signals.c"
 cc -o "$OUT/ptrace" "$HERE/ptrace.c"
 cc -o "$OUT/sysinfo" "$HERE/sysinfo.c"
 cc -o "$OUT/bench" "$HERE/bench.c" -lm
+# Phase 10: self-modifying code and the recompiler under load (staged JIT).
+cc -pthread -o "$OUT/smc" "$HERE/smc.c"
+cc -pthread -o "$OUT/jitstress" "$HERE/jitstress.c" -ldl
 # Phase 8: display, input and audio, linked as the engine is (GLVND's
 # libOpenGL.so.0 and libGLX.so.0, libX11.so.6, libopenal.so.1).
 D=$HERE/display

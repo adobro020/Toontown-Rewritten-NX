@@ -1,8 +1,16 @@
 # TTR NX2 (unofficial) - Box64's settings in the guest's root, installed as
 # /etc/box64.box64rc (Box64 reads it by default: third_party/box64/docs/
 # USAGE.md, "Configuration files"; it takes precedence over the
-# environment). Phase 7: the interpreter build on gx (docs/box64-notes.md).
+# environment). Phase 7: the interpreter build on gx (docs/box64-notes.md);
+# Phase 10: the recompiler on kaiHEN's staged JIT (docs/jit-design.md).
 # Each setting says why, and which section of USAGE.md (at v0.4.4) it is.
+#
+# Two profiles, one binary: this file is the recompiler's; rootfs/build.sh
+# makes /etc/box64-interpreter.box64rc from it with BOX64_DYNAREC=0 in
+# every section. A program gets the interpreter with
+# BOX64_RCFILE=/etc/box64-interpreter.box64rc (the bench: PROFILE=interpreter;
+# the engine: data/box64-profile.txt saying "interpreter", read by the
+# launcher adapter).
 #
 # [*] applies to every x86-64 program (USAGE.md, "Shared Settings").
 
@@ -17,10 +25,12 @@ BOX64_LOG=1
 # tests compare. The version is in the image's manifest instead
 # (/usr/share/doc/box64/VERSION). USAGE.md "BOX64_NOBANNER".
 BOX64_NOBANNER=1
-# The recompiler off. This build has none (ARM_DYNAREC=OFF, Phase 7); said
-# here too so a later build with one (Phase 10) changes it on purpose.
+# The recompiler on (Phase 10). Its code lives in the host's staged JIT
+# regions (box64/patches 0004-0010), which also force off what cannot work
+# there: call/ret prediction, secondary entry points, the code cache, purge,
+# aligned atomics, divide-by-zero faults (docs/jit-design.md sections 6, 8).
 # USAGE.md "BOX64_DYNAREC".
-BOX64_DYNAREC=0
+BOX64_DYNAREC=1
 # No SIGSEGV or SIGILL handling for the x86 program: gx delivers no signal
 # (C8) and a fault ends the process (C1), so handlers would never run.
 # Box64 then does not install the program's handlers for them either.
@@ -37,11 +47,11 @@ BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu
 # (USAGE.md, "Configuration files"); a setting here overrides [*] for the
 # engine only. Phase 9's bench run (docs/perf/engine.md) reached the title
 # screen with [*] alone: nothing more is needed under the interpreter, and
-# nothing is set for speed that has not been measured. Named here so that
-# Phase 10 turns the recompiler on for the engine first, on purpose.
+# nothing is set for speed that has not been measured.
 [TTREngine]
-# The interpreter (Phase 9's baseline). USAGE.md "BOX64_DYNAREC".
-BOX64_DYNAREC=0
+# The recompiler (Phase 10); the interpreter profile is Phase 9's baseline.
+# USAGE.md "BOX64_DYNAREC".
+BOX64_DYNAREC=1
 # The start-up lines (libraries loaded and wrapped: the bundled
 # libopenal.so.1 is replaced by the wrapped one, issue #29) are the
 # breadcrumbs of a silent end (C1). USAGE.md "BOX64_LOG".

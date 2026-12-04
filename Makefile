@@ -52,7 +52,7 @@ help:
 	@echo "make gui-mac-run   the login UI in a window against the real adapter and the fake API"
 	@echo "make bench-play    the Phase 9 rehearsal: the real login and game on the bench, the game in a browser"
 	@echo "make gui-golden    accept the rendered screens as host/gui/golden/ (after a deliberate change)"
-	@echo "make box64-gx      Box64 for gx: v0.4.4 + box64/patches, interpreter only (box64/build/)"
+	@echo "make box64-gx      Box64 for gx: v0.4.4 + box64/patches, recompiler on staged JIT (box64/build/)"
 	@echo "make x86-tests     the x86-64 test programs (tests/guest/x86_64) in docker/ref-amd64"
 	@echo "make box64-perf    the benchmark: native, stock Box64, ours on Linux and on gx (docs/perf/box64.md)"
 	@echo "make nro | bench | test-nx2like | rootfs  (later phases)"
@@ -392,7 +392,8 @@ rootfs: image-bench box64-gx x86-tests
 	  bash -c 'rootfs/build.sh; rc=$$?; chown -R $(USER_IDS) build/rootfs build/rootfs-downloads rootfs; exit $$rc'
 
 # --- Phase 7: Box64 on gx (box64/, docs/box64-notes.md, docs/perf/box64.md) ---
-# Box64 v0.4.4 with box64/patches, generic ARM64, recompiler off, PIE, in
+# Box64 v0.4.4 with box64/patches, generic ARM64, the recompiler on staged JIT
+# regions (BOX64_DYNAREC=0: the interpreter profile), PIE, in
 # box64/build/ (incremental: the series is applied again only when it
 # changes).
 box64-gx: image-bench

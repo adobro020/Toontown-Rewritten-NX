@@ -1,0 +1,149 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Dynarec: no write-protection; file-backed text immutable,
+ other writable code always tested
+
+Why: upstream finds modified x86 code by write-protecting the pages it
+translated and catching the write fault. On the Switch 2 a fault ends the
+process (no signal is delivered; TTR NX2 constraints C1 and C8), and host
+mprotect with PROT_EXEC would also ask for executable memory. In NX2JIT
+builds protectDB and protectDBJumpTable never call mprotect: pages of an
+x86 ELF or of a file mapping are taken as immutable (marked PROT_DYNAREC as
+if protected, their blocks never tested), and any other writable code page
+is marked PROT_NEVERCLEAN, so its blocks check their CRC on every entry
+(the existing always_test/autocrc mechanism). FillBlock64 re-reads the
+first page's protection after protectDB, and a block reaching into such a
+page is always tested too. When the program makes a translated page
+writable (updateProtection), its blocks are freed and the page becomes
+NEVERCLEAN instead of being protected again. unprotectDB and neverprotectDB
+have no write protection to lift. Documented limits (docs/jit-design.md
+section 7): writes to file-backed text that is already writable are not
+noticed, nor writes through a second mapping of anonymous read-only code.
+
+Upstream: no as it is; a "no fault" mode built on always_test could be
+offered for hosts without delivered signals.
+---
+ src/custommem.c                   | 25 +++++++++++++++++++++++++
+ src/dynarec/dynarec_native.c      |  6 +++++-
+ src/dynarec/dynarec_native_pass.c |  6 ++++++
+ 3 files changed, 36 insertions(+), 1 deletion(-)
+
+diff --git a/src/custommem.c b/src/custommem.c
+index 5e2b0c4..9549168 100644
+--- a/src/custommem.c
++++ b/src/custommem.c
+@@ -2312,6 +2312,13 @@ void protectDBJumpTable(uintptr_t addr, size_t size, void* jump, void* ref)
+             prot&=~PROT_CUSTOM;
+             if(prot&PROT_WRITE) {
+                 if(!dyn) {
++                    #ifdef NX2JIT
++                    // C1: a write fault ends the process, so nothing is
++                    // write-protected. File-backed text is taken as
++                    // immutable; other writable code is always tested.
++                    if(!IsAddrElfOrFileMapped(cur))
++                        prot |= PROT_NEVERCLEAN;
++                    #else
+                     if(box64_pagesize > 4096) {
+                         uintptr_t host_page = cur & ~(box64_pagesize-1);
+                         if(hostPageHasExternalWrite_locked(host_page, addr, addr+size)) {
+@@ -2323,6 +2330,7 @@ void protectDBJumpTable(uintptr_t addr, size_t size, void* jump, void* ref)
+                     } else {
+                         mprotect((void*)cur, bend-cur, prot&~PROT_WRITE);
+                     }
++                    #endif
+                 }
+                 prot |= PROT_DYNAREC;
+             } else 
+@@ -2360,6 +2368,11 @@ void protectDB(uintptr_t addr, uintptr_t size)
+             prot&=~PROT_CUSTOM;
+             if(prot&PROT_WRITE) {
+                 if(!dyn) {
++                    #ifdef NX2JIT
++                    // C1: nothing is write-protected (see protectDBJumpTable)
++                    if(!IsAddrElfOrFileMapped(cur))
++                        prot |= PROT_NEVERCLEAN;
++                    #else
+                     // On large-page systems, check if removing PROT_WRITE from this host page
+                     // would also affect writable data regions sharing the same host page.
+                     // If so, use PROT_NEVERCLEAN (always_test mode) instead of mprotect,
+@@ -2376,6 +2389,7 @@ void protectDB(uintptr_t addr, uintptr_t size)
+                     } else {
+                         mprotect((void*)cur, bend-cur, prot&~PROT_WRITE);
+                     }
++                    #endif
+                 }
+                 prot |= PROT_DYNAREC;
+             } else 
+@@ -2415,7 +2429,9 @@ void unprotectDB(uintptr_t addr, size_t size, int mark)
+                 prot&=~PROT_DYN;
+                 if(mark)
+                     cleanDBFromAddressRange(cur, bend-cur, 0);
++                #ifndef NX2JIT
+                 mprotect((void*)cur, bend-cur, prot);
++                #endif
+             } else if(prot&PROT_DYNAREC_R) {
+                 if(mark)
+                     cleanDBFromAddressRange(cur, bend-cur, 0);
+@@ -2455,7 +2471,9 @@ void neverprotectDB(uintptr_t addr, size_t size, int mark)
+                 prot&=~PROT_DYN;
+                 if(mark)
+                     cleanDBFromAddressRange(cur, bend-cur, (mark==2)?2:0);
++                #ifndef NX2JIT
+                 mprotect((void*)cur, bend-cur, prot);
++                #endif
+             } else if(prot&PROT_DYNAREC_R) {
+                 if(mark)
+                     cleanDBFromAddressRange(cur, bend-cur, (mark==2)?2:0);
+@@ -2641,9 +2659,16 @@ void updateProtection(uintptr_t addr, size_t size, uint32_t prot)
+         #endif
+         if(!(never)) {
+             if(dyn && (prot&PROT_WRITE)) {   // need to remove the write protection from this block
++                #ifdef NX2JIT
++                // C1: no write protection. The page's blocks go (they were
++                // not tested) and what is built from it now is always tested.
++                cleanDBFromAddressRange(cur, bend-cur, 1);
++                dyn = never = PROT_NEVERCLEAN;
++                #else
+                 dyn = PROT_DYNAREC;
+                 int ret = mprotect((void*)cur, bend-cur, HOST_PROT(prot&~PROT_WRITE));
+                 dynarec_log(LOG_DEBUG, " mprotect %p:%p 0x%hhx => %d\n", (void*)cur, (void*)(bend-1), prot&~PROT_WRITE, ret);
++                #endif
+             } else if(dyn && !(prot&PROT_WRITE)) {
+                 dyn = PROT_DYNAREC_R;
+             }
+diff --git a/src/dynarec/dynarec_native.c b/src/dynarec/dynarec_native.c
+index 64390f2..c4e0e2a 100644
+--- a/src/dynarec/dynarec_native.c
++++ b/src/dynarec/dynarec_native.c
+@@ -499,8 +499,12 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+     }
+     // protect the 1st page
+     protectDB(addr, 1);
++    #ifdef NX2JIT
++    prot = getProtection_fast(addr);    // protectDB marks writable code that is not file-backed NEVERCLEAN (always tested)
++    #else
+     if(box64_pagesize>4096)
+-        prot = getProtection_fast(addr);    // update protection as it might got a NEVERCLEAN tag because of the protectDB for large pagesize
++        prot = getProtection_fast(addr);
++    #endif    // update protection as it might got a NEVERCLEAN tag because of the protectDB for large pagesize
+     // init the helper
+     dynarec_native_t helper = {0};
+     dynarec_native_t* dyn = &helper;
+diff --git a/src/dynarec/dynarec_native_pass.c b/src/dynarec/dynarec_native_pass.c
+index 15f15ca..b23d078 100644
+--- a/src/dynarec/dynarec_native_pass.c
++++ b/src/dynarec/dynarec_native_pass.c
+@@ -145,6 +145,12 @@ uintptr_t native_pass(dynarec_native_t* dyn, uintptr_t addr, int alternate, int
+             }
+             if(prot&PROT_NEVERCLEAN)
+                 dyn->always_test = 1;
++            #ifdef NX2JIT
++            // a block reaching into writable code that is not file-backed:
++            // nothing will write-protect it (C1), so it is always tested
++            if((prot&PROT_WRITE) && !IsAddrElfOrFileMapped(addr))
++                dyn->always_test = 1;
++            #endif
+         }
+         if(stop_for_guard) {
+             dynarec_log(LOG_INFO, "Stopping dynablock because of protection/hotpage/mmap/decode-window at %p -> %p inst=%d\n", (void*)dyn->start, (void*)addr, ninst);

@@ -1,0 +1,61 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Build: an NX2JIT option; HOST_PROT also drops exec in NX2JIT
+ builds
+
+Why: TTR NX2 runs Box64 under gx on the Switch 2, where no memory is ever
+writable and executable and executable memory exists only as staged JIT
+regions that the host publishes into (docs/jit-design.md, ADR 0025). The
+recompiler then runs only code from those regions, never x86 pages, bridges
+or any other mapping of the program, so NX2JIT builds keep PROT_EXEC in
+memprot (what the program sees) but never ask the host for it, as the
+interpreter builds already do (patch 0001). The option itself turns on the
+rest of the series.
+
+Upstream: no as it is (a build mode for one host); the HOST_PROT split could
+be offered with a generic name for hosts without anonymous executable memory.
+---
+ CMakeLists.txt   | 4 ++++
+ src/include/os.h | 6 +++++-
+ 2 files changed, 9 insertions(+), 1 deletion(-)
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 9eb7f3c..3fcd018 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -41,6 +41,7 @@ option(NOLOADADDR "Set to ON to avoid fixing the load address of Box64" OFF)
+ option(NOGIT "Set to ON if not building from a git clone repo (like when building from a zip download from github)" ${NOGIT})
+ option(BAD_SIGNAL "Set to ON to activate the workaround for incoherent si_info on SIGSEGV" ${BAD_SIGNAL})
+ option(BAD_PKILL "Set to ON to activate the workaround for incoherent pthread_kill" ${BAD_PKILL})
++option(NX2JIT "Set to ON to put the dynarec's code in staged JIT regions (TTR NX2: separate staging and execute mappings, code published by the host)" ${NX2JIT})
+ option(SW64 "Set ON if targeting an SW64 based device" ${SW64})
+ option(CI "Set to ON if running in CI" ${CI})
+ option(WITH_MOLD "Set to ON to use with mold" ${WITH_MOLD})
+@@ -296,6 +297,9 @@ endif()
+ if(BAD_SIGNAL)
+     add_definitions(-DBAD_SIGNAL)
+ endif()
++if(NX2JIT)
++    add_definitions(-DNX2JIT)
++endif()
+ if(BAD_PKILL)
+     add_definitions(-DBAD_PKILL)
+ endif()
+diff --git a/src/include/os.h b/src/include/os.h
+index 7b4bdd3..cbb1614 100644
+--- a/src/include/os.h
++++ b/src/include/os.h
+@@ -43,7 +43,11 @@ void WinFree(void* ptr);
+ // emulated program sees, and never asks the host for executable memory. On
+ // hosts that refuse memory writable and executable at once, or anonymous
+ // executable memory at all, bridges and x86 mappings then still work.
+-#ifdef DYNAREC
++//
++// NX2JIT builds (TTR NX2) run the recompiler's code from staged JIT regions
++// that the host publishes (src/os/nx2jit.c): there too nothing the program
++// maps is ever executable for the host, so they drop PROT_EXEC as well.
++#if defined(DYNAREC) && !defined(NX2JIT)
+ #define HOST_PROT(prot) (prot)
+ #else
+ #define HOST_PROT(prot) ((prot) & ~PROT_EXEC)

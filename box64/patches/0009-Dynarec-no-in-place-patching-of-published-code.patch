@@ -1,0 +1,167 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Dynarec: no in-place patching of published code
+
+Why: under a staged JIT, published code can change only by another
+publish, never by a store, and must not change under a thread running it
+(docs/jit-design.md section 6 in TTR NX2). Upstream writes ARCH_UDF/ARCH_NOP
+over call/ret landing points and self-loops so that a return into a dirty
+block traps with SIGILL, which also needs a delivered signal (TTR NX2: C1,
+C8). In NX2JIT builds those writes are compiled out, self-loops take the
+path of architectures without ARCH_NOP (the block is always tested and the
+loop re-enters it through the jump table), and the settings that depend on
+patching, on secondary entry points that skip the entry check, on mapped
+code caches, on freeing blocks that may be running, or on delivered faults
+are forced off for every program and every rc entry: DYNAREC_CALLRET,
+DYNAREC_SEP, DYNACACHE, DYNAREC_PURGE, DYNAREC_ALIGNED_ATOMICS, DYNAREC_DIV0.
+
+Upstream: no (a staged-JIT host).
+---
+ src/dynarec/dynablock.c           |  6 +++---
+ src/dynarec/dynarec_native.c      |  8 ++++----
+ src/dynarec/dynarec_native_pass.c |  2 +-
+ src/libtools/signals.c            |  2 +-
+ src/tools/env.c                   | 23 +++++++++++++++++++++++
+ 5 files changed, 32 insertions(+), 9 deletions(-)
+
+diff --git a/src/dynarec/dynablock.c b/src/dynarec/dynablock.c
+index 313a361..bd296d2 100644
+--- a/src/dynarec/dynablock.c
++++ b/src/dynarec/dynablock.c
+@@ -54,7 +54,7 @@ dynablock_t* InvalidDynablock(dynablock_t* db, int need_lock)
+         db->done = 0;
+         db->gone = 1;
+         uintptr_t db_size = db->x64_size;
+-        #ifdef ARCH_NOP
++        #if defined(ARCH_NOP) && !defined(NX2JIT) // NX2JIT: never patches published code (C2)
+         if(db->callret_size) {
+             // mark all callrets to UDF
+             for(int i=0; i<db->callret_size; ++i)
+@@ -167,7 +167,7 @@ void MarkDynablock(dynablock_t* db)
+                 old->done = 0;
+                 FreeInvalidDynablock(old, 1);
+             }
+-        #ifdef ARCH_NOP
++        #if defined(ARCH_NOP) && !defined(NX2JIT) // NX2JIT: never patches published code (C2)
+         } else {
+             if(db->callret_size) {
+                 // mark all callrets to UDF
+@@ -418,7 +418,7 @@ dynablock_t* DBGetBlock(x64emu_t* emu, uintptr_t addr, int create, int is32bits)
+                     // always_test==1 (NEVERCLEAN): skip protectDB, the page has mixed
+                     // code+data and mprotect would strip writability from data regions
+                 } else {
+-                    #ifdef ARCH_NOP
++                    #if defined(ARCH_NOP) && !defined(NX2JIT) // NX2JIT: never patches published code (C2)
+                     if(db->callret_size) {
+                         // mark all callrets to UDF
+                         for(int i=0; i<db->callret_size; ++i)
+diff --git a/src/dynarec/dynarec_native.c b/src/dynarec/dynarec_native.c
+index c4e0e2a..d1297b5 100644
+--- a/src/dynarec/dynarec_native.c
++++ b/src/dynarec/dynarec_native.c
+@@ -633,7 +633,7 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+                 int i = helper.jmps[ii];
+                 uintptr_t j = helper.insts[i].x64.jmp;
+                 helper.insts[i].x64.jmp_insts = -1;
+-                #ifndef ARCH_NOP
++                #if !defined(ARCH_NOP) || defined(NX2JIT) // NX2JIT: self-loops always tested, no UDF patching
+                 if(j<start || j>=end || j==helper.insts[i].x64.addr)
+                 #else
+                 if(j<start || j>=end)
+@@ -678,7 +678,7 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+                     if(k!=-1) {
+                         // special case, loop on itself with some nop in between
+                         if(k<i && !helper.insts[i].x64.has_next && is_nops(&helper, helper.insts[k].x64.addr, helper.insts[i].x64.addr-helper.insts[k].x64.addr)) {
+-                            #ifndef ARCH_NOP
++                            #if !defined(ARCH_NOP) || defined(NX2JIT) // NX2JIT: self-loops always tested, no UDF patching
+                             helper.always_test = 1;
+                             k = -1;
+                             #else
+@@ -737,7 +737,7 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+             for(int ii=0; ii<helper.jmp_sz && !helper.always_test; ++ii) {
+                 int i = helper.jmps[ii];
+                 if(helper.insts[i].x64.alive && (helper.insts[i].x64.jmp==helper.insts[i].x64.addr)) {
+-                    #ifndef ARCH_NOP
++                    #if !defined(ARCH_NOP) || defined(NX2JIT) // NX2JIT: self-loops always tested, no UDF patching
+                     helper.always_test = 1;
+                     #else
+                     helper.insts[i].x64.self_loop = 1;
+@@ -990,7 +990,7 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+ #endif
+     if(block->always_test) {
+         dynarec_log(LOG_INFO, "Note: block marked as always dirty %p:%ld\n", block->x64_addr, block->x64_size);
+-        #ifdef ARCH_NOP
++        #if defined(ARCH_NOP) && !defined(NX2JIT) // NX2JIT: never patches published code (C2)
+         // mark callrets to trigger SIGILL to check clean state
+         if(block->callret_size) {
+             for(int i=0; i<block->callret_size; ++i)
+diff --git a/src/dynarec/dynarec_native_pass.c b/src/dynarec/dynarec_native_pass.c
+index 5e49800..9c8257b 100644
+--- a/src/dynarec/dynarec_native_pass.c
++++ b/src/dynarec/dynarec_native_pass.c
+@@ -228,7 +228,7 @@ uintptr_t native_pass(dynarec_native_t* dyn, uintptr_t addr, int alternate, int
+         #endif
+         MESSAGE(LOG_DUMP, "New Instruction %s:%p, native:%p\n", is32bits?"x86":"x64",(void*)addr, (void*)dyn->block);
+         NEW_INST;
+-        #ifdef ARCH_NOP
++        #if defined(ARCH_NOP) && !defined(NX2JIT) // NX2JIT: never patches published code (C2)
+         if(dyn->insts[ninst].x64.alive && dyn->insts[ninst].x64.self_loop)
+             CALLRET_LOOP();
+         #endif
+diff --git a/src/libtools/signals.c b/src/libtools/signals.c
+index 2745893..41cc1a5 100644
+--- a/src/libtools/signals.c
++++ b/src/libtools/signals.c
+@@ -858,7 +858,7 @@ void my_box64signalhandler(int32_t sig, siginfo_t* info, void * ucntx)
+             return;
+         }
+     }
+-    #ifdef ARCH_NOP
++    #if defined(ARCH_NOP) && !defined(NX2JIT) // NX2JIT: never patches published code (C2)
+     if(sig==X64_SIGILL) {
+         if(!db_searched) {
+             db = FindDynablockFromNativeAddress(pc);
+diff --git a/src/tools/env.c b/src/tools/env.c
+index 0ca525d..434d426 100644
+--- a/src/tools/env.c
++++ b/src/tools/env.c
+@@ -147,8 +147,28 @@ void AddNewLibs(const char* list);
+ 
+ extern int box64_cycle_log_initialized;
+ 
++#ifdef NX2JIT
++// TTR NX2, staged JIT (docs/jit-design.md sections 6 and 8): settings that
++// patch published code in place (call/ret prediction), enter blocks past
++// their entry check (secondary entry points), map cached code files
++// (dynacache), free blocks other threads may run (purge), or rely on a
++// delivered fault (aligned atomics, divide by zero) are forced off.
++static void nx2jitForceEnv(box64env_t* env)
++{
++    env->dynarec_callret = 0;
++    env->dynarec_sep = 0;
++    env->dynacache = 0;
++    env->dynarec_purge = 0;
++    env->dynarec_aligned_atomics = 0;
++    env->dynarec_div0 = 0;
++}
++#endif
++
+ static void applyCustomRules()
+ {
++#ifdef NX2JIT
++    nx2jitForceEnv(&box64env);
++#endif
+     if (BOX64ENV(log) == LOG_NEVER) {
+         SET_BOX64ENV(log, BOX64ENV(log) - 1);
+         SET_BOX64ENV(dump, 1);
+@@ -358,6 +378,9 @@ static void freeEnv(box64env_t* env)
+ 
+ static void pushNewEntry(const char* name, box64env_t* env, int wildcard)
+ {
++#ifdef NX2JIT
++    nx2jitForceEnv(env);
++#endif
+     if (env->is_arch_overridden && *env->arch == '\0') env->is_arch_overridden = 0;
+ 
+     // Arch specific but not match, ignore

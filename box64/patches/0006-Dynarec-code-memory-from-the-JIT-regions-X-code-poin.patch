@@ -1,0 +1,235 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] Dynarec: code memory from the JIT regions, X code pointers,
+ publish per block
+
+Why: under kaiHEN no memory is writable and executable; executable bytes
+are published from a staging buffer S into a separate execute mapping X
+(docs/jit-design.md section 3-4 in TTR NX2). The dynarec allocator keeps
+working in S unchanged (allocator headers, back-pointers, code, table64,
+jmpnext, dynablock_t and its arrays), its chunks now coming from the
+regions (nx2jit_chunk_alloc) instead of mmap(RWX). Each block (FillBlock64,
+CreateEmptyBlock, the update-flags block) is published once, as one range
+from its back-pointer to the end of jmpnext, where upstream cleared the
+cache; only then do its two code pointers (block, jmpnext) become X
+addresses, and only then does the caller put it in the jump table. Relative
+addressing is the same in X (X = S + delta per region). Native PCs (X) are
+turned back into S where the allocator's records are searched
+(FindDynablockFromNativeAddress), and getX64Address compares within X.
+
+Upstream: no (a staged-JIT host); the publish point could be a hook.
+---
+ src/custommem.c                       | 29 +++++++++++++++++++++++++++
+ src/dynarec/arm64/updateflags_arm64.c | 14 ++++++++++++-
+ src/dynarec/dynablock.c               |  5 +++++
+ src/dynarec/dynablock_private.h       |  3 +++
+ src/dynarec/dynarec_native.c          | 27 ++++++++++++++++++++++++-
+ 5 files changed, 76 insertions(+), 2 deletions(-)
+
+diff --git a/src/custommem.c b/src/custommem.c
+index b960633..5e2b0c4 100644
+--- a/src/custommem.c
++++ b/src/custommem.c
+@@ -16,6 +16,7 @@
+ #include "callback.h"
+ #include "x64trace.h"
+ #include "custommem.h"
++#include "nx2jit.h"
+ #ifndef _WIN32
+ #include "signals.h"
+ #endif
+@@ -1627,7 +1628,11 @@ void DelMmaplist(mmaplist_t* list)
+             void* addr = list->chunks[i]->block - sizeof(blocklist_t);
+             size_t size = list->chunks[i]->size + sizeof(blocklist_t);
+             int isReserved = box64_is32bits && (uintptr_t)addr>0xffffffffLL;
++            #ifdef NX2JIT
++            nx2jit_chunk_free(addr, size);
++            #else
+             InternalMunmap(addr, size);
++            #endif
+             // check if memory should be protected and alloced for box32
+             if(isReserved) {
+                 //rereserve and mark as reserved
+@@ -1646,6 +1651,11 @@ dynablock_t* FindDynablockFromNativeAddress(void* p)
+         return NULL;
+     
+     uintptr_t addr = (uintptr_t)p;
++    #ifdef NX2JIT
++    // a native PC is in X; the allocator's records are in S
++    if(nx2jit_s(addr))
++        addr = (uintptr_t)nx2jit_s(addr);
++    #endif
+ 
+     blocklist_t* bl = (blocklist_t*)rb_get_64(rbt_dynmem, addr);
+     if(bl) {
+@@ -1798,6 +1808,20 @@ uintptr_t AllocDynarecMap(uintptr_t x64_addr, size_t size, int is_new)
+         else printf_log(LOG_INFO, "Failed to allocated a dynarec memory block with HugeTLB (%s)\n", strerror(errno));
+     }
+     #endif
++    #ifdef NX2JIT
++    // The chunk is staging memory (S) in a staged JIT region: written and
++    // read here as before, executed at nx2jit_x() once published (C2: no
++    // memory is ever writable and executable).
++    allocsize = (allocsize+0xffff)&~0xffffUL;
++    if(p==MAP_FAILED) {
++        p = nx2jit_chunk_alloc(allocsize);
++        if(!p) p = MAP_FAILED;
++    }
++    if(p==MAP_FAILED) {
++        dynarec_log(LOG_INFO, "Cannot create dynamic map of %zu bytes (no room in the JIT regions)\n", allocsize);
++        return 0;
++    }
++    #else
+     if(p==MAP_FAILED)
+         p = InternalMmap(NULL, allocsize, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+     if(p==MAP_FAILED) {
+@@ -1807,6 +1831,7 @@ uintptr_t AllocDynarecMap(uintptr_t x64_addr, size_t size, int is_new)
+     #ifdef MADV_HUGEPAGE
+     madvise(p, allocsize, MADV_HUGEPAGE);
+     #endif
++    #endif
+ #ifdef TRACE_MEMSTAT
+     dynarec_allocated += allocsize;
+     printf_log(LOG_INFO, "Custommem: allocation %p-%p for Dynarec %p->chunk[%d]\n", p, p+allocsize, list, i);
+@@ -3176,7 +3201,11 @@ void fini_custommem_helper(box64context_t *ctx)
+         mmaplist = NULL;
+         if(head) {
+             for (int i=0; i<head->size; ++i) {
++                #ifdef NX2JIT
++                nx2jit_chunk_free(head->chunks[i]->block-sizeof(blocklist_t), head->chunks[i]->size+sizeof(blocklist_t));
++                #else
+                 InternalMunmap(head->chunks[i]->block-sizeof(blocklist_t), head->chunks[i]->size+sizeof(blocklist_t));
++                #endif
+             }
+             box_free(head->chunks);
+             box_free(head);
+diff --git a/src/dynarec/arm64/updateflags_arm64.c b/src/dynarec/arm64/updateflags_arm64.c
+index 893a696..ba40309 100644
+--- a/src/dynarec/arm64/updateflags_arm64.c
++++ b/src/dynarec/arm64/updateflags_arm64.c
+@@ -8,6 +8,7 @@
+ #include "debug.h"
+ #include "box64context.h"
+ #include "custommem.h"
++#include "nx2jit.h"
+ #include "box64cpu.h"
+ #include "emu/x64emu_private.h"
+ #include "x64emu.h"
+@@ -123,10 +124,21 @@ void* create_updateflags()
+     *(dynablock_t**)next = block;
+     *(void**)(next+3*sizeof(void*)) = NULL;
+     CreateJmpNext(block->jmpnext, next+3*sizeof(void*));
+-    ClearCache(block->jmpnext, 4*sizeof(void*));
+     block->x64_size = 0;
+     // all done...
++    #ifdef NX2JIT
++    // written in S, run from X once published (C2); every block that calls
++    // it is generated, and so published, after it
++    if(!(block->nx2_epoch = nx2jit_publish(actual_p, (next+4*sizeof(void*))-actual_p))) {
++        FreeDynarecMap((uintptr_t)actual_p);
++        return NULL;
++    }
++    block->block = (void*)nx2jit_x(block->block);
++    block->jmpnext = (void*)nx2jit_x(block->jmpnext);
++    #else
++    ClearCache(block->jmpnext, 4*sizeof(void*));
+     ClearCache(actual_p+sizeof(void*), native_size);   // need to clear the cache before execution...
++    #endif
+ 
+     updaflags_arm64 = block;
+     return block->block;
+diff --git a/src/dynarec/dynablock.c b/src/dynarec/dynablock.c
+index b0e00c3..313a361 100644
+--- a/src/dynarec/dynablock.c
++++ b/src/dynarec/dynablock.c
+@@ -448,7 +448,12 @@ dynablock_t* DBGetBlock(x64emu_t* emu, uintptr_t addr, int create, int is32bits)
+ 
+ uintptr_t getX64Address(dynablock_t* db, uintptr_t native_addr)
+ {
++    #ifdef NX2JIT
++    // block is in X, actual_block in S: compare within X
++    if ((native_addr < (uintptr_t)db->block) || (native_addr > (uintptr_t)db->block - sizeof(void*) + db->size))
++    #else
+     if ((native_addr < (uintptr_t)db->block) || (native_addr > (uintptr_t)db->actual_block + db->size))
++    #endif
+         return 0;
+     uintptr_t x64addr = (uintptr_t)db->x64_addr;
+     uintptr_t armaddr = (uintptr_t)db->block;
+diff --git a/src/dynarec/dynablock_private.h b/src/dynarec/dynablock_private.h
+index db7ea7e..4f357da 100644
+--- a/src/dynarec/dynablock_private.h
++++ b/src/dynarec/dynablock_private.h
+@@ -49,6 +49,9 @@ typedef struct dynablock_s {
+     void*           table64;    // to relocate the table64
+     size_t          relocsize;  // number of relocations (should be an int only)
+     void*           relocs;     // relocations, when block is loaded
++    #ifdef NX2JIT
++    uint64_t        nx2_epoch;  // the publish epoch of its code (src/os/nx2jit.c)
++    #endif
+     #ifdef GDBJIT
+     void*           gdbjit_block;
+     #endif
+diff --git a/src/dynarec/dynarec_native.c b/src/dynarec/dynarec_native.c
+index 70c9fcf..64390f2 100644
+--- a/src/dynarec/dynarec_native.c
++++ b/src/dynarec/dynarec_native.c
+@@ -17,6 +17,7 @@
+ #include "emu/x64run_private.h"
+ #include "x64trace.h"
+ #include "dynablock.h"
++#include "nx2jit.h"
+ #include "dynablock_private.h"
+ #include "alternate.h"
+ 
+@@ -432,9 +433,18 @@ dynablock_t* CreateEmptyBlock(uintptr_t addr, int is32bits, int is_new) {
+     block->is32bits = is32bits;
+     *(dynablock_t**)actual_p = block;
+     *(void**)(p+JMPNEXT_SIZE-2*sizeof(void*)) = native_epilog;
+-    CreateJmpNext(block->jmpnext, p+JMPNEXT_SIZE-2*sizeof(void*));
++    CreateJmpNext(p, p+JMPNEXT_SIZE-2*sizeof(void*));
+     // all done...
++    #ifdef NX2JIT
++    // written in S, run from X once published (C2)
++    if(!nx2jit_publish(actual_p, JMPNEXT_SIZE)) {
++        FreeDynarecMap((uintptr_t)actual_p);
++        return NULL;
++    }
++    block->block = block->jmpnext = (void*)nx2jit_x(p);
++    #else
+     ClearCache(actual_p+sizeof(void*), JMPNEXT_SIZE-sizeof(void*));   // need to clear the cache before execution...
++    #endif
+     return block;
+ }
+ 
+@@ -900,7 +910,9 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+             }
+             *(void**)(next+JMPNEXT_SIZE-sizeof(void*)) = native_next;
+             CreateJmpNext(block->jmpnext, next+JMPNEXT_SIZE-sizeof(void*));
++            #ifndef NX2JIT
+             ClearCache(block->jmpnext, JMPNEXT_SIZE-sizeof(void*));
++            #endif
+             //block->x64_addr = (void*)start;
+             block->x64_size = end-start;
+             // all done...
+@@ -911,7 +923,20 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+                 block->gdbjit_block = helper.gdbjit_block;
+                 #endif
+             }
++            #ifdef NX2JIT
++            // One publish per block (C2): the back-pointer, the code, table64
++            // and jmpnext, written in S, become executable in X. Only then
++            // do the code pointers (block, jmpnext) become X addresses, and
++            // only then is the block put in the jump table (by the caller).
++            if(!(block->nx2_epoch = nx2jit_publish(actual_p, (next+JMPNEXT_SIZE)-actual_p))) {
++                state = BUILD_ABORT_NULL;
++                continue;
++            }
++            block->block = (void*)nx2jit_x(block->block);
++            block->jmpnext = (void*)nx2jit_x(block->jmpnext);
++            #else
+             ClearCache(actual_p+sizeof(void*), native_size);   // need to clear the cache before execution...
++            #endif
+             block->hash = X31_hash_code((void*)block->x64_readaddr, block->x64_size);
+             // Check if something changed, to abort if it is
+             if((helper.abort || (block->hash != hash))) {

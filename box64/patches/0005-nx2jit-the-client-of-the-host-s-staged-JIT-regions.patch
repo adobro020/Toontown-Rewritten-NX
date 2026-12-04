@@ -1,0 +1,451 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: ttr-nx2 <ttr-nx2@invalid>
+Date: Thu, 3 Dec 2026 00:00:00 +0000
+Subject: [PATCH] nx2jit: the client of the host's staged JIT regions
+
+Why: on the Switch 2 under kaiHEN, executable memory exists only as staged
+JIT regions: a read-and-execute mapping X and a separate staging buffer S,
+bytes copied from S to X by the host's publish, each publish current only
+for the publishing thread (docs/jit-design.md in TTR NX2). Under gx the
+regions, the copy and the per-thread cache work belong to the host, reached
+through gx's hostcall. This file is Box64's half: region creation (at most
+BOX64_NX2JIT_REGIONS, default 4, of BOX64_NX2JIT_REGION_MB, default 64),
+64 KB chunks of S for the dynarec allocator, S <-> X translation, publish,
+the per-thread sync and its epoch (mirrored in x64emu_t for generated code),
+the entry check's failure path, and a summary line at exit. Without a host
+(plain Linux), a memfd-based local model keeps the same rules. Nothing uses
+it yet; the next patches do.
+
+Upstream: no (a client of TTR NX2's host interface).
+---
+ CMakeLists.txt           |   1 +
+ src/emu/x64emu_private.h |   3 +
+ src/include/nx2jit.h     |  45 ++++++
+ src/os/nx2jit.c          | 340 +++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 389 insertions(+)
+ create mode 100644 src/include/nx2jit.h
+ create mode 100644 src/os/nx2jit.c
+
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 3fcd018..4b622c9 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -435,6 +435,7 @@ set(OS_LINUX_SRC
+     "${BOX64_ROOT}/src/os/random_linux.c"
+     "${BOX64_ROOT}/src/os/my_cpuid.c"
+     "${BOX64_ROOT}/src/os/sysinfo.c"
++    "${BOX64_ROOT}/src/os/nx2jit.c"
+ )
+ 
+ set(ELFLOADER_SRC
+diff --git a/src/emu/x64emu_private.h b/src/emu/x64emu_private.h
+index f5301c1..ddcf93f 100644
+--- a/src/emu/x64emu_private.h
++++ b/src/emu/x64emu_private.h
+@@ -90,6 +90,9 @@ typedef struct x64emu_s {
+     multiuint_t op2;
+     multiuint_t res;
+     uint32_t    *x64emu_parity_tab; // helper
++    #ifdef NX2JIT
++    uint64_t    nx2_epoch;  // the publish epoch this thread has synced to (src/os/nx2jit.c)
++    #endif
+     // segments
+     uint16_t    segs[6];        // only 32bits value?
+     uint16_t    dummy_seg6, dummy_seg7; // to stay aligned
+diff --git a/src/include/nx2jit.h b/src/include/nx2jit.h
+new file mode 100644
+index 0000000..80aebaa
+--- /dev/null
++++ b/src/include/nx2jit.h
+@@ -0,0 +1,45 @@
++#ifndef __NX2JIT_H_
++#define __NX2JIT_H_
++// TTR NX2: the dynarec's code in staged JIT regions (NX2JIT builds).
++//
++// A region is an execute mapping X (read and execute, never writable by this
++// process) and a separate staging buffer S (read and write, not an alias):
++// X = S + delta for the whole region. Box64 allocates, writes and reads in S
++// as it always did; only the two code pointers of a dynablock (block,
++// jmpnext) and the constants that point at code hold X addresses. Bytes in X
++// change only when published (the host copies them from S). A publish makes
++// them current for the publishing thread only; any other thread syncs before
++// entering code published after its last sync. Under gx the regions, the
++// publish and the sync are the host's (the bridge's jit namespace, through
++// gx's hostcall); without a host (plain Linux) a local model does the same.
++#ifdef NX2JIT
++#include <stddef.h>
++#include <stdint.h>
++
++typedef struct x64emu_s x64emu_t;
++
++// A chunk of S of at least size bytes, 64 KB aligned, or NULL (no region
++// left: BOX64_NX2JIT_REGIONS).
++void* nx2jit_chunk_alloc(size_t size);
++void nx2jit_chunk_free(void* s, size_t size);
++// The execute address of a staging address (0 if s is in no region), and
++// back (0 if x is in no region).
++uintptr_t nx2jit_x(void* s);
++void* nx2jit_s(uintptr_t x);
++// Makes [s, s+len) executable at nx2jit_x(s). Returns the epoch it was
++// published at (0 on failure: the bytes are not executable).
++uint64_t nx2jit_publish(void* s, size_t len);
++// The global epoch's address (the guard in generated code reads it).
++uint64_t* nx2jit_epoch_addr(void);
++// Brings this thread's instruction fetch up to date with every publish, and
++// emu->nx2_epoch with it. Cheap when nothing was published since.
++void nx2jit_sync(x64emu_t* emu);
++// Whether generated code must check every block entry (the bench's
++// nx2-like mode), and what it calls when one fails (never returns).
++int nx2jit_check_entries(void);
++void nx2jit_bad_entry(x64emu_t* emu, uint64_t block_epoch);
++// A block was built always-tested (statistics).
++void nx2jit_count_tested(void);
++#endif
++
++#endif //__NX2JIT_H_
+diff --git a/src/os/nx2jit.c b/src/os/nx2jit.c
+new file mode 100644
+index 0000000..005ce0e
+--- /dev/null
++++ b/src/os/nx2jit.c
+@@ -0,0 +1,340 @@
++// TTR NX2: the dynarec's code in staged JIT regions (nx2jit.h).
++//
++// Under gx, Box64 is a guest program; the regions, the copy into the execute
++// mapping and the per-thread instruction cache work belong to the host (the
++// bridge's jit namespace: TTR NX2's host/bridge/jit.c, with kaiHEN's staged
++// JIT on the Switch 2 and a model of it on the PC bench). This file is the
++// guest half: it reaches the host the way TTR NX2's libnx2host does (gx's
++// hostcall), carves regions into 64 KB chunks for the dynarec's allocator,
++// and keeps this thread's view of the publish epoch.
++//
++// Without gx (plain Linux, for debugging) a local model stands in: X is a
++// memfd's read-and-execute view, the copy goes through a second, writable
++// view, and S is separate anonymous memory, so the same rules hold.
++#ifdef NX2JIT
++#define _GNU_SOURCE
++#include <errno.h>
++#include <pthread.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/mman.h>
++#include <unistd.h>
++
++#include "debug.h"
++#include "nx2jit.h"
++#include "emu/x64emu_private.h"
++
++// gx's own system calls (Chromium NX gx/guest/hostlib.c).
++#define GX_SYS_HOST_SYMBOL 0x47580001
++#define GX_SYS_HOSTCALL    0x47580002
++
++// The bridge's jit namespace, version 1: the same layout as TTR NX2's
++// guest/shims/nx2host.h (kept in step by hand; the host checks sizes).
++#define NS_JIT        2
++#define JIT_INFO      1
++#define JIT_REGION    2
++#define JIT_PUBLISH   3
++#define JIT_SYNC      4
++#define JIT_STATS     5
++#define JIT_VIOLATION 6
++#define SYS_LOG       1
++#define MAX_REGIONS   16
++#define V_ENTRY       1
++
++struct jit_info { uint32_t size, max_regions; uint64_t epoch; uint32_t check, host; uint64_t latency_ns; };
++struct jit_region { uint32_t size, id; uint64_t bytes, s, x; };
++struct jit_range { uint64_t offset, bytes; };
++struct jit_publish { uint32_t size, id, count, pad; struct jit_range r[1]; };
++struct jit_epochs { uint32_t size, pad; uint64_t epoch, seen; };
++struct jit_violation { uint32_t size, kind; uint64_t x, block_epoch, thread_epoch; };
++
++#define UNIT (64UL << 10)
++
++__attribute__((visibility("hidden"))) void* nx2jit_hostcall_entry;   // gx_hostcall
++__attribute__((visibility("hidden"))) void* nx2jit_hostcall_fn;      // nx2_bridge_call
++
++// long host(ns, fn, in, in_len, out, out_len): gx_hostcall runs the host
++// function in x16 with x0-x5 as they are, on the thread's host stack.
++long nx2jit_host(uint32_t, uint32_t, const void*, size_t, void*, size_t) __attribute__((visibility("hidden")));
++__asm__(".text\n"
++        ".balign 4\n"
++        ".hidden nx2jit_host\n"
++        ".type nx2jit_host, %function\n"
++        "nx2jit_host:\n"
++        "   adrp x16, nx2jit_hostcall_fn\n"
++        "   ldr x16, [x16, :lo12:nx2jit_hostcall_fn]\n"
++        "   adrp x17, nx2jit_hostcall_entry\n"
++        "   ldr x17, [x17, :lo12:nx2jit_hostcall_entry]\n"
++        "   br x17\n"
++        ".size nx2jit_host, .-nx2jit_host\n");
++
++typedef struct region_s {
++    uint8_t*  s;
++    uintptr_t x;
++    size_t    len;
++    uint32_t  id;       // the host's (1..), 0 for the local model
++    uint8_t*  alias;    // local model: the writable view of X
++    uint8_t*  used;     // one byte per 64 KB unit: 1 when given out
++} region_t;
++
++static pthread_once_t once = PTHREAD_ONCE_INIT;
++static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
++static int have_host, check, max_regions = 4;
++static size_t region_size = 64UL << 20;
++static region_t regions[MAX_REGIONS];
++static int nregions;
++static uint64_t local_epoch __attribute__((aligned(64)));
++static uint64_t* epoch_p = &local_epoch;
++static __thread uint64_t seen;   // this thread's, as the host keeps it
++static size_t in_use, in_use_peak;
++static uint64_t tested;
++
++static void host_log(const char* text)
++{
++    char line[256];
++    size_t len = strlen(text);
++    if(len > sizeof(line) - 2)
++        len = sizeof(line) - 2;
++
++    if(!have_host) {
++        printf_log(LOG_INFO, "%s\n", text);
++        return;
++    }
++    line[0] = '0';
++    memcpy(line + 1, text, len);
++    line[len + 1] = 0;
++    nx2jit_host(0, SYS_LOG, line, len + 2, NULL, 0);
++}
++
++static void report(void)
++{
++    char line[200];
++
++    snprintf(line, sizeof(line), "nx2jit: box64: %d region(s) of %zu MB, chunks in use %zu KB (peak %zu KB), tested blocks %lu",
++             nregions, region_size >> 20, in_use >> 10, in_use_peak >> 10,
++             (unsigned long)__atomic_load_n(&tested, __ATOMIC_RELAXED));
++    host_log(line);
++}
++
++static void bind(void)
++{
++    const char* e;
++    long entry = syscall(GX_SYS_HOSTCALL, 0);
++    long fn = syscall(GX_SYS_HOST_SYMBOL, "nx2_bridge_call");
++
++    if((e = getenv("BOX64_NX2JIT_REGIONS")) && atoi(e) >= 1 && atoi(e) <= MAX_REGIONS)
++        max_regions = atoi(e);
++    if((e = getenv("BOX64_NX2JIT_REGION_MB")) && atoi(e) >= 1 && atoi(e) <= 1024)
++        region_size = (size_t)atoi(e) << 20;
++    if(entry > 0 && fn > 0) {
++        struct jit_info info = { sizeof(info) };
++
++        nx2jit_hostcall_entry = (void*)entry;
++        nx2jit_hostcall_fn = (void*)fn;
++        if(!nx2jit_host(NS_JIT, JIT_INFO, &info, sizeof(info), &info, sizeof(info)) && info.epoch) {
++            have_host = 1;
++            epoch_p = (uint64_t*)info.epoch;
++            check = info.check;
++            if(max_regions > (int)info.max_regions)
++                max_regions = info.max_regions;
++        }
++    }
++    printf_log(LOG_INFO, "nx2jit: %s, regions of %zu MB, at most %d%s\n", have_host ? "staged JIT from the host" : "local model (no host)",
++               region_size >> 20, max_regions, check ? ", every block entry checked" : "");
++    atexit(report);
++}
++
++static int new_region(size_t len)
++{
++    region_t* r = &regions[nregions];
++
++    if(nregions >= max_regions)
++        return -1;
++    r->used = calloc(len / UNIT, 1);
++    if(!r->used)
++        return -1;
++    if(have_host) {
++        struct jit_region q = { sizeof(q), 0, len, 0, 0 };
++
++        if(nx2jit_host(NS_JIT, JIT_REGION, &q, sizeof(q), &q, sizeof(q)) || !q.s || !q.x) {
++            free(r->used);
++            return -1;
++        }
++        r->s = (uint8_t*)q.s;
++        r->x = q.x;
++        r->id = q.id;
++    } else {
++        int fd = memfd_create("nx2jit", MFD_CLOEXEC);
++        void *x = MAP_FAILED, *w = MAP_FAILED, *s = MAP_FAILED;
++
++        if(fd >= 0 && !ftruncate(fd, len)) {
++            x = mmap(NULL, len, PROT_READ | PROT_EXEC, MAP_SHARED, fd, 0);
++            w = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
++            s = mmap(NULL, len, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
++        }
++        if(fd >= 0)
++            close(fd);
++        if(x == MAP_FAILED || w == MAP_FAILED || s == MAP_FAILED) {
++            if(x != MAP_FAILED) munmap(x, len);
++            if(w != MAP_FAILED) munmap(w, len);
++            if(s != MAP_FAILED) munmap(s, len);
++            free(r->used);
++            return -1;
++        }
++        r->s = s;
++        r->x = (uintptr_t)x;
++        r->alias = w;
++    }
++    r->len = len;
++    printf_log(LOG_INFO, "nx2jit: region %d: %zu MB, staging %p, execute %p\n", nregions + 1, len >> 20, r->s, (void*)r->x);
++    return nregions++;
++}
++
++void* nx2jit_chunk_alloc(size_t size)
++{
++    size_t n = (size + UNIT - 1) / UNIT;
++    void* ret = NULL;
++
++    pthread_once(&once, bind);
++    pthread_mutex_lock(&lock);
++    for(int k = 0; k <= nregions && !ret; ++k) {
++        if(k == nregions && new_region(n * UNIT > region_size ? n * UNIT : region_size) < 0)
++            break;
++        region_t* r = &regions[k];
++        size_t units = r->len / UNIT, run = 0;
++        for(size_t u = 0; u < units; ++u) {
++            run = r->used[u] ? 0 : run + 1;
++            if(run == n) {
++                memset(r->used + u + 1 - n, 1, n);
++                ret = r->s + (u + 1 - n) * UNIT;
++                break;
++            }
++        }
++    }
++    if(ret) {
++        in_use += n * UNIT;
++        if(in_use > in_use_peak)
++            in_use_peak = in_use;
++    } else {
++        printf_log(LOG_NONE, "nx2jit: no room for %zu KB of dynarec code (%d region(s) of %zu MB, BOX64_NX2JIT_REGIONS)\n",
++                   size >> 10, nregions, region_size >> 20);
++    }
++    pthread_mutex_unlock(&lock);
++    return ret;
++}
++
++static region_t* region_of_s(const void* s)
++{
++    for(int k = 0; k < nregions; ++k)
++        if((const uint8_t*)s >= regions[k].s && (const uint8_t*)s < regions[k].s + regions[k].len)
++            return &regions[k];
++    return NULL;
++}
++
++void nx2jit_chunk_free(void* s, size_t size)
++{
++    size_t n = (size + UNIT - 1) / UNIT;
++
++    pthread_mutex_lock(&lock);
++    region_t* r = region_of_s(s);
++    if(r) {
++        memset(r->used + ((uint8_t*)s - r->s) / UNIT, 0, n);
++        in_use -= n * UNIT;
++    }
++    pthread_mutex_unlock(&lock);
++}
++
++uintptr_t nx2jit_x(void* s)
++{
++    region_t* r = region_of_s(s);
++
++    return r ? r->x + ((uint8_t*)s - r->s) : 0;
++}
++
++void* nx2jit_s(uintptr_t x)
++{
++    for(int k = 0; k < nregions; ++k)
++        if(x >= regions[k].x && x < regions[k].x + regions[k].len)
++            return regions[k].s + (x - regions[k].x);
++    return NULL;
++}
++
++uint64_t nx2jit_publish(void* s, size_t len)
++{
++    region_t* r = region_of_s(s);
++
++    if(!r || (uint8_t*)s + len > r->s + r->len)
++        return 0;
++    if(have_host) {
++        struct jit_publish q = { offsetof(struct jit_publish, r), r->id, 1, 0, { { (uint8_t*)s - r->s, len } } };
++        struct jit_epochs a;
++
++        if(nx2jit_host(NS_JIT, JIT_PUBLISH, &q, sizeof(q), &a, sizeof(a)))
++            return 0;
++        seen = a.seen;
++        return a.epoch;
++    }
++    // Local model: the copy, and this thread's instruction cache.
++    uint8_t* x = (uint8_t*)r->x + ((uint8_t*)s - r->s);
++    memcpy(r->alias + ((uint8_t*)s - r->s), s, len);
++    __builtin___clear_cache((char*)x, (char*)x + len);
++    pthread_mutex_lock(&lock);
++    uint64_t e = local_epoch + 1;
++    if(seen == local_epoch)
++        seen = e;
++    __atomic_store_n(&local_epoch, e, __ATOMIC_RELEASE);
++    pthread_mutex_unlock(&lock);
++    return e;
++}
++
++uint64_t* nx2jit_epoch_addr(void)
++{
++    pthread_once(&once, bind);
++    return epoch_p;
++}
++
++void nx2jit_sync(x64emu_t* emu)
++{
++    uint64_t e = __atomic_load_n(epoch_p, __ATOMIC_ACQUIRE);
++
++    if(seen != e) {
++        if(have_host) {
++            struct jit_epochs a;
++
++            if(!nx2jit_host(NS_JIT, JIT_SYNC, NULL, 0, &a, sizeof(a)))
++                seen = a.seen;
++        } else {
++            // Local model: Linux's cache maintenance by the publisher is
++            // broadcast; this thread only has to refetch.
++            __asm__ volatile("dsb ish\n\tisb" ::: "memory");
++            seen = e;
++        }
++    }
++    if(emu)
++        emu->nx2_epoch = seen;
++}
++
++int nx2jit_check_entries(void)
++{
++    pthread_once(&once, bind);
++    return check;
++}
++
++void nx2jit_bad_entry(x64emu_t* emu, uint64_t block_epoch)
++{
++    struct jit_violation v = { sizeof(v), V_ENTRY, (uint64_t)__builtin_return_address(0), block_epoch, emu->nx2_epoch };
++
++    // The host logs it and, on the bench in nx2-like mode, ends the run.
++    if(have_host)
++        nx2jit_host(NS_JIT, JIT_VIOLATION, &v, sizeof(v), NULL, 0);
++    printf_log(LOG_NONE, "nx2jit: entry into a block published at epoch %lu by a thread that had seen %lu (at %p)\n",
++               (unsigned long)block_epoch, (unsigned long)emu->nx2_epoch, (void*)v.x);
++    abort();
++}
++
++void nx2jit_count_tested(void)
++{
++    __atomic_add_fetch(&tested, 1, __ATOMIC_RELAXED);
++}
++#endif
