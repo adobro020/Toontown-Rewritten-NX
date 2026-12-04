@@ -1,6 +1,7 @@
 # 0012 — Stored accounts: upstream's Argon2id + Fernet, never the keyring
 
-Date: 2026-11-30. Status: accepted (Phase 5). Inputs: architecture decision 8,
+Date: 2026-11-30. Status: **superseded by ADR 0026** (2026-12-03: no master
+password; saved passwords in a scrambled file, the owner's decision). Was accepted (Phase 5). Inputs: architecture decision 8,
 `prompts/phase-05-launcher-adapter.md` work item 3, ADR 0011 §9 (the Phase 4
 keyring backend), `docs/recon/launcher-contract.md` §5.
 

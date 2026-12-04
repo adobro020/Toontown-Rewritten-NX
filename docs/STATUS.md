@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-03 (the game's own log, filtered, copied into the runtime log after the engine exits, for the first console run's Python exception (ADR 0018 amended); Phase 10 done: Box64's recompiler on kaiHEN's staged JIT, G6 passed on the console at 36× the interpreter; the engine's console session skipped by the owner, to Phase 11; Phase 11 next).
+Last updated: 2026-12-03 (the game's own log, filtered, copied into the runtime log after the engine exits, for the first console run's Python exception (ADR 0018 amended); no master password any more: saved passwords in a scrambled file on the card, the owner's decision, ADR 0026; Phase 10 done: Box64's recompiler on kaiHEN's staged JIT, G6 passed on the console at 36× the interpreter; the engine's console session skipped by the owner, to Phase 11; Phase 11 next).
 
 ## Feasibility gates
 
@@ -325,7 +325,9 @@ Deviations from the phase prompt, with reasons:
   itself and has no password-mode keyboard; the prompt's fallback (EGL and
   GLES through OunceVK, libounce's input) is what Phase 1 ran on this
   console. SDL2 drives the Mac window.
-- **Master password change not offered.** Upstream has no such operation,
+- **Master password change not offered.** (Moot since ADR 0026, 2026-12-03:
+  no master password at all; saved passwords are in a scrambled file that
+  anyone with the card could read, the owner's decision.) Upstream has no such operation,
   and its only route (remove encryption, then set a new one) writes every
   saved password to the card in clear in between, which ADR 0012 forbids.
   The settings screen says so. A follow-up (an adapter command that
@@ -891,7 +893,8 @@ firmware change.
     (a) Changing the master password: an adapter command that verifies the
     old one, decrypts in memory and re-encrypts with upstream's `Encrypt`,
     writing launcher.json once (ADR 0012 forbids upstream's route through
-    clear text), adobro020/ttr-nx2#26. (b) The touch range is settled
+    clear text), adobro020/ttr-nx2#26 (moot since ADR 0026: no master
+    password). (b) The touch range is settled
     (1280×720, run A); no issue needed. (c) The update screen's counting,
     found in run A, is fixed after the run and not yet run on the console:
     a check in Phase 9's first install, adobro020/ttr-nx2#27.

@@ -250,7 +250,7 @@ static void ensure_ui(void)
         snprintf(path, sizeof(path), "%s/ui.json", R.data_dir);
         FILE *f = fopen(path, "w");
         if (f) {
-            fputs("{\"notice\":1}\n", f); /* game_log: the UI's default */
+            fprintf(f, "{\"notice\":%d}\n", UI_NOTICE_VERSION); /* game_log: the UI's default */
             fclose(f);
         }
     }

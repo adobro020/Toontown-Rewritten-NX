@@ -32,7 +32,7 @@ typedef enum {
 enum {
     ID_NONE = 0,
     ID_BACK, ID_QUIT, ID_ACCEPT, ID_LOGIN, ID_ADD, ID_SETTINGS, ID_TYPE, ID_CANCEL, ID_YES, ID_NO, ID_OK,
-    ID_STORE, ID_CHANGE_PW, ID_REMOVE, ID_MASTER, ID_GAMELOG, ID_STORAGE, ID_LICENCES, ID_ABOUT,
+    ID_STORE, ID_CHANGE_PW, ID_REMOVE, ID_SAVED, ID_GAMELOG, ID_STORAGE, ID_LICENCES, ID_ABOUT,
     ID_SCROLL, ID_HINT_BACK, ID_MORE_UP, ID_MORE_DOWN, ID_REPORT,
     ID_ACCOUNT = 100,   // + account number
     ID_OPTION = 200,    // + option index
@@ -50,7 +50,7 @@ typedef struct {
     char severity[8];
 } ui_status;
 
-typedef enum { INFO_MASTER, INFO_STORAGE } ui_info;
+typedef enum { INFO_SAVED, INFO_STORAGE } ui_info;
 
 struct ui {
     ui_host host;
@@ -79,7 +79,7 @@ struct ui {
         int number;
         char name[64];
     } accounts[UI_ACCOUNTS];
-    int naccounts, have_settings, stored_accounts, encrypted, store_writable;
+    int naccounts, have_settings, stored_accounts, store_writable;
     char command[32];           // the command running, "" if none
     ui_screen origin;           // the screen it was started from
     int origin_focus;           // and the widget focused there

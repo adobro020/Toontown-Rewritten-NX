@@ -7,7 +7,7 @@ guest {"type":"status","text":"nx2-adapter: fixture install folder emptied","sev
 wait 400
 snap starting-light
 guest {"type":"accounts","accounts":[]}
-guest {"type":"settings","stored_accounts":false,"encrypted":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
 snap home-login-light
 press A
