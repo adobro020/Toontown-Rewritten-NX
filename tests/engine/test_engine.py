@@ -206,6 +206,17 @@ def test_engine_start_cookie_and_game_log(engine_run: tuple[Session, GameServer,
     assert "[game log stub-engine.log] engine-stub: connected with the play cookie [REDACTED]" in second
     assert "[game log stub-engine.log] RuntimeError: engine-stub: a test exception for the log copy" in second
     assert session.fake.cookie not in second
+    # A line per connection (gx patch 0020): the launcher's login over TLS,
+    # by its server name; the engine's to the game server, where and how it
+    # ended. And the console's clock against the login server's.
+    assert "gx: nat: tcp " in second and " (www.toontownrewritten.com): " in second, second[-3000:]
+    assert " (TLS: " in second
+    assert f": to {GUEST_ADDRESS}:{game_server.port}\n" in second
+    assert "nx2-adapter: clock: the login server says " in second
+    # Where the guests look for certificates (gx patch 0021): the launcher's
+    # test CA here (REQUESTS_CA_BUNDLE), not CPython's own files.
+    assert "gx: certificates: open " in second and "ca.pem: found" in second, second[-3000:]
+    assert "gx: certificates: stat /opt/python/" not in second
 
     # The engine's own log went to memory: nothing in game/logs on the card.
     assert not list((session.game / "logs").glob("*")), list((session.game / "logs").glob("*"))

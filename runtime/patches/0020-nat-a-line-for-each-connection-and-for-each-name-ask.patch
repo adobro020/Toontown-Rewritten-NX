@@ -1,0 +1,583 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: series <series@invalid>
+Date: Fri, 4 Dec 2026 00:25:26 -0500
+Subject: [PATCH] nat: a line for each connection, and for each name asked and
+ answered
+
+Why: TTR's engine, on TTR NX2's console, fetched a status page over
+HTTPS, logged "Handling Python exception" and panicked, and the game
+server then refused its play cookie; the engine writes no traceback
+anywhere (console runs of 2026-12-03 and 12-04). The heartbeat's network
+counters every 10 s could not say which connection failed, how or when.
+The device now logs one line when a TCP connection opens (where to) and
+one when it ends: why (closed, reset by the guest, could not connect,
+the server's side failed, closed here for a socket), after how long, who
+closed first, the time to connect and to the first byte, bytes each way,
+and what is in clear on the wire whatever is inside: TLS record types,
+the server name of a client hello, and an alert sent before encryption.
+DNS questions and answers get a line each (the names and A addresses);
+UDP flows that are not DNS, one line. Nothing a connection carries is
+shown. At most 2000 lines, then one saying so.
+---
+ gx/nat.c | 386 +++++++++++++++++++++++++++++++++++++++++++++++++++++--
+ gx/nat.h |   7 +
+ 2 files changed, 382 insertions(+), 11 deletions(-)
+
+diff --git a/gx/nat.c b/gx/nat.c
+index 7eaa4f1..73a7517 100644
+--- a/gx/nat.c
++++ b/gx/nat.c
+@@ -17,6 +17,8 @@
+ #include <fcntl.h>
+ #include <poll.h>
+ #include <pthread.h>
++#include <stdarg.h>
++#include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+ #include <time.h>
+@@ -76,6 +78,26 @@ static const uint8_t guest_mac[6] = { 0x52, 0x54, 0x00, 0x12, 0x34, 0x56 };
+ 
+ enum { T_FREE, T_CONNECTING, T_SYNACK, T_OPEN };
+ 
++/* The TLS record headers of one direction of a connection, as they go by:
++ * their types and sizes are in clear on the wire, whatever is inside. */
++struct tls_dir {
++	uint8_t hdr[5], hlen;
++	uint8_t type, alert[2], not_tls, alert_seen;
++	uint32_t left, len;                /* of the record being passed */
++	uint32_t records[4];               /* change cipher, alert, handshake, data */
++};
++
++/* What a connection was, for its line when it ends (trace()). */
++struct tcp_trace {
++	uint64_t opened, connected, first_in;
++	uint64_t sent, got;                /* bytes to the server, from it */
++	struct tls_dir out, in;
++	uint8_t *hello;                    /* the guest's first bytes, until read */
++	uint16_t hello_len;
++	char closed_first;                 /* 'g' the guest, 's' the server */
++	char name[80];                     /* the server name a TLS client asked for */
++};
++
+ /* Addresses and ports are kept in host byte order. */
+ struct tcp_conn {
+ 	int state, fd;
+@@ -90,6 +112,7 @@ struct tcp_conn {
+ 	uint64_t timer;                    /* last progress, for retransmission */
+ 	uint64_t active;                   /* last time anything went either way */
+ 	uint32_t life;                     /* which of the connections this slot has held */
++	struct tcp_trace t;
+ };
+ 
+ struct udp_flow {
+@@ -120,6 +143,7 @@ struct nat {
+ 	int closing;
+ 	uint32_t dns, dns2;                /* host byte order; dns2 may be 0 */
+ 	uint32_t lives;                    /* connections opened so far */
++	uint32_t traced;                   /* connection lines so far (trace()) */
+ 	uint16_t ip_id;
+ 	struct tcp_conn tcp[MAX_TCP];
+ 	struct udp_flow udp[MAX_UDP];
+@@ -161,6 +185,270 @@ static void put32(uint8_t *p, uint32_t v) { put16(p, v >> 16); put16(p + 2, v);
+ static uint16_t get16(const uint8_t *p) { return p[0] << 8 | p[1]; }
+ static uint32_t get32(const uint8_t *p) { return (uint32_t)get16(p) << 16 | get16(p + 2); }
+ 
++/* ---------- what each connection was ----------
++ *
++ * One line when a connection opens and one when it ends, one per name the
++ * guest asks for and one per answer: the first TRACE_LINES of them. A
++ * program that fails on the network and says nothing of why (TTR's engine:
++ * "Handling Python exception" and no more) leaves these to tell which
++ * connection failed, how and when. Nothing a connection carries is shown
++ * but what is in clear on the wire whatever is inside: the TLS record
++ * headers (their types and sizes), the server name a TLS client asks for,
++ * and an alert sent before encryption (its level and code). */
++#define TRACE_LINES 2000
++
++static void trace(struct nat *nat, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
++static void trace(struct nat *nat, const char *fmt, ...)
++{
++	char line[400];
++	va_list ap;
++
++	if (nat->traced > TRACE_LINES)
++		return;
++	if (++nat->traced > TRACE_LINES) {
++		host_log("gx: nat: no more connection lines (%d shown)\n", TRACE_LINES);
++		return;
++	}
++	va_start(ap, fmt);
++	vsnprintf(line, sizeof(line), fmt, ap);
++	va_end(ap);
++	host_log("gx: nat: %s\n", line);
++}
++
++#define IP4(a) (unsigned)((a) >> 24), (unsigned)((a) >> 16 & 255), (unsigned)((a) >> 8 & 255), \
++	       (unsigned)((a) & 255)
++
++static uint16_t be16(const uint8_t *p) { return p[0] << 8 | p[1]; }
++
++static void tls_feed(struct tls_dir *d, const uint8_t *p, size_t n)
++{
++	while (n && !d->not_tls) {
++		if (d->left) {
++			size_t k = n < d->left ? n : d->left;
++
++			if (d->type == 21 && d->len == 2)
++				for (size_t i = 0; i < k; i++)
++					d->alert[2 - d->left + i] = p[i];
++			d->left -= k;
++			p += k;
++			n -= k;
++			if (!d->left && d->type == 21 && d->len == 2)
++				d->alert_seen = 1;
++			continue;
++		}
++		d->hdr[d->hlen++] = *p++;
++		n--;
++		if (d->hlen < 5)
++			continue;
++		d->hlen = 0;
++		d->type = d->hdr[0];
++		d->len = d->left = be16(d->hdr + 3);
++		if (d->type < 20 || d->type > 23 || d->hdr[1] != 3 || d->len > 18432) {
++			d->not_tls = 1;
++			return;
++		}
++		d->records[d->type - 20]++;
++	}
++}
++
++/* " (TLS: 2 handshake, 5 data, alert 2/40)", or "" for what is not TLS. */
++static void tls_text(const struct tls_dir *d, char *out, size_t size)
++{
++	static const char *const names[4] = { "change cipher", "alert", "handshake", "data" };
++	size_t used;
++
++	out[0] = 0;
++	if (d->not_tls || !(d->records[0] | d->records[1] | d->records[2] | d->records[3]))
++		return;
++	used = snprintf(out, size, " (TLS:");
++	for (int i = 0, first = 1; i < 4 && used < size; i++) {
++		if (!d->records[i])
++			continue;
++		used += snprintf(out + used, size - used, "%s %u %s", first ? "" : ",", d->records[i],
++				 names[i]);
++		first = 0;
++	}
++	if (d->alert_seen && used < size)
++		used += snprintf(out + used, size - used, ", alert in clear %u/%u", d->alert[0], d->alert[1]);
++	if (used < size)
++		snprintf(out + used, size - used, ")");
++}
++
++int nat_tls_name(const uint8_t *p, size_t len, char *out, size_t size)
++{
++	size_t at, end, n;
++
++	if (!size)
++		return 0;
++	out[0] = 0;
++	/* A handshake record holding a client hello. */
++	if (len < 9 || p[0] != 22 || p[1] != 3 || p[5] != 1)
++		return 0;
++	end = 5 + (size_t)be16(p + 3);
++	if (end > len)
++		end = len;
++	at = 9 + 2 + 32;                   /* version, random */
++	if (at >= end)
++		return 0;
++	at += 1 + p[at];                   /* session id */
++	if (at + 2 > end)
++		return 0;
++	at += 2 + be16(p + at);            /* cipher suites */
++	if (at >= end)
++		return 0;
++	at += 1 + p[at];                   /* compression */
++	if (at + 2 > end)
++		return 0;
++	at += 2;                           /* the extensions' length */
++	while (at + 4 <= end) {
++		uint16_t type = be16(p + at), elen = be16(p + at + 2);
++
++		at += 4;
++		if (at + elen > end)
++			return 0;
++		if (type == 0 && elen >= 5 && p[at + 2] == 0) {
++			n = be16(p + at + 3);
++			if (5 + n > elen)
++				return 0;
++			if (n >= size)
++				n = size - 1;
++			for (size_t i = 0; i < n; i++) {
++				uint8_t ch = p[at + 5 + i];
++
++				out[i] = ch > 32 && ch < 127 ? (char)ch : '?';
++			}
++			out[n] = 0;
++			return 1;
++		}
++		at += elen;
++	}
++	return 0;
++}
++
++/* A name in a DNS message at *at, as text; follows compression. Returns 0
++ * when the message is malformed. *at is moved past the name. */
++static int dns_name(const uint8_t *m, size_t len, size_t *at, char *out, size_t size)
++{
++	size_t pos = *at, used = 0;
++	int jumped = 0, hops = 0;
++
++	if (size)
++		out[0] = 0;
++	for (;;) {
++		uint8_t l;
++
++		if (pos >= len)
++			return 0;
++		l = m[pos];
++		if ((l & 0xc0) == 0xc0) {
++			if (pos + 1 >= len || ++hops > 16)
++				return 0;
++			if (!jumped)
++				*at = pos + 2;
++			jumped = 1;
++			pos = (size_t)(l & 0x3f) << 8 | m[pos + 1];
++			continue;
++		}
++		if (l & 0xc0)
++			return 0;
++		if (!l) {
++			if (!jumped)
++				*at = pos + 1;
++			if (used && out[used - 1] == '.')
++				used--;
++			if (size)
++				out[used] = 0;
++			if (!used && size > 1)
++				snprintf(out, size, ".");
++			return 1;
++		}
++		if (pos + 1 + l > len)
++			return 0;
++		for (size_t i = 0; i < l; i++) {
++			uint8_t ch = m[pos + 1 + i];
++
++			if (used + 1 < size)
++				out[used++] = ch > 32 && ch < 127 ? (char)ch : '?';
++		}
++		if (used + 1 < size)
++			out[used++] = '.';
++		pos += 1 + l;
++	}
++}
++
++static const char *dns_type(uint16_t t, char *buf, size_t size)
++{
++	switch (t) {
++	case 1: return "A";
++	case 5: return "CNAME";
++	case 28: return "AAAA";
++	case 65: return "HTTPS";
++	}
++	snprintf(buf, size, "type %u", t);
++	return buf;
++}
++
++int nat_dns_text(const uint8_t *m, size_t len, char *out, size_t size)
++{
++	char name[256], tb[16];
++	size_t at = 12, used;
++	uint16_t qd, an, qtype;
++	int rcode, addresses = 0, others = 0;
++
++	if (!size)
++		return 0;
++	out[0] = 0;
++	if (len < 12)
++		return 0;
++	qd = be16(m + 4);
++	an = be16(m + 6);
++	rcode = m[3] & 15;
++	if (qd < 1 || !dns_name(m, len, &at, name, sizeof(name)) || at + 4 > len)
++		return 0;
++	qtype = be16(m + at);
++	at += 4;
++	if (!(m[2] & 0x80)) {
++		snprintf(out, size, "asks for %s (%s)", name, dns_type(qtype, tb, sizeof(tb)));
++		return 1;
++	}
++	for (int i = 1; i < qd; i++) {
++		char skip[8];
++
++		if (!dns_name(m, len, &at, skip, sizeof(skip)) || at + 4 > len)
++			return 0;
++		at += 4;
++	}
++	used = snprintf(out, size, "%s (%s):", name, dns_type(qtype, tb, sizeof(tb)));
++	for (int i = 0; i < an; i++) {
++		char skip[8];
++		uint16_t type, rdlen;
++
++		if (!dns_name(m, len, &at, skip, sizeof(skip)) || at + 10 > len)
++			break;
++		type = be16(m + at);
++		rdlen = be16(m + at + 8);
++		at += 10;
++		if (at + rdlen > len)
++			break;
++		if (type == 1 && rdlen == 4 && used < size) {
++			used += snprintf(out + used, size - used, " %u.%u.%u.%u", m[at], m[at + 1],
++					 m[at + 2], m[at + 3]);
++			addresses++;
++		} else {
++			others++;
++		}
++		at += rdlen;
++	}
++	if (used < size && !addresses)
++		used += snprintf(out + used, size - used, " no address");
++	if (used < size && others)
++		used += snprintf(out + used, size - used, " (and %d other record(s))", others);
++	if (used < size && rcode)
++		snprintf(out + used, size - used, " (code %d%s)", rcode,
++			 rcode == 3 ? ", no such name" : rcode == 2 ? ", server failure" : "");
++	return 1;
++}
++
+ static uint32_t sum16(const uint8_t *p, size_t len, uint32_t sum)
+ {
+ 	for (; len > 1; p += 2, len -= 2)
+@@ -261,16 +549,67 @@ static void tcp_free(struct tcp_conn *c)
+ 	if (c->fd >= 0)
+ 		close(c->fd);
+ 	free(c->buf);
++	free(c->t.hello);
+ 	memset(c, 0, sizeof(*c));
+ 	c->fd = -1;
+ }
+ 
++/* The connection's line, then forgets it. error: errno, or 0. */
++static void tcp_end(struct nat *nat, struct tcp_conn *c, const char *why, int error)
++{
++	struct tcp_trace *t = &c->t;
++	uint64_t now = now_ms();
++	char err[24] = "", conn[40] = "", first[40] = "", out[120], in[120];
++
++	if (error)
++		snprintf(err, sizeof(err), " (error %d)", error);
++	if (t->connected)
++		snprintf(conn, sizeof(conn), "connected in %llu ms, ",
++			 (unsigned long long)(t->connected - t->opened));
++	if (t->first_in)
++		snprintf(first, sizeof(first), ", its first byte after %llu ms",
++			 (unsigned long long)(t->first_in - t->opened));
++	tls_text(&t->out, out, sizeof(out));
++	tls_text(&t->in, in, sizeof(in));
++	trace(nat, "tcp %u%s%s%s: %s%s after %llu ms%s; %ssent %llu B%s, got %llu B%s%s", c->life,
++	      t->name[0] ? " (" : "", t->name, t->name[0] ? ")" : "", why, err,
++	      (unsigned long long)(now - t->opened),
++	      t->closed_first == 's' ? " (the server closed first)" :
++	      t->closed_first == 'g' ? " (the guest closed first)" : "",
++	      conn, (unsigned long long)t->sent, out, (unsigned long long)t->got, in, first);
++	tcp_free(c);
++}
++
+ /* Tells the guest the connection is gone, and forgets it. */
+-static void tcp_reset(struct nat *nat, struct tcp_conn *c)
++static void tcp_reset(struct nat *nat, struct tcp_conn *c, const char *why, int error)
+ {
+ 	queue_tcp(nat, c->remote, c->rport, c->gport, c->snd_nxt, c->rcv_nxt, TH_RST | TH_ACK,
+ 		  NULL, 0);
+-	tcp_free(c);
++	tcp_end(nat, c, why, error);
++}
++
++/* The guest's bytes to the server: the record headers, and the server name
++ * of a TLS client hello (read once, from its first bytes). */
++static void trace_out(struct tcp_conn *c, const uint8_t *p, size_t n)
++{
++	struct tcp_trace *t = &c->t;
++
++	if (!t->sent && n && p[0] == 22)
++		t->hello = malloc(2048);
++	if (t->hello) {
++		size_t k = n < 2048u - t->hello_len ? n : 2048u - t->hello_len;
++
++		memcpy(t->hello + t->hello_len, p, k);
++		t->hello_len += k;
++		if (t->hello_len >= 5 &&
++		    (t->hello_len >= 5u + be16(t->hello + 3) || t->hello_len == 2048)) {
++			nat_tls_name(t->hello, t->hello_len, t->name, sizeof(t->name));
++			free(t->hello);
++			t->hello = NULL;
++		}
++	}
++	tls_feed(&t->out, p, n);
++	t->sent += n;
+ }
+ 
+ static void tcp_ack(struct nat *nat, struct tcp_conn *c)
+@@ -338,7 +677,7 @@ static int tcp_evict(struct nat *nat)
+ 	}
+ 	if (!oldest)
+ 		return 0;
+-	tcp_reset(nat, oldest);
++	tcp_reset(nat, oldest, "closed here, to free a socket for another", 0);
+ 	return 1;
+ }
+ 
+@@ -382,10 +721,14 @@ static void tcp_open(struct nat *nat, uint16_t gport, uint32_t remote, uint16_t
+ 	c->guest_window = window;
+ 	c->timer = c->active = now_ms();
+ 	c->life = ++nat->lives;
++	c->t.opened = c->timer;
++	trace(nat, "tcp %u: to %u.%u.%u.%u:%u", c->life, IP4(remote), rport);
+ 	if (connect(c->fd, (struct sockaddr *)&sa, sizeof(sa)) && errno != EINPROGRESS) {
++		int error = errno;
++
+ 		COMPLAIN("cannot connect to %u.%u.%u.%u:%u (error %d)\n", remote >> 24, remote >> 16 & 255,
+-			 remote >> 8 & 255, remote & 255, rport, errno);
+-		tcp_reset(nat, c);
++			 remote >> 8 & 255, remote & 255, rport, error);
++		tcp_reset(nat, c, "could not connect", error);
+ 	}
+ }
+ 
+@@ -414,7 +757,7 @@ static void tcp_input(struct nat *nat, uint32_t remote, const uint8_t *tcp, size
+ 		return;
+ 	}
+ 	if (flags & TH_RST) {
+-		tcp_free(c);
++		tcp_end(nat, c, "reset by the guest", 0);
+ 		return;
+ 	}
+ 	c->active = now_ms();
+@@ -462,12 +805,13 @@ static void tcp_input(struct nat *nat, uint32_t remote, const uint8_t *tcp, size
+ 			ssize_t n = send(c->fd, tcp + hdr, data_len, MSG_NOSIGNAL);
+ 
+ 			if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK) {
+-				tcp_reset(nat, c);
++				tcp_reset(nat, c, "the send to the server failed", errno);
+ 				return;
+ 			}
+ 			/* What the host does not take is not acked: the guest
+ 			 * will send it again. */
+ 			taken = n > 0 ? n : 0;
++			trace_out(c, tcp + hdr, taken);
+ 			c->rcv_nxt += taken;
+ 			nat->bytes_out += taken;
+ 		}
+@@ -475,12 +819,14 @@ static void tcp_input(struct nat *nat, uint32_t remote, const uint8_t *tcp, size
+ 		    !c->guest_fin) {
+ 			c->rcv_nxt++;
+ 			c->guest_fin = 1;
++			if (!c->t.closed_first)
++				c->t.closed_first = 'g';
+ 			shutdown(c->fd, SHUT_WR);
+ 		}
+ 		tcp_ack(nat, c);
+ 	}
+ 	if (c->guest_fin && c->fin_acked) {
+-		tcp_free(c);
++		tcp_end(nat, c, "closed", 0);
+ 		return;
+ 	}
+ 	tcp_output(nat, c);
+@@ -500,9 +846,10 @@ static void tcp_host_event(struct nat *nat, struct tcp_conn *c, int revents)
+ 			COMPLAIN("connection to %u.%u.%u.%u:%u failed (error %d, events %#x)\n",
+ 				 c->remote >> 24, c->remote >> 16 & 255, c->remote >> 8 & 255,
+ 				 c->remote & 255, c->rport, error, revents);
+-			tcp_reset(nat, c);
++			tcp_reset(nat, c, "could not connect", error);
+ 			return;
+ 		}
++		c->t.connected = now_ms();
+ 		/* Any initial sequence number will do on a private wire. */
+ 		c->iss = (uint32_t)now_ms() * 2654435761u + c->gport;
+ 		c->snd_una = c->iss;
+@@ -520,12 +867,18 @@ static void tcp_host_event(struct nat *nat, struct tcp_conn *c, int revents)
+ 			if (!c->buf_len)
+ 				c->timer = now_ms();
+ 			c->active = now_ms();
++			if (!c->t.first_in)
++				c->t.first_in = c->active;
++			tls_feed(&c->t.in, c->buf + c->buf_len, n);
++			c->t.got += n;
+ 			c->buf_len += n;
+ 			nat->bytes_in += n;
+ 		} else if (n == 0) {
+ 			c->host_eof = 1;
++			if (!c->t.closed_first)
++				c->t.closed_first = 's';
+ 		} else if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+-			tcp_reset(nat, c);
++			tcp_reset(nat, c, "the server's side failed", errno);
+ 			return;
+ 		}
+ 		tcp_output(nat, c);
+@@ -566,7 +919,7 @@ static void tcp_timers(struct nat *nat, uint64_t now)
+ 		struct tcp_conn *c = &nat->tcp[i];
+ 
+ 		if (c->state == T_CONNECTING && now - c->timer > CONNECT_MS) {
+-			tcp_reset(nat, c);
++			tcp_reset(nat, c, "no answer to connect in 30 s", 0);
+ 		} else if (c->state == T_SYNACK && now - c->timer > RETRANSMIT_MS) {
+ 			c->timer = now;
+ 			queue_tcp(nat, c->remote, c->rport, c->gport, c->iss, c->rcv_nxt,
+@@ -620,6 +973,7 @@ static void udp_input(struct nat *nat, uint32_t remote, const uint8_t *udp, size
+ {
+ 	struct sockaddr_in sa = { 0 };
+ 	struct udp_flow *f;
++	uint32_t lives = nat->lives;
+ 
+ 	if (len < 8 || get16(udp + 4) < 8 || get16(udp + 4) > len)
+ 		return;
+@@ -627,12 +981,18 @@ static void udp_input(struct nat *nat, uint32_t remote, const uint8_t *udp, size
+ 	f = udp_flow(nat, get16(udp));
+ 	if (!f)
+ 		return;
++	if (remote != NAT_DNS && f->life > lives)
++		trace(nat, "udp %u: to %u.%u.%u.%u:%u", f->life, IP4(remote), get16(udp + 2));
+ 	f->used = now_ms();
+ 	sa.sin_family = AF_INET;
+ 	sa.sin_port = htons(get16(udp + 2));
+ 	if (remote == NAT_DNS) {
+ 		size_t size = get16(udp + 4) - 8;
+ 
++		char text[300];
++
++		if (nat_dns_text(udp + 8, size, text, sizeof(text)))
++			trace(nat, "dns: %s", text);
+ 		/* To both resolvers of the host, and kept to ask again. */
+ 		f->asked = 0;
+ 		if (size <= sizeof(f->question)) {
+@@ -675,6 +1035,10 @@ static void udp_host_event(struct nat *nat, struct udp_flow *f)
+ 			remote = NAT_DNS;
+ 			if (f->asked) {
+ 				uint64_t took = now_ms() - f->first_asked;
++				char text[300];
++
++				if (nat_dns_text(udp + 8, n, text, sizeof(text)))
++					trace(nat, "dns: %s, in %llu ms", text, (unsigned long long)took);
+ 
+ 				if (took > 700)
+ 					COMPLAIN("a name took %u ms to resolve (asked %d times)\n",
+diff --git a/gx/nat.h b/gx/nat.h
+index 80789b8..e889a0c 100644
+--- a/gx/nat.h
++++ b/gx/nat.h
+@@ -20,4 +20,11 @@ struct lkl_netdev;
+  * mac receives the address to give the device (lkl_netdev_args). */
+ struct lkl_netdev *nat_create(uint32_t dns, uint32_t dns2, uint8_t mac[6]);
+ 
++/* For the connection lines the device logs (nat.c, trace()): the server name
++ * in a TLS client hello (its first bytes), and a DNS question or answer as
++ * one line of text. Each returns 0, with "" in out, for what it cannot read. */
++#include <stddef.h>
++int nat_tls_name(const uint8_t *p, size_t len, char *out, size_t size);
++int nat_dns_text(const uint8_t *msg, size_t len, char *out, size_t size);
++
+ #endif

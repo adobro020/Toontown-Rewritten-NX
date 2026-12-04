@@ -1,0 +1,94 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: series <series@invalid>
+Date: Fri, 4 Dec 2026 00:30:40 -0500
+Subject: [PATCH] gsys: say where a guest looks for TLS certificates, and if
+ they are there
+
+Why: TTR's engine, on TTR NX2's console, asked for an HTTPS status page
+and logged "Handling Python exception" a tenth of a second later, with no
+traceback anywhere (console runs of 2026-12-03 and 12-04). A TLS library
+that finds no certificate authority fails every connection it verifies,
+and the engine's OpenSSL is its own build, with its own idea of where the
+certificates are. Paths with "ssl" or "cert" in them, or ending in .pem
+or .crt, opened, stat'ed or checked with access(), now get a line each
+(found, or not there and the error), at most 60. The guest's CPython
+(/opt/python) and module files are left out, so the launcher's imports
+do not use up the lines before the engine runs.
+---
+ gx/gsys.c | 56 +++++++++++++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 56 insertions(+)
+
+diff --git a/gx/gsys.c b/gx/gsys.c
+index 9cd3399..6d56d72 100644
+--- a/gx/gsys.c
++++ b/gx/gsys.c
+@@ -667,6 +667,56 @@ static long open_synthesised(const char *path, long flags)
+ 	return fd;
+ }
+ 
++/*
++ * Where a guest looks for TLS certificates, and whether it found them: a
++ * line per path with "ssl" or "cert" in it, or ending in .pem or .crt,
++ * opened, stat'ed or checked with access(), at most CERT_LINES. A TLS
++ * library that finds no certificate authority fails every connection it
++ * verifies, and a program may only say that it failed (TTR's engine:
++ * "Handling Python exception" right after asking for an HTTPS page).
++ * The paths are the library's own, so its build decides them, not the
++ * root this program runs on. The guest's own CPython (/opt/python) and
++ * module files (.py, .pyc, .so: "ssl.py", "_ssl...so") are left out: the
++ * launcher's imports would use up the lines before the engine runs.
++ */
++#define CERT_LINES 60
++
++static void note_cert_path(long nr, uint64_t addr, long ret)
++{
++	static int said;
++	char path[256];
++	size_t n = 0, len;
++	const char *what = nr == 56 ? "open" : nr == 79 ? "stat" : "access";
++	int k;
++
++	if (__atomic_load_n(&said, __ATOMIC_RELAXED) >= CERT_LINES)
++		return;
++	for (; n < sizeof(path) - 1; n++) {
++		if ((n == 0 || (addr + n) % 4096 == 0) && !gmem_accessible(addr + n, 1, 0))
++			break;
++		path[n] = *(const char *)(addr + n);
++		if (!path[n])
++			break;
++	}
++	path[n] = 0;
++	len = strlen(path);
++	if (!strstr(path, "ssl") && !strstr(path, "cert") && !strstr(path, "SSL") &&
++	    (len < 4 || (strcmp(path + len - 4, ".pem") && strcmp(path + len - 4, ".crt"))))
++		return;
++	if (!strncmp(path, "/opt/python/", 12) || (len > 3 && !strcmp(path + len - 3, ".py")) ||
++	    (len > 4 && !strcmp(path + len - 4, ".pyc")) || strstr(path, ".so"))
++		return;
++	k = __atomic_add_fetch(&said, 1, __ATOMIC_RELAXED);
++	if (k > CERT_LINES)
++		return;
++	if (k == CERT_LINES)
++		host_log("gx: certificates: no more lines (%d shown)\n", CERT_LINES);
++	else if (ret < 0)
++		host_log("gx: certificates: %s %s: not there (error %ld)\n", what, path, -ret);
++	else
++		host_log("gx: certificates: %s %s: found\n", what, path);
++}
++
+ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ {
+ 	long nr = f->x[8];
+@@ -933,6 +983,12 @@ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ 		params[2] = translate_open_flags(params[2]);
+ 		break;
+ 	}
++	if (nr == 56 || nr == 79 || nr == 48 || nr == 439) {   /* openat, newfstatat, faccessat(2) */
++		long ret = lkl_syscall(nr, params);
++
++		note_cert_path(nr, f->x[1], ret);
++		return ret;
++	}
+ 	return lkl_syscall(nr, params);
+ }
+ 

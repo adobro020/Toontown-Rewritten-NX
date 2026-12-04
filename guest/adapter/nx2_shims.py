@@ -15,7 +15,8 @@ builtin or the imported module), so nothing else in the interpreter changes:
   launcher.subprocess     handoff + execve instead of Popen/run (C7)
   launcher.requests       login answers' tokens and cookie become secrets;
                           a queued answer's position and eta become a
-                          queue event (Phase 6)
+                          queue event (Phase 6); the first answer's Date
+                          header against this clock, one log line
   patcher.tqdm            progress events
   patcher.Patcher         a subclass whose worker count is capped, which
                           announces how many files it downloads (a plan
@@ -30,6 +31,7 @@ builtin or the imported module), so nothing else in the interpreter changes:
 
 from __future__ import annotations
 
+import email.utils
 import errno
 import json
 import os
@@ -176,6 +178,33 @@ def label(text: str) -> str:
 
 def log(text: str) -> None:
     print(f"nx2-adapter: {text}", file=sys.stderr, flush=True)
+
+
+def _utc(t: float) -> str:
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(t)) + f".{int(t % 1 * 10)}"
+
+
+def clock_line(date: str | None, sent: float, got: float) -> str:
+    """This clock against the login server's, from its answer's HTTP Date
+    header. The game's engine runs on this clock (the guest's is set from
+    the console's at start, nx.c), and its first console runs ended in a
+    refused play cookie with "successfully synced: 53 s" in its log; this
+    says whether the console's clock is off. The header is to the second,
+    so its time is taken as the middle of that second, and this clock's as
+    the middle of the exchange: the error is half a second plus half the
+    exchange."""
+    if not date:
+        return "clock: the login answer has no Date header"
+    try:
+        server = email.utils.parsedate_to_datetime(date).timestamp() + 0.5
+    except (TypeError, ValueError, IndexError, OverflowError):
+        return "clock: the login answer's Date header cannot be read"
+    here = (sent + got) / 2
+    diff = here - server
+    side = "ahead of" if diff >= 0 else "behind"
+    return (f"clock: the login server says {_utc(server - 0.5)[:-2]} UTC, this console "
+            f"{_utc(here)} UTC: the console is {abs(diff):.1f} s {side} the server "
+            f"(within {0.5 + (got - sent) / 2:.1f} s; the answer took {got - sent:.2f} s)")
 
 
 class Shims:
@@ -364,13 +393,18 @@ class Shims:
         mod = types.ModuleType("requests", "launcher's requests: secrets registered")
         shims = self
         queued = [False]
+        clock_said = [False]
 
         def post(*args: Any, **kwargs: Any) -> Any:
             data = kwargs.get("data")
             if isinstance(data, dict):
                 for key in ("password", "appToken", "authToken", "queueToken"):
                     nx2_secrets.register(data.get(key))
+            sent = time.time()
             resp = real.post(*args, **kwargs)
+            if not clock_said[0]:
+                clock_said[0] = True
+                log(clock_line(resp.headers.get("Date"), sent, time.time()))
             # The moment the answer exists: before the launcher reads it.
             try:
                 body = json.loads(resp.content)

@@ -38,7 +38,7 @@ import nx2_secrets
 from nx2_protocol import VERSION, Cancelled, Channel, HostGone
 from nx2_shims import Config, HandoffRefused, NoSpace, Shims, Upstream, import_upstream, log
 
-ADAPTER_VERSION = "0.7.0"
+ADAPTER_VERSION = "0.7.1"
 COMMANDS = ("play", "add_account", "change_password", "remove_account", "get_settings",
             "set_setting", "quit")
 # tempfile.TemporaryDirectory names: "tmp" + 8 of [a-z0-9_] (CPython's

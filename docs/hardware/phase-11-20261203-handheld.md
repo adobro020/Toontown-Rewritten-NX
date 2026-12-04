@@ -51,8 +51,122 @@ the window, 527 in the next 10 s (the error screen).
   counters saw no connection to port 7198 before 95 s, but a short one
   could fall between them. The traceback should settle it.
 
+## Run 2 (2026-12-04, handheld)
+
+Build with the game's log copy (PR #53) and no master password (ADR 0026),
+NRO `35897e78…`. The owner's account, one login. Log
+`build/console-logs/20261204-001558/runtime.log` (the last session in it;
+not committed). `tools/scan-logs.sh`: `nothing found in 5 file(s)`.
+
+**The same failure at the same point.** The copy of the game's own log
+worked (`gx: the game's log ttr-261204_051233_100.log: 7673 bytes, through
+the filter`), but **the engine writes no traceback there either**: only
+`Handling Python exception.`
+
+| s | What |
+|---|---|
+| 64.2 | `Login successful!` |
+| 64.6 | the handoff (`execve /usr/bin/box64`) |
+| 94.5 | the GLX window |
+| 95.5 | `Using gameServer from launcher: gameserver.toontownrewritten.com:7198` |
+| 102.4 | `successfully synced: 53522.885ms` |
+| 103.06 | `downloading stream https://toontownrewritten.com/api/status` |
+| 103.16 | **`Handling Python exception.`**, `Entering Panic.` |
+| 169.4 | `Successfully connected to s://…:7198` |
+| 170.95 | **code 122**, the cookie refused (1.6 s after connecting) |
+| 180.4 | `Exiting cleanly`, exit 19 |
+
+What it settles:
+
+- **The engine had not connected to the game server before the panic.**
+  At the panic it was in `loginOff` and said `Last heartbeat from server
+  was received 29.0684 seconds ago` and `Connection to server was active
+  for 0:00:29.068434`: the same 29 s, the time since it started, not a
+  connection. The network heartbeats agree: frames to the kernel stayed at
+  49 from 70.2 s to 95.6 s (no packet at all), and the first connection to
+  port 7198 is the one at 169.4 s. So the refused cookie was **used once**,
+  105 s after the login.
+- **The status download failed within 0.1 s**, after a few packets (frames
+  to the kernel 49 → 61 between 95.6 s and 105.6 s, under 1 KB in). That is
+  quick enough for a name lookup that failed, a refused connection, or a
+  TLS handshake the engine itself gave up on (for example, no certificate
+  authority where its OpenSSL looks).
+
+Not settled: why the cookie was refused, and why the status download
+raised. Two candidates for the cookie: a lifetime shorter than the time the
+engine takes to start under Box64 (43 s in run 1, 105 s in run 2; a PC
+takes a few seconds), or something in the panic's path. The 53.5 s "synced"
+figure is unexplained.
+
+## Next run (the network diagnostic build)
+
+The build of PR "a line per connection" (gx patches 0020 and 0021, adapter
+0.7.1). Same steps, one login. In the log, after `TEST play begin`:
+
+- `nx2-adapter: clock: the login server says … this console …: the console
+  is N s ahead of / behind the server`: whether the console's clock is off.
+- `gx: nat: dns: asks for …` and `gx: nat: dns: <name> (A): <addresses>, in
+  N ms`: every name the launcher and the engine look up, and the answer.
+- `gx: nat: tcp N: to <address>:<port>` when a connection opens and `gx:
+  nat: tcp N (<server name>): <how it ended> after N ms …; connected in …,
+  sent … B (TLS: …), got … B (TLS: …)` when it ends: for the status page,
+  whether it connected, whether the server answered the handshake and who
+  hung up; for the game server, when the cookie went out (its first bytes)
+  relative to the login.
+- `gx: certificates: open|stat|access <path>: found | not there`: where the
+  engine's OpenSSL looks for certificate authorities, and whether they are
+  in the root.
+
+## Run 3 (2026-12-04, handheld): the network diagnostic build
+
+Build `4750932df147` (gx patches 0020, 0021; adapter 0.7.1), NRO
+`ad880d41…`. The owner's account, one login. Log
+`build/console-logs/20261204-005043/runtime.log` (not committed).
+`tools/scan-logs.sh`: `nothing found in 5 file(s)`. The same failure: panic
+at the status download, then code 122, exit 19.
+
+| s | What |
+|---|---|
+| 142.9–149.1 | the login: three TLS connections (`www`, `www`, `cdn.toontownrewritten.com`), all normal |
+| 143.3 | `clock: the login server says 05:48:54 UTC, this console 05:48:00.9 UTC: the console is 53.5 s behind the server` |
+| 149.1 | `Login successful!`; 149.5 the handoff |
+| 156.5–177.8 | the engine's LibreSSL looks for `/builds/mirai/thirdparty/build/libressl/etc/ssl/cert.pem` and `…/certs/<hash>.0`: **not there** |
+| 179.0–184.1 | DNS for `gameserver.toontownrewritten.com`: one address |
+| 186.3–189.0 | the engine asks `time3.google.com` over NTP (UDP 123) twice |
+| 191.01 | `successfully synced: 53323.094ms` |
+| 191.43 | `downloading stream https://toontownrewritten.com/api/status` |
+| 191.53 | DNS answer for `toontownrewritten.com` (A) |
+| **191.54** | **`Handling Python exception`, `Entering Panic`**: before any TCP connection for the status page |
+| 191.60–191.95 | the status page's connection anyway: TLS handshake, the request, 3.9 KB back; normal |
+| 193.12 | `tcp 16: to <game server>:7198` (the first and only connection to it; TLS, the name "pre-approved") |
+| 196.51 | **code 122**, the cookie refused; 47 s after the login, its first use |
+| 219.2 | `Exiting cleanly`, exit 19 |
+
+What it settles:
+
+- **The console's clock is 53 s slow.** The adapter measured it against
+  the login server's Date header (53.5 s ± 0.7 s), and the engine measured
+  the same thing itself over NTP: its `successfully synced: 53323 ms`
+  (also 52.7 s and 53.5 s in runs 1 and 2) is this offset, not a duration.
+- **The Python exception is not a failed download.** It is raised before
+  the status page's connection opens, and that connection then completes
+  normally. Nor is it a certificate problem with that page.
+- **The play cookie is used once**, 47 s after the login, and refused.
+- The engine's LibreSSL finds no certificate authorities (its build's own
+  path, absent from the root). The game server's certificate is accepted
+  by name ("pre-approved") and the status page completed, so this did not
+  cause the failure; it may matter elsewhere.
+
+Not settled: what raises, and why the cookie is refused. Candidates: the
+clock (the exception comes half a second after the engine finds the 53 s
+offset), a cookie lifetime shorter than the engine's start under Box64, or
+the panic itself.
+
 ## Next run
 
-The build with the log copy (and no master password, ADR 0026), one login,
-the same steps. Then `make logs`, `tools/scan-logs.sh`, and the
-`[game log …]` lines after `TEST play`.
+Set the console's clock right, without changing anything else: System
+Settings, Date and Time, "Synchronize Clock via Internet" on (or the
+time set by hand to match a phone to the second). Then the same steps, one
+login. The adapter's clock line should read within a second or two, and
+the engine's `successfully synced` should be small. If the panic and code
+122 go away, the clock was the cause.
