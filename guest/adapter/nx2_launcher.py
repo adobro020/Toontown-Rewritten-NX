@@ -62,7 +62,18 @@ class Adapter:
         os.makedirs(self.cfg.settings_dir, exist_ok=True)
         path = os.path.join(self.cfg.settings_dir, "launcher.json")
         if os.path.exists(path):
-            return
+            if not self.empty_settings(path):
+                return
+            # A process that ended during upstream's write (C1: open with
+            # "w", then the data) leaves the file empty, or on FAT zeros of
+            # its new length; upstream then refuses every start with "Badly
+            # formatted launcher.json" until someone deletes it by hand
+            # (Phase 9 console runs 1 and 4). It holds nothing to keep.
+            os.remove(path)
+            log(f"{path} was empty (an earlier run ended while writing it): "
+                "starting again with first-run settings")
+            self.shims.status("The launcher's settings were empty after an earlier run ended "
+                              "while saving them: they start again from the defaults.", "warn")
         settings = {"accounts": {},
                     "launcher": {"ttr-dir": self.cfg.game,
                                  "use-stored-accounts": False,
@@ -74,6 +85,16 @@ class Adapter:
             json.dump(settings, f, indent=4)
         os.replace(tmp, path)
         log(f"first run: {path} written (accounts stored only with a master password)")
+
+    @staticmethod
+    def empty_settings(path: str) -> bool:
+        """Whether launcher.json holds nothing: no byte but blanks and NULs."""
+        try:
+            with open(path, "rb") as f:
+                data = f.read(1 << 20)
+        except OSError:
+            return False
+        return not data.strip(b" \t\r\n\x00")
 
     def clean_stale_temp(self) -> None:
         removed = 0

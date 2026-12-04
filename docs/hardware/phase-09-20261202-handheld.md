@@ -228,7 +228,12 @@ one scripted login was used by run 4).
 
 ## Pending
 
-- An empty `launcher.json` left by a crash stops every later start until
-  it is deleted by hand: the adapter should set it aside (the launcher
-  cannot be changed).
-- The real login (checklist A3 onwards: `make deploy-play`).
+- ~~An empty `launcher.json` left by a crash stops every later start~~:
+  the adapter now removes a `launcher.json` that holds only blanks or NULs
+  before the launcher reads it, starts from its first-run settings and
+  says so on screen (a warning); test
+  `tests/adapter/test_scenarios.py::test_empty_settings_left_by_a_crash`
+  (empty and 225 zeros; both fail without the change).
+- The real login and the engine on the console: **skipped by the owner's
+  decision (2026-12-03)**, left to Phase 10's engine run. The console has
+  build `e83d6b8be710` and `list.txt` saying `play` (uploaded, not run).
