@@ -316,9 +316,12 @@ void jit_service_report(const char *when)
 	jit_service_stats(&st);
 	if (!st.regions && !st.violations)
 		return;
-	log_printf("nx2jit: %s: regions %u (%lu MB of code, as much again of staging), publishes %lu (%lu KB, "
-		   "%lu.%03lu ms), syncs %lu (%lu ranges, %lu journal overruns), epoch %lu, violations %lu\n",
-		   when, st.regions, (unsigned long)(st.bytes >> 20), (unsigned long)st.publishes,
+	// "live": this program's regions now; "made": since the process began,
+	// all programs of a list together (each program's go at its execve).
+	log_printf("nx2jit: %s: regions %u live, %u made (%lu MB of code, as much again of staging), publishes %lu "
+		   "(%lu KB, %lu.%03lu ms), syncs %lu (%lu ranges, %lu journal overruns), epoch %lu, violations %lu\n",
+		   when, __atomic_load_n(&region_count, __ATOMIC_ACQUIRE), st.regions,
+		   (unsigned long)(st.bytes >> 20), (unsigned long)st.publishes,
 		   (unsigned long)(st.published >> 10), (unsigned long)(st.publish_ns / 1000000),
 		   (unsigned long)(st.publish_ns / 1000 % 1000), (unsigned long)st.syncs,
 		   (unsigned long)st.synced_ranges, (unsigned long)st.wraps, (unsigned long)st.epoch,

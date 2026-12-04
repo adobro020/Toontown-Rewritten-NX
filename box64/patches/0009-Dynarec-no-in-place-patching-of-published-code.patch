@@ -57,7 +57,7 @@ index 313a361..bd296d2 100644
                          // mark all callrets to UDF
                          for(int i=0; i<db->callret_size; ++i)
 diff --git a/src/dynarec/dynarec_native.c b/src/dynarec/dynarec_native.c
-index c4e0e2a..d1297b5 100644
+index 33ed279..d41670a 100644
 --- a/src/dynarec/dynarec_native.c
 +++ b/src/dynarec/dynarec_native.c
 @@ -633,7 +633,7 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
@@ -87,7 +87,7 @@ index c4e0e2a..d1297b5 100644
                      helper.always_test = 1;
                      #else
                      helper.insts[i].x64.self_loop = 1;
-@@ -990,7 +990,7 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+@@ -994,7 +994,7 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
  #endif
      if(block->always_test) {
          dynarec_log(LOG_INFO, "Note: block marked as always dirty %p:%ld\n", block->x64_addr, block->x64_size);

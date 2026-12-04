@@ -17,7 +17,9 @@
 # (BOX64_RCFILE=/etc/box64-interpreter.box64rc: Phase 7's profile, same
 # binary). DYNAREC_TEST=1 runs every program with BOX64_DYNAREC_TEST=1: each
 # x86 instruction run by the recompiler and the interpreter and compared,
-# a divergence printed by Box64 and counted as a failure here.
+# a divergence printed by Box64 and counted as a failure here. STRESS=<s>
+# also runs the thread stress (jitstress) for that long in a process of its
+# own (the list's runs it for 10 s; make box64-verify: ten minutes).
 #
 # The root is build/rootfs/rootfs.ext4 (the console's). data/, cache/ and
 # game/ are host folders mounted as on the console; an echo server in the
@@ -119,6 +121,23 @@ if [ "$PROFILE" = recompiler ]; then
 	else
 		failed=$((failed + 1))
 		note "FAIL  smc: file-backed writable text no longer behaves as documented (docs/jit-design.md §7)"
+	fi
+fi
+
+STRESS=${STRESS:-0}
+if [ "$STRESS" -gt 0 ]; then
+	echo "== box64 $MODE: jitstress for $STRESS s"
+	log=$LOGS/x64-jitstress-long.log
+	TIMEOUT=$((STRESS + 300)) gx "$log" "$IMG" /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/jitstress "$STRESS" \
+		/opt/ttr-nx2/tests/x86_64/libx64plugin.so
+	code=$?
+	if [ "$code" = 0 ] && grep -q '\] PASS$' "$log" && ! grep -q '\] FAIL' "$log"; then
+		passed=$((passed + 1))
+		note "PASS  jitstress for $STRESS s: $(grep -o 'jitstress: .*' "$log" | head -1)"
+	else
+		failed=$((failed + 1))
+		note "FAIL  jitstress for $STRESS s (exit $code), see ${log#"$ROOT"/}"
+		grep '\] FAIL\|nx2like:\|gx: fault\|nx2jit: violation' "$log" | head -n 10 | sed 's/^/      /' >&2
 	fi
 fi
 

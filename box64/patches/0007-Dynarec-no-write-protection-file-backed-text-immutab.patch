@@ -25,9 +25,9 @@ Upstream: no as it is; a "no fault" mode built on always_test could be
 offered for hosts without delivered signals.
 ---
  src/custommem.c                   | 25 +++++++++++++++++++++++++
- src/dynarec/dynarec_native.c      |  6 +++++-
+ src/dynarec/dynarec_native.c      | 10 +++++++++-
  src/dynarec/dynarec_native_pass.c |  6 ++++++
- 3 files changed, 36 insertions(+), 1 deletion(-)
+ 3 files changed, 40 insertions(+), 1 deletion(-)
 
 diff --git a/src/custommem.c b/src/custommem.c
 index 5e2b0c4..9549168 100644
@@ -113,7 +113,7 @@ index 5e2b0c4..9549168 100644
                  dyn = PROT_DYNAREC_R;
              }
 diff --git a/src/dynarec/dynarec_native.c b/src/dynarec/dynarec_native.c
-index 64390f2..c4e0e2a 100644
+index 64390f2..33ed279 100644
 --- a/src/dynarec/dynarec_native.c
 +++ b/src/dynarec/dynarec_native.c
 @@ -499,8 +499,12 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
@@ -130,6 +130,17 @@ index 64390f2..c4e0e2a 100644
      // init the helper
      dynarec_native_t helper = {0};
      dynarec_native_t* dyn = &helper;
+@@ -886,6 +890,10 @@ dynablock_t* FillBlock64(uintptr_t addr, int is32bits, int inst_max, int is_new,
+             block->always_test = helper.always_test;
+             block->autocrc = 0;
+             #endif
++            #ifdef NX2JIT
++            if(helper.always_test)
++                nx2jit_count_tested();  // statistics: code tested on entry (writable, not file-backed)
++            #endif
+             block->dirty = block->always_test;
+             block->is32bits = is32bits;
+             block->relocsize = helper.reloc_size*sizeof(uint32_t);
 diff --git a/src/dynarec/dynarec_native_pass.c b/src/dynarec/dynarec_native_pass.c
 index 15f15ca..b23d078 100644
 --- a/src/dynarec/dynarec_native_pass.c

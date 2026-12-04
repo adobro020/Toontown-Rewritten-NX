@@ -545,6 +545,19 @@ int nx_av_start(u64 cores)
 	return 0;
 }
 
+void nx_av_heartbeat(void)
+{
+	// Read only by the heartbeat's thread. gl_frames() is a counter the
+	// guest's swap bumps; a 64-bit aligned read of it is never torn.
+	static uint64_t last;
+	uint64_t f = gl_frames();
+
+	if (f)
+		log_printf("av: %llu frames shown, %llu in the last 10 s\n", (unsigned long long)f,
+			   (unsigned long long)(f - last));
+	last = f;
+}
+
 void nx_av_report(void)
 {
 	struct nx2host_audio_stats a;

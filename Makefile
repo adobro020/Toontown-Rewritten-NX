@@ -29,7 +29,7 @@ HELLO_DIR := tests/toolchain/hello
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
         rootfs-lock fixture fake-api-console deploy-python \
         adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
-        box64-gx x86-tests box64-perf box64-console deploy-box64 deploy-display frames deploy-play bench-play shim-coverage
+        box64-gx x86-tests box64-perf box64-verify box64-console deploy-box64 deploy-display frames deploy-play bench-play shim-coverage
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -55,6 +55,7 @@ help:
 	@echo "make box64-gx      Box64 for gx: v0.4.4 + box64/patches, recompiler on staged JIT (box64/build/)"
 	@echo "make x86-tests     the x86-64 test programs (tests/guest/x86_64) in docker/ref-amd64"
 	@echo "make box64-perf    the benchmark: native, stock Box64, ours on Linux and on gx (docs/perf/box64.md)"
+	@echo "make box64-verify  the recompiler against the interpreter, and the ten-minute thread stress (Phase 10)"
 	@echo "make nro | bench | test-nx2like | rootfs  (later phases)"
 
 doctor:
@@ -358,8 +359,17 @@ test-nx2like: bench-build rootfs
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/python.sh nx2like
 	$(DOCKER_RUN) $(ADAPTER_ENV) $(BENCH_IMAGE) tests/bench/adapter.sh nx2like
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/box64.sh nx2like
+	$(DOCKER_RUN) -e PROFILE=interpreter $(BENCH_IMAGE) tests/bench/box64.sh nx2like
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/display.sh nx2like
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/engine.sh nx2like
+
+# Phase 10's verification of the recompiler (docs/jit-design.md §12), in
+# nx2-like mode: every x86 instruction of the list and the suite run by the
+# recompiler and the interpreter and compared (BOX64_DYNAREC_TEST), then the
+# ten-minute thread stress.
+box64-verify: bench-build rootfs
+	$(DOCKER_RUN) -e TIMEOUT=1800 -e DYNAREC_TEST=1 $(BENCH_IMAGE) tests/bench/box64.sh nx2like
+	$(DOCKER_RUN) -e STRESS=600 $(BENCH_IMAGE) tests/bench/box64.sh nx2like
 
 # The 100 MB patch fixture of the guest's tests (build/fixtures/).
 fixture:

@@ -1864,6 +1864,7 @@ static void watchdog(void *arg)
 		log_printf("gx: after %d s\n", seconds);
 		report_budgets("now");
 		jit_service_report("now");
+		nx_av_heartbeat();
 		log_flush();
 		// What a stopped download needs said (three console runs with a
 		// login stopped with the screen): the screen, the card, the
