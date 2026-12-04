@@ -24,7 +24,7 @@ write, *not* an alias of X), **publish** is RO copying bytes from S into X.
 | publish invalidates the instruction cache of the calling thread only; other threads must synchronise and invalidate before entering new code | a publish epoch and a guard on every jump between blocks (§5) |
 | a block must not be modified while another thread executes it | published code is never modified: no in-place patching at all (§6) |
 | no fault is delivered (C1, C8) | no write-protection of x86 pages, no SIGSEGV-based self-modifying-code detection, no SIGILL tricks; a guest fault ends the process (§7, §8) |
-| generated code must not read `cntvct_el0` (C4) | the recompiler emits `cntpct_el0` (§9) |
+| generated code must not read `cntvct_el0` (C4) | RDTSC uses Box64's software counter; the fallback emits `cntpct_el0` (§9) |
 | W^X: never writable and executable (C2) | Box64 never asks the host for `PROT_EXEC`; its code memory comes from nx2jit only (§3) |
 
 ## 2. Regions
@@ -185,6 +185,20 @@ source changed, (c) a block build is cancelled before publish. In (a) and
 that no longer exist. The ring is kept, and the multi-threaded stress
 (§12) exercises (b) and (c). Purging (`BOX64_DYNAREC_PURGE`) stays off.
 
+Because anonymous code is tested on every entry instead of
+write-protected, case (b) happens far more often than upstream: in the
+stress, threads failed CRC checks and freed blocks constantly. Two races
+upstream rarely meets became crashes (`InvalidDynablock()` on a block
+already freed and reused): `LinkNextInvalid()` and `DBGetBlock()` used a
+block taken from the jump table before taking the lock. Patch 0011 looks
+the block up again under the lock and starts over if it changed or is
+`gone`, and the zombie ring is 2048 entries under NX2JIT (upstream 256),
+so a freed block's memory is reused much later. The same patch fixes an
+upstream bug the ring's heavier use exposed: `FlushZombieDynablocks()` (at
+exit) read through entries that `DeferFreeDynablockClearRange()` had
+cleared when their chunk went first; the `smc` test, which frees code
+buffers, then faulted at exit (address 8) after printing its results.
+
 ## 7. Self-modifying code without faults
 
 Upstream finds modified x86 code by write-protecting every page it
@@ -244,7 +258,7 @@ it reads `AT_HWCAP` (no fault).
 
 | Emitted | Where | Disposition |
 |---|---|---|
-| `mrs cntvct_el0` (RDTSC, RDTSCP) | `dynarec_arm64_0f.c` cases `0x31` and `0x01/0xF9` | **changed**: `mrs cntpct_el0` under NX2JIT (C4: the virtual counter kills the process; libounce reads the physical one); the bench's nx2-like publish checks every published range for `cntvct_el0` |
+| `mrs cntvct_el0` (RDTSC, RDTSCP) | `dynarec_arm64_0f.c` cases `0x31` and `0x01/0xF9` | **changed**: under NX2JIT `computeRDTSC()` (`core.c`) selects the software counter (`box64_rdtsc = 1`: a call into Box64's C code, which gx serves), so no counter register is emitted on the normal path; where the hardware path is still emitted it is `mrs cntpct_el0` (C4: the virtual counter kills the process; libounce reads the physical one). The software counter is needed because the bench's VM traps `cntpct_el0` at EL0 (the x64-time test died with SIGILL), while the console allows it. The bench's nx2-like publish checks every published range for `cntvct_el0` |
 | `mrs rndr` (RDRAND, RDSEED) | `dynarec_arm64_0f.c` `0xC7` | **not needed**: emitted only when `cpuext.rndr`; the console's Cortex-A78C has no FEAT_RNG (`AT_HWCAP2`), the C fallback runs |
 | `mrs/msr nzcv`, `fpcr`, `fpsr` | flags and rounding everywhere | **not needed**: EL0 registers, no trap |
 | `mrs ctr_el0` | `ClearCache()` (C, not emitted) | **moved**: `ClearCache()` is not called under NX2JIT; publish and sync invalidate |
@@ -388,6 +402,31 @@ and the guest's x86 load addresses stable (the engine is PIE; gx chooses
 the address). Evaluated after the rest; not built unless the audit of
 `dynacache.c` shows it is safe.
 
+**Evaluation (2026-12-03): not built in Phase 10.** What the code at
+v0.4.4 shows: relocations are recorded only for blocks of files that need
+them (`helper.need_reloc = IsAddrNeedReloc(addr)`, `FillBlock64()`), as
+four kinds (`dynacache_reloc.c`: `AddRelocTable64Const`, `…RetEndBlock`,
+`…Addr`, `…JmpTbl`), and `ApplyRelocs()` patches a block in place after
+mapping the cache file `RWX` (`MmaplistAddBlock()`). For the staged JIT the
+file would be read into S instead, relocated there with each block's X
+address as the base, and published once per chunk; nothing in the format
+stops that. What makes it not worth building now:
+
+- the cache also records each block's `memprot` view and hash of its x86
+  bytes; under §7's policy anonymous code is never cached (always tested),
+  and file-backed text is what the cache covers, so the policy and the
+  cache agree, but every record would need re-checking against the
+  NEVERCLEAN rule when loaded;
+- the files go in `cache/` on the SD card: the engine's translated code is
+  tens of megabytes, written on the console's FAT card at every new
+  translation (§13: the engine's start with the recompiler is measured
+  first, and the cache is only worth it if start-up is the problem);
+- correctness has no second check on the console: a stale or mis-relocated
+  block is a silent wrong jump (C1).
+
+Phase 11 revisits it with the console's start-up time for the engine in
+hand (the checklist records it).
+
 ## 15. The patch series (box64/patches/)
 
 | # | Subject |
@@ -398,6 +437,7 @@ the address). Evaluated after the rest; not built unless the audit of
 | 0007 | No write-protection: file-backed text immutable, anonymous code always tested |
 | 0008 | The thread protocol: the guard in `jump_to_next`, syncs in the dispatcher, the bench entry check |
 | 0009 | No in-place patching: call/ret and SEP off, `ARCH_UDF` writes and the dynacache compiled out |
-| 0010 | `cntpct_el0` for RDTSC/RDTSCP |
+| 0010 | RDTSC: the software counter in NX2JIT builds; `cntpct_el0` for the emitted fallback |
+| 0011 | Look a block up again under the lock before invalidating or validating it; a 2048-entry zombie ring; the exit's flush skips cleared ring entries |
 
 Each states its `Why:` and `Upstream:` (`box64/series.sh check`).
