@@ -1,6 +1,6 @@
 # Phase 9 hardware runs — 2026-12-02, handheld (the download stops)
 
-**Result: failed at the download, three times.** The first two runs logged in with the
+**Result: failed at the download four times; fixed and passed with the fake API (run 5b).** The first two runs logged in with the
 owner's account on the console, started the launcher's own download of the
 game, and stopped after about 40 MB. The game was never reached. The cause
 is not known yet; the next build logs what is needed to find it (below).
@@ -198,7 +198,37 @@ never filled the ring.
   read at most 1% on the console so far (gx's own report): treat it as a
   hint. The "where every thread is" report found the spinning thread.
 
+## Runs 5a and 5b, the fix on the console (2026-12-03, build `0cac3d0c8af9`)
+
+`make deploy-gui` (216,437,663 bytes in 19 s); the fake API restarted (its
+one scripted login was used by run 4).
+
+- **5a, two starts: did not reach the login.** Run 4's freeze had left
+  `data/launcher/launcher.json` empty (0 bytes, written at 17:42, during
+  the freeze), and the unmodified launcher refuses it: `Badly formatted
+  launcher.json file … Expecting value: line 1 column 1` at 2.0 s, then
+  the UI's fatal screen. Run 1 had left the same. The empty file was
+  deleted over FTP with the owner's approval.
+- **5b: passed.** Login at 15.7 s; the 500 MB in 21 files, four at a time,
+  from 15.8 s to the handoff at **64.2 s** (about 10 MB/s over Wi-Fi); the
+  launcher's SHA-1 checks, then the stub engine: `TTR_GAMESERVER present,
+  TTR_PLAYCOOKIE present`, `TEST adapter-ui PASS (exit 0, 64571 ms)`, `tests
+  done: 1 passed, 0 failed, of 1`; the app closed to HOME (C9). Fake API:
+  `27 requests served; big files asked 21 time(s); login done: True;
+  unexpected: none`.
+- **The fix at work:** `3228 waits for a full ring` by 60 s (patch 0019:
+  each one a 1 ms sleep where the old code spun); 500,627 KB in; the
+  kernel answered every heartbeat (66 to 119 ms).
+- **The login UI never stalled:** `frame times on the update screen: 2882
+  frames, p50 16.7 ms, p95 18.4 ms, max 23.7 ms` (Phase 6's bar: p95 under
+  20 ms).
+- **The total CPU counter works:** each download thread about 5 s in 10 s
+  (only the per-core form read 0).
+- The key scan (`tools/scan-logs.sh`) found nothing.
+
 ## Pending
 
-- The fake run again with the fix (`make download-console`, `make
-  deploy-gui`): the 500 MB should download to the end; then the real login.
+- An empty `launcher.json` left by a crash stops every later start until
+  it is deleted by hand: the adapter should set it aside (the launcher
+  cannot be changed).
+- The real login (checklist A3 onwards: `make deploy-play`).
