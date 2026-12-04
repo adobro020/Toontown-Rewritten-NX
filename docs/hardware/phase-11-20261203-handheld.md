@@ -170,3 +170,25 @@ time set by hand to match a phone to the second). Then the same steps, one
 login. The adapter's clock line should read within a second or two, and
 the engine's `successfully synced` should be small. If the panic and code
 122 go away, the clock was the cause.
+
+## Run 4 (2026-12-04, handheld): the clock set right
+
+The same build, the console's clock set right by the owner. Log
+`build/console-logs/20261204-011549/runtime.log` (not committed).
+`tools/scan-logs.sh`: `nothing found in 5 file(s)`.
+
+- **The clock is right now**: `the console is 0.4 s ahead of the server`;
+  the engine's own NTP: `successfully synced: -620.624ms`.
+- **The panic is unchanged**: `downloading stream …/api/status` at 100.36 s,
+  `Handling Python exception` and `Entering Panic` at 100.47 s, before the
+  DNS answer for the status page, and this time *before* the engine's time
+  sync (103.2 s). The clock was not its cause.
+- **Code 122 unchanged**: the first and only connection to the game server
+  at 134.9 s (80 s after the login), refused at 138.3 s.
+
+**The panic also happens on the bench.** The real engine's offline
+title-screen run of Phase 10 (`build/p10/engine-nx2like/gx.log`: placeholder
+cookie, unreachable game server) has the same three lines at the same
+point, 0.07 s apart. So it reproduces without the console, a login or the
+game server, and can be found on the bench. Whether the refused cookie is a
+consequence of the panic is the next question once its cause is known.
