@@ -137,6 +137,27 @@ void host_stage(const char *name, int begin, long rc)
 		stage_end(name, rc);
 }
 
+// The engine's own log (its Python tracebacks) into this log, through the
+// filter, once, after the engine has exited and only when the game log is
+// kept (ADR 0018, 0019; enginelogs.c). A breadcrumb around it (C1).
+static void engine_log_copy(void)
+{
+	static int done;
+
+	if (done || !session_handed_off() || !session_game_log())
+		return;
+	done = 1;
+	host_stage("engine-log", 1, 0);
+	host_stage("engine-log", 0, enginelogs_dump("/mnt/game", host_log));
+}
+
+// After a program of a list, before the next one starts in place.
+void host_program_ended(const char *name)
+{
+	if (!strcmp(name, "play"))
+		engine_log_copy();
+}
+
 // Guest stdout and stderr, in lines per descriptor, to the log (redacted).
 static Mutex console_lock;
 static char console_line[3][1024];
@@ -1396,6 +1417,8 @@ void host_exit(int code)
 			gui_nx_gone(done);
 		}
 	}
+	// An engine started without a list (none on the console today): once.
+	engine_log_copy();
 	hostpipes_finish();
 	gmem_report();
 	if (session_game_lines_dropped())

@@ -17,6 +17,9 @@ void runlist_line(const char *line);
 // The program exited with code: records it, and starts the next one in place
 // (does not return then). Returns when the list is done.
 void runlist_exited(int code);
+// The host's hook after each program's TEST line and before the next one
+// starts (the engine's log, enginelogs.c).
+void host_program_ended(const char *name);
 // The environment of the program running now (the first one's, for gx_exec).
 char **runlist_envp(void);
 // The host's protocol driver for programs with a script (protodrive.c):

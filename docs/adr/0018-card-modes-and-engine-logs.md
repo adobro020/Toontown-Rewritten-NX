@@ -48,6 +48,16 @@ Two problems came out of it.
 
 - The engine's own log is gone when the process ends. Its stdout, filtered,
   is the game log (ADR 0019).
+- **Amended 2026-12-03 (Phase 11):** after the engine exits normally, the
+  host copies every file of `game/logs/` into its own log, a line at a time
+  as `[game log <file>] …`, through the same redaction filter as the
+  engine's stdout, only when the game log is on (`enginelogs_dump`, at most
+  the first 256 KB and the last 768 KB of each file). The engine writes its
+  Python tracebacks only there: the first console run with a real login
+  showed `Handling Python exception` on stdout and nothing more. The file
+  never reaches the card's `game/` folder; a fault (C1) still loses it. The
+  bench's engine test checks the copy, with the token and the cookie
+  redacted.
 - 16 MB of kernel memory at most, used only as the engine writes. A longer
   session than that fills the tmpfs; the engine then fails its log writes,
   which Panda3D ignores. To be watched in Phase 11's long runs.

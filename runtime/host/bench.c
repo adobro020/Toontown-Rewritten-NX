@@ -135,6 +135,27 @@ void host_stage(const char *name, int begin, long rc)
 		stage_end(name, rc);
 }
 
+// The engine's own log (its Python tracebacks) into this log, through the
+// filter, once, after the engine has exited and only when the game log is
+// kept (ADR 0018, 0019; enginelogs.c). A breadcrumb around it (C1).
+static void engine_log_copy(void)
+{
+	static int done;
+
+	if (done || !session_handed_off() || !session_game_log())
+		return;
+	done = 1;
+	host_stage("engine-log", 1, 0);
+	host_stage("engine-log", 0, enginelogs_dump("/mnt/game", host_log));
+}
+
+// After a program of a list, before the next one starts in place.
+void host_program_ended(const char *name)
+{
+	if (!strcmp(name, "play"))
+		engine_log_copy();
+}
+
 // Guest stdout (fd 1) and stderr (fd 2): assembled into lines per descriptor
 // (so the two do not interleave mid-line), then to the log as "[1] text" /
 // "[2] text". The test list sees every line; after the handoff the log
@@ -678,6 +699,8 @@ void host_exit(int code)
 		runlist_exited(code);
 		code = runlist_failures() ? 1 : 0;
 	}
+	// The engine run without a list (the bench's own runs).
+	engine_log_copy();
 	hostpipes_finish();
 	jit_service_report("at exit");
 	report_budgets("at exit");
