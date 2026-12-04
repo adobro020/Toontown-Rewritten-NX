@@ -11,6 +11,13 @@ docked runs). Two sessions, which may be on the same day:
    download or update, the toon selection, a playground for **thirty
    minutes**, quit; then the life-cycle steps.
 
+**Session 2 is skipped by your decision of 2026-12-03.** Only session 1
+runs in Phase 10. G6 is marked from it as far as it goes (the benchmark on
+the console); the engine on the console, a playground, its frame rate and
+the life-cycle steps pass to Phase 11, whose first console run is then the
+first run of the real game on the console. Session 2 stays below as that
+run's starting point.
+
 **This is the first build that asks the console for executable memory.**
 Box64 now writes its translated ARM64 code into kaiHEN's JIT regions:
 a staging buffer it writes, an execute mapping it never writes, and a
@@ -119,7 +126,7 @@ menu without the sentence), note the time: the log's last `STAGE` or
 | budgets | `budgets after the program:` code mappings (regions + libraries) under 512, kernel blocks under 8,000; no RO refusal, no `0xce01` |
 | verdict | `gx: tests done: 17 passed, 0 failed, of 17` |
 
-## Session 2. The game with the recompiler
+## Session 2. The game with the recompiler (skipped in Phase 10: Phase 11)
 
 Phase 9's checklist (`docs/hardware/phase-09-checklist.md`) sessions A and
 B, with these changes:
@@ -182,7 +189,4 @@ commit (`tests/bench/box64.sh nx2like`, and the engine's title-screen run in
 | Session 1: 17 of 17 passed | (owner) | |
 | Benchmark score (≥ 882 for G6) | (owner) | |
 | Echo server saw 1 MB | (owner) | |
-| Session 2: playground reached, 30 minutes | (owner) | |
-| Session 2: frame rate in the playground (from the log) | (read from the log) | |
-| Session 2: B's notice and report | (owner) | |
-| Scan said `nothing found` before sharing | (owner) | |
+| Session 2 | skipped (the owner, 2026-12-03): Phase 11 | |
