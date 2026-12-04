@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-03 (the game's own log, filtered, copied into the runtime log after the engine exits, for the first console run's Python exception (ADR 0018 amended); no master password any more: saved passwords in a scrambled file on the card, the owner's decision, ADR 0026; Phase 10 done: Box64's recompiler on kaiHEN's staged JIT, G6 passed on the console at 36× the interpreter; the engine's console session skipped by the owner, to Phase 11; Phase 11 next).
+Last updated: 2026-12-04 (a network diagnostic for the refused play cookie: a line per connection, name lookup and certificate lookup (gx patches 0020, 0021) and the console's clock against the login server's; console run 2 failed as run 1, the engine having never reached the game server before its panic; the game's own log, filtered, copied into the runtime log after the engine exits, for the first console run's Python exception (ADR 0018 amended); no master password any more: saved passwords in a scrambled file on the card, the owner's decision, ADR 0026; Phase 10 done: Box64's recompiler on kaiHEN's staged JIT, G6 passed on the console at 36× the interpreter; the engine's console session skipped by the owner, to Phase 11; Phase 11 next).
 
 ## Feasibility gates
 

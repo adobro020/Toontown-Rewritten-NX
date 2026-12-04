@@ -67,6 +67,10 @@ def test_add_account_then_play_stored(run: Run) -> None:
     d.command("play")                       # no prompt at all with one account
     handoff(d, run)
     assert logins(run) == [{"username": "fixture-user", "password": pw}]
+    # The console's clock against the login server's, once (nx2_shims.clock_line).
+    logs = "".join(f.read_text(errors="replace") for f in run.s.dirs.logs.glob("*.log"))
+    assert logs.count("nx2-adapter: clock: the login server says ") == 1, logs[-2000:]
+    assert " s ahead of the server (within " in logs or " s behind the server (within " in logs
 
 
 def test_saved_account_survives_a_restart(run: Run) -> None:
