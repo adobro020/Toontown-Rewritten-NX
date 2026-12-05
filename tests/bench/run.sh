@@ -114,6 +114,7 @@ check mounts "the guest's HOME and XDG folders are on data/" \
 	bash -c "[ \"\$(ls -A '$hostdir' | tr '\n' ' ')\" = 'config home share state ' ]"
 rm -rf "$hostdir"
 run semexit 0 '\] PASS$' "$IMG" /bin/semexit
+run signals 0 '\] PASS$' "$IMG" /bin/signals
 run ptrace 0 '\] PASS$' "$IMG" /bin/ptrace
 note "      $(grep -o 'ptrace(PTRACE_TRACEME) = .*' "$LOGS/ptrace.log" | head -1)"
 run execve 0 '\] PASS$' "$IMG" /bin/execve 100

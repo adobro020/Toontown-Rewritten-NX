@@ -192,3 +192,71 @@ cookie, unreachable game server) has the same three lines at the same
 point, 0.07 s apart. So it reproduces without the console, a login or the
 game server, and can be found on the bench. Whether the refused cookie is a
 consequence of the panic is the next question once its cause is known.
+
+## The panic's cause, found on the bench (2026-12-05)
+
+**gx answered `rt_sigaction`, `rt_sigprocmask` and `sigaltstack` with 0 and
+wrote nothing back.** A program that asks for the old action reads its own
+uninitialised buffer instead. Box64's `sigaction()` converts its native
+`struct sigaction` back for the x86 program, so the engine's Python read
+stack garbage as "the current handler" of a signal. With the recompiler's
+stack layout that garbage made it raise at the first download and panic.
+The interpreter and plain Linux left different garbage there (Linux's
+kernel always writes the old action), which is why neither panicked.
+
+How it was found (offline bench runs, `--network none`, placeholder
+cookie; logs under `build/diag/`, not committed):
+
+- Recompiled code below the engine (Box64's bridges) or the engine's own
+  code was enough to panic; Box64's own test mode found no mistranslation
+  in either.
+- Box64's rolling call log made the panic go away (3 of 3). Taking the log
+  apart, a bare 768 bytes of extra stack before each native call did too.
+  A canary there saw no writes, so nothing overflowed: something read
+  uninitialised stack.
+- Zeroing the 4 KB below the stack pointer before each native call: no
+  panic. Filling it with 0xA5: panic. Doing it for one hash bucket of
+  function names at a time (4, then 16 buckets), then by name: **only
+  `sigaction`** matters.
+- `gx/gsys.c`: `case 134: case 135: case 132: return 0;`.
+
+Fix: gx patch 0022 keeps each signal's action (arm64 layout: handler,
+flags, restorer, 8-byte mask), each thread's mask and alternate stack, and
+gives back the old values as Linux does. A new thread starts with its
+creator's mask, and `execve` resets handled signals to the default and
+keeps ignored ones (`runtime/ext/gexec.c`). Signals are still never
+delivered (C9). New bench test `tests/bench/signals.c` (13 checks, plain
+and nx2-like: `PASS`).
+
+The real engine, offline, nx2-like, recompiler on, the rootfs's own Box64:
+**no panic**, 120 s past `downloading stream`. Only the offline name lookup
+error remains, which plain Linux shows too.
+
+Whether code 122 (the refused cookie) followed from the panic is still
+open: only a console run with a real login can tell.
+
+## Next run (the signal fix)
+
+Handheld, one login, from Toy Story: Retro Roundup! as before.
+
+1. On the Mac, on this branch once it is merged (`main`): `make nro`
+   (ends with two `sha256` lines). Note `git rev-parse --short=12 HEAD`.
+2. On the console, open OunceShell on its FTP screen. On the Mac:
+
+   ```bash
+   make deploy-play
+   ```
+
+3. Close OunceShell and **close the game**. Start it again holding R,
+   start **TTR NX2 (unofficial)**, log in as before and let the game
+   start. Wait at the title screen for two minutes, then try to go on to
+   the game (the Play button).
+4. Close it as before, start the game holding R, open OunceShell, and on
+   the Mac: `make logs`.
+5. Tell me in the chat what you saw: the title screen, whether a panic
+   or error dialog appeared, and any code number.
+
+What the log should show: `downloading stream …/api/status` with **no**
+`Handling Python exception` or `Entering Panic` after it. If code 122
+also goes away, the panic was its cause; if 122 stays, the cookie is the
+next thing to find.

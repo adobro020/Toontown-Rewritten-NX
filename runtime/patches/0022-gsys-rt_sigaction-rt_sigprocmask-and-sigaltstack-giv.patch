@@ -1,0 +1,181 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: series <series@invalid>
+Date: Sat, 5 Dec 2026 14:19:29 -0500
+Subject: [PATCH] gsys: rt_sigaction, rt_sigprocmask and sigaltstack give back
+ what was set
+
+Why: they returned 0 and wrote nothing, so a caller asking for the old
+action, mask or stack read its own uninitialised buffer. Box64's
+sigaction() converts its native struct back for the x86 program, so TTR's
+engine found stack garbage as a signal's current handler; with the
+recompiler's stack layout that garbage made its Python raise and the
+engine panic as it started its first download (TTR NX2 Phase 11: bench
+and console, then code 122 on the console). Signals are still never
+delivered (C9); gx now keeps each signal's action (arm64 layout: handler,
+flags, restorer, 8-byte mask) and each thread's blocked mask and
+alternate stack, answers as Linux does (default action, SS_DISABLE, the
+old values; SIGKILL/SIGSTOP refused or left out), a new thread starts
+with its creator's mask, and gx_signals_exec() gives execve the kernel's
+rules (handled signals back to default, ignored ones kept, no alternate
+stack, the mask kept).
+---
+ gx/gsys.c | 104 +++++++++++++++++++++++++++++++++++++++++++++++++++++-
+ gx/gx.h   |   7 ++++
+ 2 files changed, 110 insertions(+), 1 deletion(-)
+
+diff --git a/gx/gsys.c b/gx/gsys.c
+index 6d56d72..277a15b 100644
+--- a/gx/gsys.c
++++ b/gx/gsys.c
+@@ -301,6 +301,8 @@ static long do_clone(struct gx_frame *f)
+ 	t->syscalls = t->reported_syscalls = t->reported_cpu_ns = 0;
+ 	t->lkl_tid = 0;   /* the slot's last thread had its own task */
+ 	t->tid = next_tid++;
++	t->sigmask = gx_current ? gx_current->sigmask : 0;
++	t->altstack[0] = t->altstack[1] = t->altstack[2] = 0;
+ 	live_threads++;
+ 	unlock();
+ 
+@@ -717,6 +719,103 @@ static void note_cert_path(long nr, uint64_t addr, long ret)
+ 		host_log("gx: certificates: %s %s: found\n", what, path);
+ }
+ 
++/*
++ * Signals. None is ever delivered (C9), so these only remember what the guest
++ * set and give it back, as the kernel does: a program asks for the old action,
++ * mask or stack and uses what it gets. Before, they returned 0 and wrote
++ * nothing, and the caller read whatever its buffer held: Box64's sigaction()
++ * hands its own uninitialised struct back to the x86 program, so TTR's engine
++ * (its Python) found a garbage "current handler", and once the recompiler's
++ * stack left the wrong garbage there it raised an exception and panicked.
++ * The layouts are arm64's: struct sigaction is handler, flags, restorer and
++ * an 8-byte mask (32 bytes; sigsetsize must be 8); stack_t is sp, flags
++ * (an int, padded), size.
++ */
++#define GX_NSIG 64
++#define GX_SIGKILL 9
++#define GX_SIGSTOP 19
++#define GX_SS_ONSTACK 1
++#define GX_SS_DISABLE 2
++static uint64_t sig_actions[GX_NSIG + 1][4];
++
++static long do_sigaction(int sig, const void *act, void *oldact, uint64_t setsize)
++{
++	if (setsize != 8 || sig < 1 || sig > GX_NSIG)
++		return -GX_EINVAL;
++	if (act && (sig == GX_SIGKILL || sig == GX_SIGSTOP))
++		return -GX_EINVAL;
++	lock();
++	if (oldact)
++		memcpy(oldact, sig_actions[sig], sizeof(sig_actions[sig]));
++	if (act) {
++		memcpy(sig_actions[sig], act, sizeof(sig_actions[sig]));
++		sig_actions[sig][3] &= ~((1UL << (GX_SIGKILL - 1)) | (1UL << (GX_SIGSTOP - 1)));
++	}
++	unlock();
++	return 0;
++}
++
++static long do_sigprocmask(struct gx_thread *self, int how, const uint64_t *set, uint64_t *oldset,
++			   uint64_t setsize)
++{
++	uint64_t old = self->sigmask, mask;
++
++	if (setsize != 8)
++		return -GX_EINVAL;
++	if (set) {
++		mask = *set & ~((1UL << (GX_SIGKILL - 1)) | (1UL << (GX_SIGSTOP - 1)));
++		switch (how) {
++		case 0: self->sigmask = old | mask; break;     /* SIG_BLOCK */
++		case 1: self->sigmask = old & ~mask; break;    /* SIG_UNBLOCK */
++		case 2: self->sigmask = mask; break;           /* SIG_SETMASK */
++		default: return -GX_EINVAL;
++		}
++	}
++	if (oldset)
++		*oldset = old;
++	return 0;
++}
++
++static long do_sigaltstack(struct gx_thread *self, const uint64_t *ss, uint64_t *old_ss)
++{
++	uint64_t old[3] = { self->altstack[0], self->altstack[1], self->altstack[2] };
++
++	if (!old[2])
++		old[1] = GX_SS_DISABLE;
++	if (ss) {
++		uint32_t flags = (uint32_t)ss[1];
++
++		if (flags & ~(uint32_t)GX_SS_DISABLE)
++			return -GX_EINVAL;
++		if (flags & GX_SS_DISABLE) {
++			self->altstack[0] = self->altstack[1] = self->altstack[2] = 0;
++		} else {
++			self->altstack[0] = ss[0];
++			self->altstack[1] = 0;
++			self->altstack[2] = ss[2];
++		}
++	}
++	if (old_ss) {
++		old_ss[0] = old[0];
++		old_ss[1] = old[1];
++		old_ss[2] = old[2];
++	}
++	return 0;
++}
++
++/* execve, as the kernel does it: handled signals go back to their default
++ * action (ignored ones stay ignored), the alternate stack goes, the mask
++ * stays. The old program's handlers are addresses in an image that is gone. */
++void gx_signals_exec(struct gx_thread *self)
++{
++	lock();
++	for (int sig = 1; sig <= GX_NSIG; sig++)
++		if (sig_actions[sig][0] != 1)          /* SIG_IGN */
++			memset(sig_actions[sig], 0, sizeof(sig_actions[sig]));
++	unlock();
++	self->altstack[0] = self->altstack[1] = self->altstack[2] = 0;
++}
++
+ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ {
+ 	long nr = f->x[8];
+@@ -848,9 +947,12 @@ static long dispatch(struct gx_frame *f, struct gx_thread *self)
+ 		return 8;
+ 
+ 	case 134:                          /* rt_sigaction */
++		return do_sigaction((int)f->x[0], (const void *)f->x[1], (void *)f->x[2], f->x[3]);
+ 	case 135:                          /* rt_sigprocmask */
++		return do_sigprocmask(self, (int)f->x[0], (const uint64_t *)f->x[1],
++				      (uint64_t *)f->x[2], f->x[3]);
+ 	case 132:                          /* sigaltstack */
+-		return 0;
++		return do_sigaltstack(self, (const uint64_t *)f->x[0], (uint64_t *)f->x[1]);
+ 	case 129: case 130: case 131:      /* kill, tkill, tgkill */
+ 		host_log("gx: the guest raised signal %ld\n",
+ 			 nr == 131 ? (long)f->x[2] : (long)f->x[1]);
+diff --git a/gx/gx.h b/gx/gx.h
+index 563b306..892d208 100644
+--- a/gx/gx.h
++++ b/gx/gx.h
+@@ -70,6 +70,11 @@ struct gx_thread {
+ 	uint64_t syscalls, reported_syscalls, reported_cpu_ns;
+ 	/* The thread's task in LKL (its gettid there), for execve. */
+ 	int lkl_tid;
++	/* Signals are never delivered (gsys.c, rt_sigaction), but what a thread
++	 * set is given back, as the kernel would: its blocked mask and its
++	 * alternate stack (sp, flags, size; flags 0 and size 0: none set). */
++	uint64_t sigmask;
++	uint64_t altstack[3];
+ };
+ 
+ #define GX_MAX_THREADS 256
+@@ -151,6 +156,8 @@ extern char gx_exe_path[256];   /* what /proc/self/exe points to */
+ long gx_do_syscall(struct gx_frame *frame);
+ /* execve (runtime/ext/gexec.c, ADR 0009). */
+ long gx_execve(struct gx_frame *frame, struct gx_thread *self);
++/* execve: signal actions back to their defaults (gsys.c). */
++void gx_signals_exec(struct gx_thread *self);
+ int gx_stop_threads(struct gx_thread *self, uint64_t timeout_ns);
+ void gx_threads_reset(struct gx_thread *self);
+ int gx_thread_count(void);

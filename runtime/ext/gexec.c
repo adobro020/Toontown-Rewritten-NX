@@ -272,6 +272,7 @@ long gx_execve(struct gx_frame *f, struct gx_thread *self)
 	host_on_exec();
 	left = gmem_reset();
 	gx_threads_reset(self);
+	gx_signals_exec(self);
 	host_log("gx: execve: %d descriptors closed on exec, %lu KB of guest memory given back, "
 		 "%lu KB still committed\n", closed, (unsigned long)((before - left * GX_PAGE) >> 10),
 		 (unsigned long)(left * GX_PAGE >> 10));
