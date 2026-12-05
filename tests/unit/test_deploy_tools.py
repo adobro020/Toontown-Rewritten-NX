@@ -51,7 +51,7 @@ class DeployTools(unittest.TestCase):
         lftp.chmod(lftp.stat().st_mode | stat.S_IEXEC)
         self.env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}",
                         FAKE_LFTP_DIR=str(self.tmp))
-        for key in ("CONSOLE_IP", "CONSOLE_PORT", "FTP_USER", "FTP_PASS",
+        for key in ("CONSOLE_IP", "CONSOLE_PORT", "CONSOLE_SD_ROOT", "FTP_USER", "FTP_PASS",
                     "LOGSERVER_HOST", "LOGSERVER_PORT"):
             self.env.pop(key, None)
 
@@ -122,8 +122,30 @@ class DeployTools(unittest.TestCase):
     def test_failed_connection_explains_and_does_not_loop(self) -> None:
         run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10", FAKE_LFTP_FAIL="1")
         self.assertNotEqual(run.returncode, 0)
-        self.assertIn("OunceShell", run.stderr)
+        self.assertIn("Sphaira", run.stderr)
         self.assertIn("not retrying", run.stderr)
+
+    def test_sphaira_sd_mount(self) -> None:
+        # Sphaira shows the SD card as /sdmc:/ beside the system's storages.
+        (self.root / "tools/console.local").write_text(
+            "CONSOLE_IP=192.0.2.10\nCONSOLE_PORT=5000\nCONSOLE_SD_ROOT=/sdmc:\n")
+        run = self.run_tool("deploy.sh")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        script = self.script()
+        self.assertIn('-o "/sdmc:/switch/ttr-nx2/probe.nro"', script)
+        for line in script.splitlines():
+            if line.startswith(("put ", "mkdir ")):
+                self.assertIn("/sdmc:/switch/ttr-nx2", line, line)
+        run = self.run_tool("pull-logs.sh")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn('mirror --verbose=1 --no-perms "/sdmc:/switch/ttr-nx2/logs"', self.script())
+
+    def test_other_storages_refused(self) -> None:
+        for root in ("/bis_system:", "/bis_user:", "/sdmc:/..", "/", "sdmc:", "/album_sd:"):
+            with self.subTest(root=root):
+                run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10", CONSOLE_SD_ROOT=root)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("CONSOLE_SD_ROOT must be", run.stderr)
 
     def test_logsink_conf_written_when_asked(self) -> None:
         run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10", LOGSERVER_HOST="192.0.2.20")
