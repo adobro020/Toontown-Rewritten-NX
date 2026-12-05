@@ -1,0 +1,11 @@
+# How many code mappings kaiHEN's RO lets gx make (ADR 0027,
+# docs/hardware/kaihen-20261201-checklist.md). Run by ttr-nx2.nro when
+# data/nx2-test/list.txt says "jitlimit" (make deploy-jitlimit).
+#
+# jitcount maps the code of a small library 1,000 times, two code mappings
+# each (code and veneer pool), until gx is refused, then gives them all
+# back. kaiHEN up to 20261201: RO refuses the 513th mapping (about 252
+# libraries, Phase 3). kaiHEN 20261201.1: RO keeps 3,584 for us, so all
+# 1,000 (about 2,000 mappings, about 4,800 kernel blocks of gx's 8,000)
+# should be made. It passes either way: the count is the result.
+jitcount /opt/ttr-nx2/tests/jitcount 1000

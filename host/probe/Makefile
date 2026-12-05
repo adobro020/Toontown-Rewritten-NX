@@ -68,7 +68,7 @@ APP_AUTHOR	:=	TTR NX2 contributors
 APP_VERSION	:=	0.1.0
 SOURCES		:=	source ../platform
 DATA		:=	data
-INCLUDES	:=	source ../platform
+INCLUDES	:=	source ../platform ../../runtime/ext
 #ROMFS	:=	romfs
 
 #---------------------------------------------------------------------------------

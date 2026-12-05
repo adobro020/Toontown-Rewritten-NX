@@ -16,8 +16,9 @@
 //    __builtin___clear_cache on X for this thread. In nx2-like mode the
 //    call takes the console's time (Phase 1: 0.024 ms for 4 KB, about
 //    0.37 ms per MB), unless GX_JIT_LATENCY=0.
-//  - Each region is one of RO's 512 mappings, shared with gx's code
-//    mappings: counted in the bench's budget (budget_jit_regions()).
+//  - Each region is one of RO's records (512, or 3584 with kaiHEN
+//    20261201.1: rolimit.h), shared with gx's code mappings: counted in
+//    the bench's budget (budget_jit_regions()).
 #define _GNU_SOURCE
 #include <stdlib.h>
 #include <string.h>

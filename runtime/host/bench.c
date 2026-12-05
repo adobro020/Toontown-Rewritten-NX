@@ -83,6 +83,7 @@
 #include "bench_av.h"
 #include "bench_jit.h"
 #include "jit.h"
+#include "rolimit.h"
 
 // ---------- the console's numbers (ADR 0010) ----------
 
@@ -91,7 +92,12 @@
 #define NX2_GUEST_DATA (6976UL << 20)     // 8,512 MiB measured with H = 512 MiB, less 1.5 GiB
 #define NX2_PHYSICAL_LOW (768UL << 20)    // "memory left that is short" (Chromium NX)
 #define NX2_MAX_BLOCKS 8000UL             // kernel memory blocks, gaps counted (Phase 1: refused at ~10,460)
-#define NX2_MAX_CODE 512UL                // live code mappings: RO refused the 513th (Phase 3 console run)
+// Live code mappings: RO's records for this program (rolimit.h, ADR 0027).
+// 512 (RO refused the 513th in the Phase 3 console run) unless
+// GX_KAIHEN_PROTOCOL names a kaiHEN whose HEN protocol has the shared table
+// (14 and up: 3584), as the console host learns it from HEN at start.
+static unsigned long nx2_max_code = RO_JIT_LEGACY;
+#define NX2_MAX_CODE nx2_max_code
 #define KERNEL_MEM "256M"
 
 static int nx2like;
@@ -1182,6 +1188,11 @@ int main(int argc, char **argv)
 	}
 	bridge_init(bridge_log, bridge_info);
 	bridge_set_secret(log_add_secret);
+	nx2_max_code = ro_jit_limit_from_env(getenv("GX_KAIHEN_PROTOCOL"));
+	if (nx2like)
+		log_printf("nx2like: RO's JIT records: %lu (kaiHEN with HEN protocol %s)\n", nx2_max_code,
+			   getenv("GX_KAIHEN_PROTOCOL") && *getenv("GX_KAIHEN_PROTOCOL") ?
+			   getenv("GX_KAIHEN_PROTOCOL") : "unknown: the oldest supported");
 	// Phase 10: staged JIT regions for Box64's recompiler.
 	bench_jit_start(nx2like, jit_violation);
 	// Phase 8: display, audio and input for the guest's shims.

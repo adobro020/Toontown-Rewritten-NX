@@ -29,7 +29,7 @@ HELLO_DIR := tests/toolchain/hello
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
         rootfs-lock fixture fake-api-console deploy-python \
         adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
-        box64-gx x86-tests box64-perf box64-verify box64-console deploy-box64 deploy-display frames deploy-play bench-play shim-coverage
+        box64-gx x86-tests box64-perf box64-verify box64-console deploy-box64 deploy-display frames deploy-play deploy-jitlimit bench-play shim-coverage
 
 help:
 	@echo "make doctor        check this machine (CI=1 for the CI variant)"
@@ -470,6 +470,17 @@ deploy-play:
 	@echo play >$(CONSOLE_STAGE9)/data/nx2-test/list.txt
 	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE9)/data/nx2-test/list.txt:data/nx2-test/list.txt"
+
+# After a kaiHEN update (docs/hardware/kaihen-20261201-checklist.md, ADR
+# 0027): the NRO, the root, and data/nx2-test/list.txt saying "jitlimit"
+# (how many code mappings RO lets gx make). `make deploy-play` puts the
+# game's list back. Only when the console's owner asked for the run.
+CONSOLE_STAGE_JIT := build/console-stage-jitlimit
+deploy-jitlimit:
+	@mkdir -p $(CONSOLE_STAGE_JIT)/data/nx2-test
+	@echo jitlimit >$(CONSOLE_STAGE_JIT)/data/nx2-test/list.txt
+	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	  $(CONSOLE_STAGE_JIT)/data/nx2-test/list.txt:data/nx2-test/list.txt"
 
 # The symbol coverage report (tools/shim_coverage.py): every X11, GL, GLX and
 # audio import of the engine exported by what the guest gives Box64.

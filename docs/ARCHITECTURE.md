@@ -30,7 +30,11 @@ relying on any detail here, and record changes in `docs/upstream-notes.md`.
   - `jitTransitionToExecutable` sends the whole staging buffer to RO, which
     copies it into the RX mapping. `kaihenJitPublishRanges` publishes sparse
     ranges in one request.
-  - RO records at most **512 live JIT mappings per session**.
+  - RO records at most **512 live JIT mappings per session**. *Update
+    (kaiHEN 20261201, read 2026-12-05 at 20261201.1 `605b6ba`):* one table
+    of **4096** for all `ldr:ro` clients, at most **3584** for one client
+    (our NRO); `kaihenMapJitImage` maps code and data as one mapping.
+    `docs/upstream-notes.md` (Phase 11), ADR 0027.
   - Staging costs extra physical memory about equal to the region size.
   - Only the calling thread's instruction cache range is invalidated on
     publish. Other threads must synchronise with the publisher and invalidate
@@ -81,10 +85,10 @@ Linux binaries inside one Horizon homebrew process**.
 | # | Constraint | Consequence for this project |
 |---|---|---|
 | C1 | **No fault reaches the homebrew.** Any fault ends the process "without a word". | No signal emulation. No fault-driven tricks. On-device crashes carry no information: debug on the PC bench. |
-| C2 | A game process has **no code-mapping syscalls**. Executable memory exists only through RO's JIT commands, from heap pages. Never writable and executable at once, and not "by turns" either. | A stock JIT cannot run (Chromium NX runs V8 `--jitless`). A JIT must be ported to the staging/publish model. |
+| C2 | A game process has **no code-mapping syscalls**. Executable memory exists only through RO's JIT commands, from heap pages. Never writable and executable at once, and not "by turns" either. RO records a limited number of live JIT mappings: **512** per session up to kaiHEN 20261201; **3584** for one program (of a 4096 table shared by RO's clients) from 20261201.1. The app learns which from HEN's protocol version at start and assumes 512 when it cannot tell (ADR 0027). | A stock JIT cannot run (Chromium NX runs V8 `--jitless`). A JIT must be ported to the staging/publish model. gx's code mappings and the dynarec's regions share RO's records. |
 | C3 | **No shared memory** (`svcCreateSharedMemory` is not in the policy). | `MAP_SHARED` views are single copies. |
 | C4 | `mrs xN, cntvct_el0` traps and kills the process. gx patches it to `cntpct_el0` in guest code. | Any code generator must emit `cntpct_el0`. |
-| C5 | Data lives in the alias region (128 GB of addresses) via `svcMapPhysicalMemory`. ELF images live in a window (≤ 1280 MB) of the 2 GB stack region, backed by a 1024 MB heap pool. | Native ARM64 images are limited in total size and each code segment costs a JIT mapping (see C2's 512 cap). |
+| C5 | Data lives in the alias region (128 GB of addresses) via `svcMapPhysicalMemory`. ELF images live in a window (≤ 1280 MB) of the 2 GB stack region, backed by a 1024 MB heap pool. | Native ARM64 images are limited in total size and each code segment costs a JIT mapping (see C2's cap: 512, or 3584 from kaiHEN 20261201.1). |
 | C6 | The kernel keeps a record per run of pages mapped alike; the process stops being served at about ten thousand. gx commits data in 1 MB units. | Memory-map fragmentation is a hard budget. |
 | C7 | gx implements `clone` **for threads only**: no fork, no exec. | `subprocess`, `os.system` do not work. |
 | C8 | `rt_sigaction`, `rt_sigprocmask`, `sigaltstack` return 0 and do nothing; `kill`/`tgkill` end the process. | Guests that depend on signal delivery misbehave silently. |
@@ -246,7 +250,10 @@ A gate that fails stops the phase. Report it; do not work around it silently.
   ARM64 backend computes from the emit pointer, and every runtime patch of
   emitted code, must be audited for write-address ≠ execute-address.
 - **JIT mapping budget is shared.** Each native library's code segment uses
-  one of RO's 512 mappings, alongside the dynarec's regions.
+  one of RO's records (512, or 3584 from kaiHEN 20261201.1), alongside the
+  dynarec's regions; from 20261201 the table is also shared with RO's other
+  clients. In practice kernel memory blocks (C6) bind first for scattered
+  small mappings.
 - **Embedded Python in the engine may create x86 thunks at run time** (libffi
   closures). Decision 6 covers this; verify it in Phase 2's recon.
 - **Silent death on device (C1).** Breadcrumb logging and the nx2-like bench
