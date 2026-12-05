@@ -42,8 +42,9 @@ itself, which you do the way kaiHEN's own instructions say.
 ## 2. Count code mappings through gx (about 5 minutes)
 
 1. Start the game holding R, open OunceShell and leave it on its FTP
-   screen (you can run `make nro` on the Mac while kaiHEN updates). If hbmenu or OunceShell shows a `2346-02xx` number instead,
-   stop and send me the number.
+   screen. If hbmenu or OunceShell shows a `2346-02xx` number instead,
+   stop and send me the number. (`make nro` below can run on the Mac
+   while kaiHEN updates.)
 2. On the Mac, on `main` (build first, then upload):
 
    ```bash

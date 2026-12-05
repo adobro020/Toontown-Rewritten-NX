@@ -243,6 +243,8 @@ static void stopper(void *arg)
 	if (sigwait(&stop_signals, &sig))
 		return;
 	log_printf("gx: stopped by signal %d\n", sig);
+	if (getenv("GX_DUMP_ENGINE_LOG"))
+		enginelogs_dump("/mnt/game", host_log);
 	report_budgets("when stopped");
 	bench_av_report();
 	log_flush();
