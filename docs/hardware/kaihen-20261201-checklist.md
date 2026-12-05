@@ -57,7 +57,7 @@ say.
 1. On the Mac, on this branch: `make probe` (two lines ending in `OK`)
    and `make nro` (ends with two `sha256` lines). Note the commit:
    `git rev-parse --short=12 HEAD`.
-2. On the console, open OunceShell and leave it on its FTP screen.
+2. On the console, open Sphaira with its FTP server on (port 5000).
 3. On the Mac:
 
    ```bash
@@ -66,7 +66,7 @@ say.
 
 ## 3. Phase 1's probe, JIT part (handheld)
 
-1. Close OunceShell (+). **Close the game** (HOME, then close) and start it
+1. Close Sphaira. **Close the game** (HOME, then close) and start it
    again holding R, so the process is fresh.
 2. From hbmenu, start **TTR NX2 probe (unofficial)**. Press **A** (safe
    set) and wait for `Safe set: done` (1–2 minutes). The JIT part creates
@@ -74,7 +74,7 @@ say.
    A pause of several seconds is normal.
 3. Note two lines: `identity.kaihen` (should be PASS: HEN protocol 14)
    and `jit.region_count` (how many regions it made).
-4. Press **+** to quit to hbmenu, open OunceShell, and on the Mac:
+4. Press **+** to quit to hbmenu, open Sphaira with its FTP server on, and on the Mac:
    `make logs`.
 
 What I expect, not yet known: on 20261117.1 the kernel refused the 271st
@@ -84,7 +84,7 @@ why section 4 measures it the way the app uses it.
 
 ## 4. Code mappings through gx (handheld)
 
-1. With OunceShell on its FTP screen, on the Mac:
+1. With Sphaira's FTP server on, on the Mac:
 
    ```bash
    make deploy-jitlimit
@@ -92,7 +92,7 @@ why section 4 measures it the way the app uses it.
 
    This uploads `ttr-nx2.nro` and `rootfs.ext4` of this build and
    `data/nx2-test/list.txt` saying `jitlimit`.
-2. Close OunceShell and **close the game**. Start the game again holding R,
+2. Close Sphaira and **close the game**. Start the game again holding R,
    and start **TTR NX2 (unofficial)** first, before any other homebrew:
    kernel memory records are shared by everything run in the same game
    process.
@@ -104,7 +104,7 @@ why section 4 measures it the way the app uses it.
    the game; if HOME does not answer, hold POWER for 12 s. Every step is
    in the log on the card.
 4. Press **+**. The game closes (C9: this build cannot return to hbmenu).
-5. Start the game holding R, open OunceShell, and on the Mac: `make logs`.
+5. Start the game holding R, open Sphaira with its FTP server on, and on the Mac: `make logs`.
 
 What the log should say on 20261201.1 (`logs/runtime.log`):
 
@@ -124,7 +124,7 @@ make deploy-play
 
 This writes `list.txt` saying `play` again, so the app starts the login
 and the game as before. Or delete `sdmc:/switch/ttr-nx2/data/nx2-test/list.txt`
-in OunceShell.
+with Sphaira's file browser.
 
 ## 6. What to send back
 
