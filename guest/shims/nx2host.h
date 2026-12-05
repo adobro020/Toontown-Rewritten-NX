@@ -226,7 +226,7 @@ struct nx2host_input_set {
 #define NX2HOST_JIT_SYNC 4         // out: struct nx2host_jit_epochs (this thread's, after)
 #define NX2HOST_JIT_STATS 5        // out: struct nx2host_jit_stats
 #define NX2HOST_JIT_VIOLATION 6    // in: struct nx2host_jit_violation (the guest's own checks)
-#define NX2HOST_JIT_MAX_REGIONS 16 // the prompt's budget for the recompiler (C2: RO's 512 are shared)
+#define NX2HOST_JIT_MAX_REGIONS 16 // the prompt's budget for the recompiler (C2: RO's 512, or 3584 from kaiHEN 20261201.1, are shared)
 #define NX2HOST_JIT_MAX_RANGES 64  // ranges per publish
 
 struct nx2host_jit_info {

@@ -676,7 +676,11 @@ firmware change.
    (Phase 3 console run: RO refused the 513th; the kernel had not refused,
    1,216 blocks). Each mapped library costs two (code + veneer pool), so a
    guest has room for about 250 libraries, less the dynarec's regions on
-   the same session.
+   the same session. *kaiHEN 20261201.1 (2026-12-05, ADR 0027):* RO keeps
+   one table of 4096 for all its clients, at most **3584** for one program;
+   the app learns which from HEN's protocol version (14) and assumes 512
+   otherwise; the nx2-like bench keeps 512 unless `GX_KAIHEN_PROTOCOL=14`.
+   On the console: **pending human** (`docs/hardware/kaihen-20261201-checklist.md`).
 4. **GL.** Ask EGL for a compatibility profile explicitly
    (`EGL_CONTEXT_OPENGL_PROFILE_MASK_KHR` = compatibility, 3.3 or later):
    that gives GL 4.6 Compatibility with fixed-function. A request with no
@@ -831,6 +835,9 @@ firmware change.
    kernel did not refuse first (1,216 blocks, no `0xce01`). gx's limit is
    RO's per-session table, 512, shared with the dynarec's JIT regions.
    Budgets item 3 and ADR 0010 updated; the nx2-like cap is 512.
+   *kaiHEN 20261201.1 update (2026-12-05):* RO's table is now 3584 for us
+   (ADR 0027); gx's own table was raised to 4096 so RO still refuses
+   first. Re-measured on the console by the `jitlimit` list (question 32).
 16. **Joy-Con 2 mouse (new, Phase 1; for Phase 8).** One device was found
     and you slid it, but every sample read x = y = 0. Phase 8 looks at how
     the samples are read (the delta form, flags).
@@ -937,3 +944,17 @@ firmware change.
     (the bundled x86-64 `libopenal.so.1` needs `libatomic.so.1`): with
     Box64 wrapping `libopenal.so.1` the bundled copy is never loaded (ADR
     0016); Phase 9 confirms with the engine, then the issue can be closed.
+32. **kaiHEN 20261201.1 (new, 2026-12-05, Phase 11 side task; your action
+    when convenient).** The app is now built against libkaihen 20261201.1
+    (`docker/ounce-devkit`; libounce and OunceVK unchanged). RO in that
+    release keeps up to 3,584 JIT mappings for us instead of 512; the app
+    reads HEN's protocol version at start and keeps 512 on anything older,
+    so a console still on 20261117.1 works as before. Nothing in TTR NX2
+    needs the update today (the engine uses at most 28 mappings). When you
+    choose to update: `docs/hardware/kaihen-20261201-checklist.md`
+    (restart the console first if another kaiHEN build ran since boot; do
+    not update the firmware without checking kaiHEN's supported versions),
+    then the Phase 1 probe and the `jitlimit` list. The rest of that
+    release (mods, cheat-plugin memory access, code patching) is not used
+    (rules 6, 7). `kaihenMapJitImage` was evaluated and not adopted (ADR
+    0027). Hardware results: pending.

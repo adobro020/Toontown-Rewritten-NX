@@ -19,7 +19,7 @@ write, *not* an alias of X), **publish** is RO copying bytes from S into X.
 |---|---|
 | X ≠ S, and S is not an alias | every byte the recompiler writes goes to S; X is only ever read (fetched) by the CPU |
 | code runs only once published (an IPC to RO); `kaihenJitPublishRanges` sends sparse ranges in one request | a block is unreachable until its bytes are published; publish once per finished block (§4) |
-| 512 live JIT mappings per RO session, shared with gx's code mappings (2 per native library) | a few large regions, never one per block or per Box64 "chunk" (§2) |
+| 512 live JIT mappings per RO session (3584 for this program of a shared 4096 from kaiHEN 20261201.1, ADR 0027), shared with gx's code mappings (2 per native library) | a few large regions, never one per block or per Box64 "chunk" (§2) |
 | staging costs as much memory again | regions are sized from what the engine needs, created on demand (§2) |
 | publish invalidates the instruction cache of the calling thread only; other threads must synchronise and invalidate before entering new code | a publish epoch and a guard on every jump between blocks (§5) |
 | a block must not be modified while another thread executes it | published code is never modified: no in-place patching at all (§6) |
@@ -41,7 +41,11 @@ write, *not* an alias of X), **publish** is RO copying bytes from S into X.
   270 small scattered regions could live at once (the kernel refused), and
   RO's 512 records are shared with gx's two per library (the engine's run
   uses 27, `docs/perf/engine.md`). Four regions leave the budget almost
-  untouched.
+  untouched. kaiHEN 20261201.1 raises RO's records to 3584 for us (ADR
+  0027); the region count and size are **not** raised for that: the
+  kernel's limit on small scattered regions (about 270) and the heap's
+  room for staging are what bound more regions, and only a measurement of
+  the engine's code cache would justify a change (§13).
 - **Where the memory comes from.** On the console, `jitCreate` takes the
   locked backing and the staging buffer from the host heap H (ADR 0010:
   2 GiB). Two regions cost 256 MiB of H. That is inside H's "rest" today and
@@ -352,8 +356,10 @@ enforces, loudly:
   in nx2-like mode **waits the console's latency** (Phase 1: 0.024 ms per
   call + 0.37 ms per MB; `GX_JIT_LATENCY=0` turns it off).
 - **Mapping cap**: each region counts as one code mapping in gx's budget
-  (`budget.h`), so regions and native libraries share the 512 as on the
-  console; nx2jit itself refuses a 17th region.
+  (`budget.h`), so regions and native libraries share RO's records as on
+  the console: 512 by default, the strictest kaiHEN supported, or 3584
+  with `GX_KAIHEN_PROTOCOL=14` (kaiHEN 20261201.1; `runtime/ext/rolimit.h`,
+  ADR 0027); nx2jit itself refuses a 17th region.
 - **Per-thread tracking**: the layer records each thread's seen epoch; the
   guest's entry check (§5) reports an entry without invalidation through a
   host call; the count is in every run's summary line
@@ -389,7 +395,8 @@ enforces, loudly:
   gx, nx2-like; the target is ≥ 10× (stock: 39.9× on the bench).
 - The interpreter profile's whole suite, unchanged.
 - Every run: `nx2jit` violations 0, regions ≤ 16, code mappings (regions +
-  libraries) reported against 512, staging bytes reported.
+  libraries) reported against RO's records (512 on the bench by default),
+  staging bytes reported.
 
 ## 13. Tuning (step 7)
 

@@ -5,7 +5,8 @@
 // describes it: jitCreate gives a stable RX mapping and a separate RW
 // staging buffer that is not an alias of it (C2); jitTransitionToExecutable
 // publishes the whole staging buffer; kaihenJitPublishRanges publishes
-// ranges; RO keeps at most 512 live mappings per session; a thread other
+// ranges; RO keeps at most 512 live mappings per session (3584 of a shared
+// 4096 from kaiHEN 20261201.1, runtime/ext/rolimit.h); a thread other
 // than the publisher must synchronise with it and invalidate its own
 // instruction cache range before entering new code.
 //
@@ -21,6 +22,7 @@
 #include <kaihen.h>
 
 #include "probes.h"
+#include "rolimit.h"
 
 // mov w0, #imm16 ; ret
 static void emit_return(u8 *at, u16 value)
@@ -179,13 +181,34 @@ static void publish_ranges(void)
            "sparse publication works and is cheaper than a full publish", NULL);
 }
 
-// How many regions can be live at once (RO's limit: 512 per session).
-#define REGION_TRY 600
+// RO's limit for this program from HEN's protocol version (rolimit.h), as
+// the app's console host learns it.
+static u32 ro_limit(u32 *protocol)
+{
+    Service ro, hen;
+    HenStatus st;
+    int known = 0;
+
+    memset(&st, 0, sizeof(st));
+    if (R_SUCCEEDED(kaihenGetRoSession(&ro)) && R_SUCCEEDED(kaihenOpenHomebrewSession(&ro, &hen))) {
+        known = R_SUCCEEDED(henGetStatus(&hen, &st));
+        serviceClose(&hen);
+    }
+    *protocol = known ? st.protocol_version : 0;
+    return ro_jit_limit(known, st.protocol_version);
+}
+
+// How many regions can be live at once (RO's limit: 512 per session, 3584
+// from kaiHEN 20261201.1; the kernel refused first at about 270 on
+// 20261117.1). Tries a little past RO's limit, so either refusal shows.
+#define REGION_TRY_MAX (RO_JIT_PER_CLIENT + 64)
 static void region_count(void)
 {
     uint64_t t0 = now_ns();
     jbuf v;
-    Jit *js = calloc(REGION_TRY, sizeof(Jit));
+    u32 protocol = 0, limit = ro_limit(&protocol);
+    int region_try = (int)limit + 64;
+    Jit *js = calloc(REGION_TRY_MAX, sizeof(Jit));
     int n = 0;
     Result refusal = 0;
 
@@ -205,13 +228,15 @@ static void region_count(void)
     svcGetInfo(&res_total, InfoType_SystemResourceSizeTotal, CUR_PROCESS_HANDLE, 0);
     svcGetInfo(&res_before, InfoType_SystemResourceSizeUsed, CUR_PROCESS_HANDLE, 0);
     u64 blocks_before = count_memory_blocks(NULL);
+    jk_uint(&v, "hen_protocol_version", protocol);
+    jk_uint(&v, "ro_jit_limit", limit);
     jk_uint(&v, "system_resource_total", res_total);
     jk_uint(&v, "system_resource_before", res_before);
     jk_uint(&v, "memory_blocks_before", blocks_before);
     jb_key(&v, "checkpoints");
     jb_arr(&v);
     stage_begin("jit.region_count");
-    while (n < REGION_TRY) {
+    while (n < region_try) {
         refusal = jitCreate(&js[n], 0x1000);
         if (R_FAILED(refusal))
             break;
@@ -249,7 +274,9 @@ static void region_count(void)
     stage_end("jit.region_count", refusal);
     jk_int(&v, "regions_created", n);
     jk_rc(&v, "refusal_rc", refusal);
-    jk_bool(&v, "stopped_at_cap", n >= REGION_TRY);
+    jk_bool(&v, "stopped_at_cap", n >= region_try);
+    // RO's own refusal (OutOfAddressSpace) or the kernel's (0xce01, Phase 1).
+    jk_bool(&v, "refused_by_ro", refusal == MAKERESULT(22, 2));
     jk_uint(&v, "memory_blocks_at_peak", blocks);
     jk_uint(&v, "system_resource_peak", res_peak);
     jk_uint(&v, "system_resource_after_close", res_after);
@@ -260,9 +287,10 @@ static void region_count(void)
     jk_rc(&v, "close_rc", close_rc);
     jb_end(&v);
     // The NRO itself and this program's other mappings may use some slots.
-    verdict ver = n >= 480 && n <= 512 ? V_PASS : V_FAIL;
+    verdict ver = n >= (int)limit - 32 && n <= (int)limit ? V_PASS : V_FAIL;
     result(PROBE_ID("jit.region_count"), ver, &v, ms_since(t0),
-           "about 512 live JIT mappings per ldr:ro session (C2)", NULL);
+           limit > RO_JIT_LEGACY ? "about 3584 live JIT mappings for this program of RO's shared 4096 (C2)"
+                                 : "about 512 live JIT mappings per ldr:ro session (C2)", NULL);
 }
 
 // A second thread runs code the first one published, following JIT.md:

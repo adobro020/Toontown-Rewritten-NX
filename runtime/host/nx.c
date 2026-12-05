@@ -50,6 +50,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <switch.h>
+#include <kaihen.h>
 #include <lkl.h>
 #include <lkl_host.h>
 #include "gx.h"
@@ -69,6 +70,7 @@
 #include "nx_av.h"
 #include "nx_jit.h"
 #include "jit.h"
+#include "rolimit.h"
 
 #ifndef TTR_COMMIT
 #define TTR_COMMIT "unknown"
@@ -270,6 +272,39 @@ static Handle self;
  */
 enum { RO_MAP_JIT_CODE = 65010, RO_UNMAP_JIT_CODE = 65011 };
 static Service ro;
+static u32 ro_jit_max = RO_JIT_LEGACY;   /* RO's records this program may hold (rolimit.h) */
+
+/*
+ * How many JIT mappings RO records for us (C2): 512 up to kaiHEN 20261201,
+ * 3584 of a shared 4096 from 20261201.1 (rolimit.h, ADR 0027). Learned from
+ * HEN's protocol version, as the Phase 1 probe read it on the console; any
+ * failure keeps 512, so an older kaiHEN works as before. Reported, and the
+ * size of the table below; RO itself still refuses first.
+ */
+static void ro_learn_limit(void)
+{
+	Service hen;
+	HenStatus st;
+	Result rc;
+	int known = 0;
+
+	memset(&st, 0, sizeof(st));
+	stage_begin("kaihen-status");
+	rc = kaihenOpenHomebrewSession(&ro, &hen);
+	if (R_SUCCEEDED(rc)) {
+		rc = henGetStatus(&hen, &st);
+		serviceClose(&hen);
+		known = R_SUCCEEDED(rc);
+	}
+	stage_end("kaihen-status", rc);
+	ro_jit_max = ro_jit_limit(known, st.protocol_version);
+	if (known)
+		host_log("gx: kaiHEN: HEN protocol %u (built against %u); RO records up to %u JIT mappings for us\n",
+			 st.protocol_version, HEN_PROTOCOL_VERSION, ro_jit_max);
+	else
+		host_log("gx: kaiHEN: no HEN status (%#x); assuming RO's %u JIT mappings of older releases\n", rc,
+			 ro_jit_max);
+}
 
 static int ro_open(void)
 {
@@ -281,6 +316,7 @@ static int ro_open(void)
 	}
 	serviceCreate(&ro, session);
 	ro.own_handle = 0;   /* hbloader's: never closed here */
+	ro_learn_limit();
 	return 0;
 }
 
@@ -450,9 +486,9 @@ static u32 kernel_perm(int prot)
 	return (prot & GX_PROT_WRITE) ? Perm_Rw : (prot & GX_PROT_READ) ? Perm_R : Perm_None;
 }
 
-/* What RO mapped as code for us: it unmaps a mapping only whole. At most 512
- * (RO's own limit for a session). */
-#define MAX_JIT 1024   /* above RO's 512, so that what refuses first is RO or the kernel (STATUS question 15) */
+/* What RO mapped as code for us: it unmaps a mapping only whole. At most
+ * ro_jit_max (RO's own limit for us: 512, or 3584 from kaiHEN 20261201.1). */
+#define MAX_JIT RO_JIT_TABLE   /* at least RO's limit, so that what refuses first is RO or the kernel (STATUS question 15) */
 static struct {
 	size_t p, n, src;
 } jit[MAX_JIT];
@@ -904,9 +940,9 @@ static void report_budgets(const char *when)
 	recount_blocks();
 	svcGetInfo(&total, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
 	svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
-	log_printf("gx: budgets %s: kernel blocks %lu (at most %lu of %d), code mappings %d (at most %d), "
+	log_printf("gx: budgets %s: kernel blocks %lu (at most %lu of %d), code mappings %d (at most %d of %u), "
 		   "image pool %lu MB free of %lu, process memory %lu MB free%s\n",
-		   when, kernel_blocks, blocks_peak, KERNEL_BLOCKS_MAX, jit_count, jit_peak,
+		   when, kernel_blocks, blocks_peak, KERNEL_BLOCKS_MAX, jit_count, jit_peak, ro_jit_max,
 		   (unsigned long)(pool_free >> 8), (unsigned long)(pool_pages >> 8),
 		   (unsigned long)((total - used) >> 20), ran_out ? "; memory was refused" : "");
 }

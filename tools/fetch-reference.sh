@@ -15,7 +15,7 @@ mkdir -p "$dest"
 refs=(
     "ounce-devkit   https://github.com/ouncebrew/ounce-devkit   5e957599bd498643d82e5470aec80da67a12685d"
     "ounce-pacman   https://github.com/ouncebrew/pacman         6f73dae534b91d16458ef1b8c60c86505824572e"
-    "kaihen         https://github.com/ouncebrew/kaihen         3695f364f9270686aa72cc39627bb1281752b2d3"
+    "kaihen         https://github.com/ouncebrew/kaihen         605b6ba6066fb38fa6f451a872113ab4632a59fc"
     "libounce       https://github.com/ouncebrew/libounce       7270a6acee972acf628c482e577b53c7e6f02e76"
     "ounce-examples https://github.com/ouncebrew/ounce-examples 3856a475f0f31e58241cec8985a12838e746d96d"
 )

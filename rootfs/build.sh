@@ -166,6 +166,15 @@ cp "$ROOT"/tests/guest/python/*.py "$STAGE/opt/ttr-nx2/tests/"
 gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I"$ROOT/guest/shims" -Wl,--build-id=none \
 	"$ROOT/tests/stub-engine/stub_engine.c" -L"$STAGE/usr/lib" -lnx2host \
 	-o "$STAGE/opt/ttr-nx2/tests/stub-engine"
+# The code mapping count (tests/bench/jitcount.c) and the library it maps,
+# for the console list "jitlimit" (rootfs/lists/console-jitlimit.txt): how
+# many JIT mappings RO lets gx make after a kaiHEN update (ADR 0027). It
+# opens /lib/libjitprobe.so, which is /usr/lib's here (merged /usr).
+gcc -O2 -shared -fPIC -Wl,-soname,libjitprobe.so -Wl,--build-id=none \
+	"$ROOT/tests/bench/lib/jitprobe.c" -o "$STAGE/usr/lib/libjitprobe.so"
+gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I"$ROOT/guest/shims" -Wl,--build-id=none \
+	"$ROOT/tests/bench/jitcount.c" -L"$STAGE/usr/lib" -lnx2host \
+	-o "$STAGE/opt/ttr-nx2/tests/jitcount"
 # Every file of the pinned launcher except its text menu's start, as it is
 # (rule 3: the tree is the submodule's, byte for byte).
 for f in launcher.py patcher.py encrypt.py helper.py main.py LICENSE requirements.txt; do
@@ -262,6 +271,7 @@ cp "$ROOT/rootfs/lists/console.txt" "$STAGE/etc/console.txt"
 cp "$ROOT/rootfs/lists/console.txt" "$STAGE/etc/console-play.txt"
 cp "$ROOT/tests/gui/lists/console.txt" "$STAGE/etc/console-gui.txt"
 cp "$ROOT/tests/adapter/lists/console.txt" "$STAGE/etc/console-flow.txt"
+cp "$ROOT/rootfs/lists/console-jitlimit.txt" "$STAGE/etc/console-jitlimit.txt"
 cp "$ROOT/tests/adapter/lists/bench-drive.txt" "$ROOT/tests/guest/python/lists/bench.txt" "$STAGE/etc/"
 # No machine id: nothing in the guest reads one.
 rm -f "$STAGE/etc/machine-id"

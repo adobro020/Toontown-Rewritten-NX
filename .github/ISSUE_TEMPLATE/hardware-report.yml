@@ -34,7 +34,7 @@ body:
     id: kaihen
     attributes:
       label: kaiHEN version
-      placeholder: "20261117.1"
+      placeholder: "20261201.1"
     validations:
       required: true
   - type: dropdown

@@ -126,6 +126,18 @@ else
 	run jitcount 0 '\] PASS$' "$IMG" /bin/jitcount 100
 fi
 note "      $(grep -o 'jitcount: [0-9]* of .*' "$LOGS/jitcount.log" | head -1)"
+if [ "$MODE" = nx2like ]; then
+	# RO's records follow the console's kaiHEN (runtime/ext/rolimit.h, ADR
+	# 0027): by default the oldest supported, 512, which the 513th mapping
+	# passes; with HEN protocol 14 (kaiHEN 20261201.1) 3584, so 1,000
+	# libraries (2,000 mappings) fit.
+	run jitcount-ro512 102 'nx2like: C2: [0-9]* code mappings, more than 512$' "$IMG" /bin/jitcount 600
+	GX_KAIHEN_PROTOCOL=14 run jitcount-ro3584 0 '\] PASS$' "$IMG" /bin/jitcount 1000
+	check jitcount-ro3584 "the bench modelled 3584 records and 1,000 libraries were mapped" \
+		bash -c "grep -q \"RO's JIT records: 3584\" '$LOGS/jitcount-ro3584.log' &&
+			 grep -q 'jitcount: 1000 of 1000 mappings made' '$LOGS/jitcount-ro3584.log'"
+	note "      $(grep -o 'jitcount: [0-9]* of .*' "$LOGS/jitcount-ro3584.log" | head -1)"
+fi
 
 echo "== $MODE: the console's list in one process (runlist.c)"
 hostdir=$(mktemp -d)

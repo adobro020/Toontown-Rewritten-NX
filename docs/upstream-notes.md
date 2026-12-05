@@ -36,7 +36,7 @@ Installed from GitHub release assets, SHA-256 checked (ADR 0002).
 |---|---|---|---|---|
 | libounce | ouncebrew/libounce 20261117.1 | `74336b088305dabb4c12a6060cb7fbf38936e137a0f2b2abc86413b561264810` | `7270a6acee972acf628c482e577b53c7e6f02e76` | ISC (`LICENSE.md`, `LICENSES/`) |
 | ouncevk | ouncebrew/ouncevk 20261117.1 | `061dd6a172255e272c5258578745533db043aff05e8b321d8a86850fd702ffeb` | `06d7dbdf8346325a171c117bf29414724f10a8b2` | MIT + others (Mesa, `licenses/`) |
-| libkaihen | ouncebrew/kaihen 20261117.1 | `9b53139a92ca8b7b1d3c4249a5f7a0987f089f7a9b74e6193889eef9df820606` | `3695f364f9270686aa72cc39627bb1281752b2d3` | ISC (`libkaihen/LICENSE`); rest of kaiHEN GPL-2.0 |
+| libkaihen | ouncebrew/kaihen 20261201.1 (`libkaihen-20261201.1-1-any.pkg.tar.zst`; pinned 2026-12-05, Phase 11) | `6daf0e3d1930119f7e5d72a5de664e0fdee90d5267bc9feebcc47f8e41147552` | `605b6ba6066fb38fa6f451a872113ab4632a59fc` | ISC (`libkaihen/LICENSE`); rest of kaiHEN GPL-2.0 |
 
 The same hashes are in `docker/ounce-devkit/Dockerfile`. These are the releases
 listed in ouncebrew/pacman `sources` at `6f73dae534b91d16458ef1b8c60c86505824572e`
@@ -45,8 +45,20 @@ tags are annotated; `git ls-remote` shows tag-object ids (`c9c9217…`,
 `ac78e56…`, `28a6785…`), the commits above are what they point to.
 
 Newer upstream tags exist and are **not** used yet: ouncevk 20261118,
-20261120, 20261123; kaiHEN 20261117b. Bump deliberately, with a re-probe
-(Phase 1), never implicitly.
+20261120, 20261123, 20261123.1; libounce 20261123, 20261125, 20261127.
+Bump deliberately, with a re-probe (Phase 1), never implicitly.
+
+libkaihen alone moved to 20261201.1 on 2026-12-05 (Phase 11, ADR 0027;
+the libkaihen 20261117.1 package was
+`9b53139a92ca8b7b1d3c4249a5f7a0987f089f7a9b74e6193889eef9df820606`, source
+`3695f36`). Its tag is annotated (tag object `3a0c92e…`); the commit above
+is what it points to. The package's `.PKGINFO` says `depend = libounce`
+with no version, and `make probe` and `make nro` build and link with
+libounce 20261117.1, so libounce and OunceVK were left where they were
+(kaiHEN's own release zip is built with libounce 20261127-1 and OunceVK
+20261123.1-1; that matters only to programs that load `libounce.so.1`
+from the card, and ours links libounce statically). The package's
+`kaihen.h` and `kaihen/protocol.h` are byte-identical to the tag's.
 
 ## Base images
 
@@ -68,7 +80,7 @@ without touching devkitPro's rolling repositories.
 |---|---|---|---|---|
 | ounce-devkit | ouncebrew/ounce-devkit (main) | `5e957599bd498643d82e5470aec80da67a12685d` | 2026-11-17 | MIT |
 | ounce-pacman | ouncebrew/pacman (main) | `6f73dae534b91d16458ef1b8c60c86505824572e` | 2026-11-17 | MIT |
-| kaihen | ouncebrew/kaihen 20261117.1 | `3695f364f9270686aa72cc39627bb1281752b2d3` | 2026-11-17 | GPL-2.0-only; `libkaihen/` ISC |
+| kaihen | ouncebrew/kaihen 20261201.1 | `605b6ba6066fb38fa6f451a872113ab4632a59fc` | 2026-12-01 | GPL-2.0-only; `libkaihen/` ISC |
 | libounce | ouncebrew/libounce 20261117.1 | `7270a6acee972acf628c482e577b53c7e6f02e76` | 2026-11-17 | ISC |
 | ounce-examples | ouncebrew/ounce-examples (main) | `3856a475f0f31e58241cec8985a12838e746d96d` | 2026-11-19 | public domain mark (README) |
 | ouncevk (FULL=1) | ouncebrew/ouncevk 20261117.1 | `06d7dbdf8346325a171c117bf29414724f10a8b2` | 2026-11-17 | MIT + others |
@@ -602,3 +614,67 @@ rest on:
   `include/box64context.h` (`DB_ZOMBIE_SIZE`), and upstream's
   `CMakeLists.txt` test environment (`BOX64_DYNAREC_FASTNAN`,
   `FASTROUND`, `X87DOUBLE`, `CALLRET` for tests 16, 17, 22, 30–32).
+
+### Phase 11: kaiHEN 20261201.1 (2026-12-05)
+
+Read with `gh api` at kaiHEN `605b6ba6066fb38fa6f451a872113ab4632a59fc`
+(tag 20261201.1, 2026-12-01) against `3695f36` (20261117.1), plus the
+`ro/source/session.h` and `libkaihen/include/kaihen/protocol.h` of every
+tag between (ADR 0027):
+
+- **`libkaihen/JIT.md`**: "RO records up to 4096 live JIT mappings, shared
+  by its `ldr:ro` client sessions" (was 512 per initialized session); the
+  record limit is RO's, the kernel's and memory can be lower. New
+  "Images" section: `kaihenMapJitImage` (private command 65017) maps one
+  span of heap pages as a single RO mapping with each listed range R, RW
+  or RX (unlisted pages R, never RWX); the caller cleans the source's data
+  cache before and invalidates the code after; `kaihenUnmapJitImage`
+  unmaps it (65011), hbloader's 65012 releases it. The rest of JIT.md
+  (staging, publish, other threads invalidate) is unchanged.
+- **`ro/source/session.h`, `session.cpp`**: `RoMaxJit = 4096`, one table
+  `g_jit[RoMaxJit]` for every client context ("only homebrew sends the
+  JIT commands"); `RoMaxJitPerClient = RoMaxJit - 512` = **3584**, checked
+  in `findFreeJitMapping()`: a client past 3584, or a full table, gets
+  `RoResult_OutOfAddressSpace` (`0x416`, `ro/source/results.h`), as the
+  513th mapping did before. `mapJitCode` (65010) and `mapJitImage` (65017)
+  each take one record; `MapJitAlias` (65013) reuses its mapping's record,
+  so a `jitCreate` region is one record. `mapJitImage` sets permissions
+  once (`setImagePermissions`); there is no command to change them later,
+  and `unmapJitCode` unmaps a record only whole.
+- **Which release has the table** (`session.h` per tag): 512 in 20261117.1,
+  20261123, 20261127, 20261127.1, 20261128, 20261128.1; 4096/3584 in
+  20261201 and 20261201.1. **HEN protocol** (`HEN_PROTOCOL_VERSION`):
+  7 up to 20261127.1, 13 in 20261128, 20261128.1 and 20261201, **14** in
+  20261201.1. So protocol ≥ 14 is the first that proves the larger table;
+  20261201 cannot be told from 20261128.x and is treated as 512
+  (`runtime/ext/rolimit.h`).
+- **Does it apply to our JIT?** Yes. An NRO's code mappings go through the
+  `ldr:ro` session hbloader hands it as an override (`kaihenGetRoSession`,
+  unchanged), which is one client context; gx's `RO_MAP_JIT_CODE` and
+  libounce's `jitCreate` both use it. Sharing changes the budget in one
+  way: the 4096 are one pool, so our share is 3584 at most and less if
+  other clients (a game module attached with `AttachProcess`, other
+  homebrew) hold more than 512. RO still refuses cleanly in that case.
+- **`libkaihen/include/kaihen.h`, `kaihen/protocol.h`**: `HenStatus`
+  (`process_id`, `protocol_version`, `initialization_result`) and
+  `kaihenOpenHomebrewSession`/`henGetStatus` unchanged in layout and use
+  (moved to `protocol.h` and below the new plugin functions);
+  `KaihenRoCommand_MapJitImage = 65017`, `KaihenJitImageRange { u64
+  offset, size; u32 permission, reserved; }` (24 bytes);
+  `KAIHEN_RESULT_UNKNOWN_COMMAND` (`0x1ba0a`) for a command an older RO
+  lacks, which releases up to 20261129 answered with libnx's BadInput.
+  `RO_MAP_JIT_CODE`/`RO_UNMAP_JIT_CODE` (65010/65011) and their arguments
+  are unchanged, so gx's direct calls in `runtime/host/nx.c` stand.
+- **`libkaihen/source/jit.c`**: byte-identical to `3695f36` (the provider
+  the console's staged JIT uses, `runtime/host/nx_jit.c`).
+- **`ro/source/mapping.cpp`**: the address search for NRO loads no longer
+  stops after 256 memory blocks, and RO applies IPS patches to NROs it
+  loads (`roApplyNroPatches`, for mods). Neither touches the JIT commands.
+- **`ro/README.md`**, release notes of 20261201 and 20261201.1: the rest
+  of the release is LayeredFS for games, `ro:dmnt` game memory access for
+  cheat plugins, `ldr:ro` `WriteCode` and `AttachProcess`, HEN's FS process
+  handle (protocol 14), a settings file, hbmenu's netloader change. **Not
+  used, and not to be used by this project** (CLAUDE.md rules 6 and 7).
+  The notes ask to restart the console before starting this release if
+  another kaiHEN build has run since the last restart (LayeredFS installs
+  once per boot); the hardware checklist repeats it.

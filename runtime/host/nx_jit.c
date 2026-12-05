@@ -5,7 +5,8 @@
 // host/bridge/jit.c, over libounce's Jit API with kaiHEN's provider
 // (-lkaihen) and kaihenJitPublishRanges.
 //
-// Relied on (kaiHEN 3695f36 libkaihen/JIT.md and source/jit.c, libounce
+// Relied on (kaiHEN 3695f36 libkaihen/JIT.md and source/jit.c, unchanged in
+// 605b6ba = 20261201.1 apart from RO's table; libounce
 // 7270a6a nx/source/kernel/jit.c; docs/upstream-notes.md):
 //  - jitCreate: locked backing and a separate staging buffer from the heap
 //    (H, ADR 0010), RO maps the backing read-and-execute in our process
@@ -18,7 +19,9 @@
 //    cleans the data cache, libounce invalidates them on this thread;
 //  - other threads invalidate for themselves (jit.c's sync: armICacheInvalidate);
 //  - RO records at most 512 mappings per session, gx's code mappings
-//    included (Phase 3: refused at the 513th).
+//    included (Phase 3: refused at the 513th); from kaiHEN 20261201.1,
+//    3584 for this program of one 4096-entry table (rolimit.h, nx.c's
+//    ro_learn_limit(), ADR 0027). Each region is one record either way.
 // Not run anywhere yet: the Phase 10 console checklist is its first run.
 #include <stdlib.h>
 #include <string.h>
