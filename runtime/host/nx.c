@@ -488,7 +488,7 @@ static u32 kernel_perm(int prot)
 
 /* What RO mapped as code for us: it unmaps a mapping only whole. At most
  * ro_jit_max (RO's own limit for us: 512, or 3584 from kaiHEN 20261201.1). */
-#define MAX_JIT RO_JIT_TABLE   /* at least RO's limit, so that what refuses first is RO or the kernel (STATUS question 15) */
+#define MAX_JIT ((int)RO_JIT_TABLE)   /* at least RO's limit, so that what refuses first is RO or the kernel (STATUS question 15) */
 static struct {
 	size_t p, n, src;
 } jit[MAX_JIT];
