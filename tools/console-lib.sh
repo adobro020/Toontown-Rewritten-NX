@@ -9,7 +9,7 @@
 # from the command line (IP=, PORT=), the environment, or the git-ignored
 # tools/console.local (see tools/console.local.example), in that order.
 #
-# Transfers go to OunceShell's FTP server, which serves the SD card at its
+# Transfers go to the console's FTP server (Sphaira's; OunceShell's before 2026-12-05), which serves the SD card at its
 # root. Every remote path is built by remote_path(), which keeps it under
 # /switch/ttr-nx2/ (CLAUDE.md rule 6).
 
@@ -86,8 +86,8 @@ EOF
     )
     if ! lftp <<<"$script"; then
         echo "$(basename "$0"): the transfer with $CONSOLE_IP:$CONSOLE_PORT failed." >&2
-        echo "  Most often the console is off or asleep, or OunceShell (its FTP server) is not open." >&2
-        echo "  Start OunceShell on the console and run the command again; not retrying." >&2
+        echo "  Most often the console is off or asleep, or Sphaira (its FTP server) is not open." >&2
+        echo "  Open Sphaira with its FTP server on and run the command again; not retrying." >&2
         echo "  Without FTP, use the SD card reader (docs/hardware/README.md)." >&2
         return 1
     fi

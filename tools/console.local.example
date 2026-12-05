@@ -2,12 +2,12 @@
 # the file is read, not executed. IP= and PORT= on the make command line win.
 # The example addresses are from the documentation range (RFC 5737).
 
-# The console's address on your network, and the port OunceShell's FTP
+# The console's address on your network, and the port Sphaira's FTP
 # server shows on its screen (21 if it does not say).
 CONSOLE_IP=192.0.2.10
 CONSOLE_PORT=21
 
-# Only if OunceShell asks for a login.
+# Only if the FTP server asks for a login.
 #FTP_USER=
 #FTP_PASS=
 
