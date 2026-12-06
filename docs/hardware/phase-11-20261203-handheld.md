@@ -260,3 +260,41 @@ What the log should show: `downloading stream …/api/status` with **no**
 `Handling Python exception` or `Entering Panic` after it. If code 122
 also goes away, the panic was its cause; if 122 stays, the cookie is the
 next thing to find.
+
+## Run 5 (2026-12-05, handheld): the signal fix
+
+Build `4327ebc4bbf2` (`main` after #58: gx patch 0022), NRO sha256
+`c4b0a4ad…`, rootfs `a2b1bfee…`, uploaded with `make deploy-play` over
+Sphaira's FTP server. The owner's account, one login, two minutes at the
+title, then Play. Log `build/console-logs/20261205-212526/runtime.log`
+from its line 23615 (not committed). `tools/scan-logs.sh`: `nothing found
+in 5 file(s)`.
+
+| s | What |
+|---|---|
+| 37.8 | `clock: … the console is 58.1 s behind the server` (slow again) |
+| 43.5 | `Login successful!`; the handoff |
+| 77.7–85.3 | the engine's NTP: `successfully synced: 58163.076ms` (the same offset) |
+| 82.9 | `downloading stream https://toontownrewritten.com/api/status`: **no `Handling Python exception`, no `Entering Panic`**, none in the whole run |
+| 88.1 | the status page's connection, normal |
+| 85–237 | the title screen, idle (the two minutes) |
+| 237.8 | Play: `tcp 19: to <game server>:7198`, TLS, `Successfully connected` |
+| 241.2 | **code 122**: `The accounts database rejected your playcookie`; 194 s after the login, its first use |
+| 246.2 | `Exiting cleanly`, exit 19 |
+
+Verdict:
+
+- **The panic is fixed on the console.** Its first console run without it.
+  The engine sat at the title for two and a half minutes and went on to
+  the game server when asked.
+- **Code 122 is not the panic's consequence.** It is unchanged without it.
+  The game server takes the connection and refuses the cookie 1.6 s later.
+- Neither the clock nor the cookie's age explains it on its own: run 4
+  had the clock right and was refused 80 s after the login; run 3, 47 s.
+  The console's clock is 58 s slow again in this run (the owner may want
+  "Synchronize Clock via Internet" on).
+
+Next: the cookie's path from the launcher to the engine, on the bench
+with the fake API: what the launcher hands over, what reaches the
+engine's environment, byte for byte, and what the engine sends the game
+server with it (the fake API's cookie, never a real one).
