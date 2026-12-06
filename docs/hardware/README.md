@@ -7,7 +7,7 @@ exist only here.
 ## The deploy loop (Phase 1)
 
 - `make deploy [IP=… PORT=…]` uploads the NROs in `build/` to
-  `sdmc:/switch/ttr-nx2/` over OunceShell's FTP server (`tools/deploy.sh`).
+  `sdmc:/switch/ttr-nx2/` over the console's FTP server (Sphaira) (`tools/deploy.sh`).
 - `make logs [IP=… PORT=…]` copies `sdmc:/switch/ttr-nx2/logs/` into
   `build/console-logs/<date-time>/` (git-ignored) and prints a summary of
   the probe results (`tools/pull-logs.sh`, `tools/probe_report.py`).
@@ -20,7 +20,7 @@ exist only here.
 - Every remote path is checked to stay under `/switch/ttr-nx2/`; nothing on
   the console is deleted.
 - A failed connection means, nearly always, that the console is off or
-  asleep or OunceShell is closed. The tools say so and do not retry.
+  asleep or Sphaira's FTP server is off. The tools say so and do not retry.
 
 **SD-card reader fallback.** Without FTP: turn the console off, copy the
 NROs into `switch/ttr-nx2/` on the card, and copy the card's

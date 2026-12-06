@@ -9,9 +9,14 @@
 # from the command line (IP=, PORT=), the environment, or the git-ignored
 # tools/console.local (see tools/console.local.example), in that order.
 #
-# Transfers go to OunceShell's FTP server, which serves the SD card at its
-# root. Every remote path is built by remote_path(), which keeps it under
-# /switch/ttr-nx2/ (CLAUDE.md rule 6).
+# Transfers go to the console's FTP server: Sphaira's since 2026-12-05
+# (OunceShell's before). OunceShell served the SD card at the FTP root;
+# Sphaira shows each of the console's storages as a mount at its root
+# (/sdmc:/ for the SD card, beside the system's own: /bis_system:/, ...).
+# CONSOLE_SD_ROOT says which: empty, or exactly /sdmc:. Nothing else is
+# accepted, so no transfer can reach another storage. Every remote path is
+# built by remote_path(), which keeps it under <SD card>/switch/ttr-nx2/
+# (CLAUDE.md rule 6).
 
 REMOTE_ROOT=/switch/ttr-nx2
 
@@ -28,7 +33,7 @@ console_load() {
         while IFS='=' read -r key value; do
             case "$key" in
             '' | \#*) continue ;;
-            CONSOLE_IP | CONSOLE_PORT | FTP_USER | FTP_PASS | LOGSERVER_HOST | LOGSERVER_PORT) ;;
+            CONSOLE_IP | CONSOLE_PORT | CONSOLE_SD_ROOT | FTP_USER | FTP_PASS | LOGSERVER_HOST | LOGSERVER_PORT) ;;
             *) console_die "tools/console.local: unknown key '$key'" ;;
             esac
             value=${value%$'\r'}
@@ -48,6 +53,10 @@ console_load() {
         [ "$CONSOLE_PORT" -gt 65535 ]; then
         console_die "PORT must be 1-65535, got '$CONSOLE_PORT'"
     fi
+    case "${CONSOLE_SD_ROOT:-}" in
+    '' | /sdmc:) REMOTE_ROOT=${CONSOLE_SD_ROOT:-}/switch/ttr-nx2 ;;
+    *) console_die "CONSOLE_SD_ROOT must be empty or /sdmc:, got '$CONSOLE_SD_ROOT'" ;;
+    esac
 }
 
 # remote_path REL: REL under /switch/ttr-nx2, or exit. No "..", no absolute
@@ -86,8 +95,8 @@ EOF
     )
     if ! lftp <<<"$script"; then
         echo "$(basename "$0"): the transfer with $CONSOLE_IP:$CONSOLE_PORT failed." >&2
-        echo "  Most often the console is off or asleep, or OunceShell (its FTP server) is not open." >&2
-        echo "  Start OunceShell on the console and run the command again; not retrying." >&2
+        echo "  Most often the console is off or asleep, or Sphaira (its FTP server) is not open." >&2
+        echo "  Open Sphaira with its FTP server on and run the command again; not retrying." >&2
         echo "  Without FTP, use the SD card reader (docs/hardware/README.md)." >&2
         return 1
     fi

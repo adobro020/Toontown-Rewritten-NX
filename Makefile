@@ -111,7 +111,7 @@ probe: image-devkit
 	    { echo "probe: $$f has no NRO0 magic at 0x10" >&2; exit 1; }; \
 	  echo "probe: $$f OK ($$(wc -c <$$f | tr -d ' ') bytes)"; done
 
-# --- the console (Phase 1): FTP to OunceShell, under sdmc:/switch/ttr-nx2/ only ---
+# --- the console (Phase 1): FTP to the console (Sphaira), under sdmc:/switch/ttr-nx2/ only ---
 # IP and PORT (default 21) override tools/console.local. Uploading is
 # outward-facing: only when the console's owner asked for it.
 deploy:

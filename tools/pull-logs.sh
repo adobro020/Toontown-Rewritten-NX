@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Copies sdmc:/switch/ttr-nx2/logs/ from the console (OunceShell's FTP
+# Copies sdmc:/switch/ttr-nx2/logs/ from the console (Sphaira's FTP
 # server) into build/console-logs/<date-time>/ (git-ignored). Nothing on the
 # console is changed or deleted. With a folder under the app's (Phase 8:
 # data/nx2-test/frames, the frame captures), that folder instead, into
