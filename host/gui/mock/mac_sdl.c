@@ -134,6 +134,9 @@ static int host_keyboard(void *ctx, const ui_kbd_request *req, char *out, size_t
         SDL_Delay(16);
     }
     SDL_StopTextInput();
+    // The texture held the panel: the screen under it again, for the frames
+    // that only show the last picture.
+    SDL_UpdateTexture(tex, NULL, canvas.px, canvas.w * 4);
     if (done == 1)
         snprintf(out, cap, "%s", text);
     gq_wipe(text, sizeof(text));
@@ -324,6 +327,11 @@ int main(int argc, char **argv)
             present(&canvas);
             ft_draw(&ft, mono() - d0);
         } else {
+            // SDL leaves the back buffer undefined after each present (on
+            // the Mac's Metal renderer: black), so a frame with nothing new
+            // shows the last picture again rather than presenting nothing.
+            SDL_RenderClear(ren);
+            SDL_RenderCopy(ren, tex, NULL, NULL);
             SDL_RenderPresent(ren);
         }
         ft_frame(&ft, mono(), 0);
