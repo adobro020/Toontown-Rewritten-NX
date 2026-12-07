@@ -396,3 +396,50 @@ unmodified launcher, no gx), one login. Accepted: the cause is in our
 runtime, and the bench splits it further (plain against nx2-like, the
 interpreter against the recompiler), one login each. Refused too: the
 cause is outside the runtime (the launcher's login, or TTR's side).
+
+## The reference run again (2026-12-07): accepted
+
+`make human-run MODE=dynarec` (`docs/recon/human-run.md`): Linux in the
+bench container, stock Box64 v0.4.4 with its recompiler, the unmodified
+launcher, no gx. The owner's account, one login. Files in
+`build/human-run/dynarec/` (not committed; the cookie and the token
+redacted, 3 places). The engine's log: `Successfully connected`,
+`Successful login: [REDACTED-LOGIN-TOKEN]`, `AvatarChooser.enter`,
+`Exiting cleanly`.
+
+**So TTR's side and the launcher's login are fine, and the refusal comes
+from our runtime** (gx and LKL, our Box64, the adapter, nx2-like mode),
+on the bench as on the console.
+
+What was compared, without a value ever shown:
+
+- **The cookie reaches the engine whole.** gx logs the size of `execve`'s
+  strings: 553 bytes in every run (console and bench). Less the path, the
+  arguments, the 16 other variables (389 bytes, listed on the bench) and
+  `TTR_GAMESERVER` (53), `TTR_PLAYCOOKIE` holds 45 characters; the bench's
+  cookie test passes 43 through gx, `execve` and Box64 byte for byte.
+- **Nothing else uses it first.** The bench run's connections: the login
+  API, the mirror list, the manifest, the engine's NTP and status page, and
+  one connection to the game server.
+- **The engine's own messages match** up to the refusal (fonts, display,
+  the DC file, connect method). One difference: its NTP sync succeeds
+  under gx (`-6.090ms`) and fails in the container (`Servname not supported
+  for ai_socktype`, then "retrying sync in 15 minutes").
+
+**What differs, and where this stops.** Phase 2's Linux trace
+(`build/recon-run/strace-trace-ok/`, not committed) shows an engine thread,
+about 4 s in, listing `/proc` and reading `/sys/class/dmi/id/product_uuid`
+(EACCES there), `/sys/class/dmi/id/bios_vendor` (read), `/etc/machine-id`
+and `/var/lib/dbus/machine-id` (absent): the machine's identity. Under gx
+those answers come from LKL (no DMI, a `/proc` of kernel threads that does
+not list the engine's own process). Whether that is why the game server
+refuses the cookie is not shown. Finding out means studying what the
+client checks and reports about the machine, and making gx answer those
+questions differently would change the identity the game reports to TTR.
+Both sit with gate G8 and the project's rule against working around the
+client's checks: **stopped for the owner's decision**.
+
+Splits that do not touch it, one login each, if wanted: `make bench-play`
+with the interpreter (the recompiler off) and with `MODE=plain`. If both
+still get code 122, the cause is in what gx and LKL answer, not in Box64's
+translation.
