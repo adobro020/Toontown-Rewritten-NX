@@ -339,3 +339,25 @@ in our runtime and can be split there (plain against nx2-like, the
 recompiler against the interpreter) without the console. If the bench is
 accepted, the cause is on the console's side (its network path or its
 start), and the next console run is aimed at that.
+
+## The engine's syscalls against gx's own answers (2026-12-07)
+
+The owner skipped the logged-in bench run. Instead: the real engine on the
+bench (offline, nx2-like, `gx-bench -t`), to its title screen and a
+scripted key press, 80 s, about a million syscalls, 64 distinct. Failures:
+only `openat` and `faccessat` with `ENOENT` (216, files that are not
+there) and `readlinkat` with `ENOENT` or `EINVAL` (23 each). No `ENOSYS`.
+
+Most calls go to LKL, a real kernel. gx answers these itself, and none is
+of patch 0022's kind (success with nothing written): `getpid` (100),
+`gettid`, `set_tid_address`, `set_robust_list`, `rseq` (`ENOSYS`, as
+glibc expects without it), `futex`, `clone`, `prlimit64` (the stack
+limit), `getrandom` (from the host), `sched_*`, `ptrace(PTRACE_TRACEME)`
+(LKL: 0, once at 4.5 s). What differs from a PC is real kernel values:
+`sysinfo` says 252 MB of memory (LKL's), `uname` is LKL's (Box64 shows
+the engine `x86_64`).
+
+So the runtime has no second wrong answer of the kind that caused the
+panic, up to the title. What the engine sends with the cookie, and why the
+server refuses it, still needs a logged-in run to split: the Mac bench
+(`docs/hardware/phase-09-bench-run.md`) or the console.
