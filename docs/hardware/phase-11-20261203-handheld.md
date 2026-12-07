@@ -298,3 +298,44 @@ Next: the cookie's path from the launcher to the engine, on the bench
 with the fake API: what the launcher hands over, what reaches the
 engine's environment, byte for byte, and what the engine sends the game
 server with it (the fake API's cookie, never a real one).
+
+## The cookie's path, checked on the bench (2026-12-07)
+
+What can be checked without a real login:
+
+- **The launcher logs in once.** Run 5's connections: one to the login
+  API (`tcp 2`), then the patcher's mirror list (`tcp 4`, `www`) and its
+  manifest (`tcp 6`, `cdn`), as upstream's `__check_update` does. No
+  second login replaces the cookie.
+- **The adapter does not touch the cookie.** It registers it as a secret
+  (`nx2_secrets.register`), which changes only what the log sinks write
+  (`host/platform/log.c`, the redactor); the value goes from upstream's
+  `os.environ['TTR_PLAYCOOKIE']` to `os.execve(box64, …, env)` unchanged
+  (`guest/adapter/nx2_shims.py`, `_handoff`).
+- **It arrives byte for byte.** `tests/engine` (bench, plain and nx2-like)
+  already has the x86-64 stand-in engine, started through gx, `execve`
+  and our Box64, send the fake API's cookie to a stub game server, which
+  compares it with what the API issued. The real engine reads the same
+  environment: it logs `Using gameServer from launcher:` with the right
+  name.
+- **The cookie does not expire in under a minute.** Phase 2's logged-in
+  reference run with the interpreter (stock Box64 on Linux, the same
+  launcher) reached the game server minutes after its login, was accepted,
+  and even reconnected later. The console's were refused 47 s, 80 s and
+  194 s after their logins.
+- **The real engine's own connection could not be observed.** On the bench
+  (offline, a stand-in TLS server on the guest's `10.0.2.2`, a fake cookie,
+  "press any key" scripted) it connects, then refuses the stand-in's
+  certificate (`14 SSL invalid server certificate`): it checks the game
+  server's certificate itself. Working around that check is out of scope,
+  so what the engine sends with the cookie stays unseen.
+
+What separates the run that worked (Phase 2: Linux, stock Box64) from the
+ones that did not (the console: gx, LKL, our Box64 with its recompiler) is
+then the runtime, and the bench has the same runtime. **Next: one logged-in
+bench run, by the owner** (`docs/hardware/phase-09-bench-run.md`,
+`make bench-play`, nx2-like). If the bench gets code 122 too, the cause is
+in our runtime and can be split there (plain against nx2-like, the
+recompiler against the interpreter) without the console. If the bench is
+accepted, the cause is on the console's side (its network path or its
+start), and the next console run is aimed at that.
