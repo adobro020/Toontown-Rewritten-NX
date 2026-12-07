@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Uploads build output to the console over FTP (OunceShell), into
+# Uploads build output to the console over FTP (Sphaira's server), into
 # sdmc:/switch/ttr-nx2/ and nowhere else (CLAUDE.md rule 6).
 #
 #   tools/deploy.sh [LOCAL[:REMOTE_REL]]...

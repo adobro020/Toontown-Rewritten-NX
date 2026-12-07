@@ -241,17 +241,17 @@ Handheld, one login, from Toy Story: Retro Roundup! as before.
 
 1. On the Mac, on this branch once it is merged (`main`): `make nro`
    (ends with two `sha256` lines). Note `git rev-parse --short=12 HEAD`.
-2. On the console, open OunceShell on its FTP screen. On the Mac:
+2. On the console, open Sphaira with its FTP server on (port 5000). On the Mac:
 
    ```bash
    make deploy-play
    ```
 
-3. Close OunceShell and **close the game**. Start it again holding R,
+3. Close Sphaira and **close the game**. Start it again holding R,
    start **TTR NX2 (unofficial)**, log in as before and let the game
    start. Wait at the title screen for two minutes, then try to go on to
    the game (the Play button).
-4. Close it as before, start the game holding R, open OunceShell, and on
+4. Close it as before, start the game holding R, open Sphaira with its FTP server on, and on
    the Mac: `make logs`.
 5. Tell me in the chat what you saw: the title screen, whether a panic
    or error dialog appeared, and any code number.
