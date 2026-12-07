@@ -260,3 +260,207 @@ What the log should show: `downloading stream …/api/status` with **no**
 `Handling Python exception` or `Entering Panic` after it. If code 122
 also goes away, the panic was its cause; if 122 stays, the cookie is the
 next thing to find.
+
+## Run 5 (2026-12-05, handheld): the signal fix
+
+Build `4327ebc4bbf2` (`main` after #58: gx patch 0022), NRO sha256
+`c4b0a4ad…`, rootfs `a2b1bfee…`, uploaded with `make deploy-play` over
+Sphaira's FTP server. The owner's account, one login, two minutes at the
+title, then Play. Log `build/console-logs/20261205-212526/runtime.log`
+from its line 23615 (not committed). `tools/scan-logs.sh`: `nothing found
+in 5 file(s)`.
+
+| s | What |
+|---|---|
+| 37.8 | `clock: … the console is 58.1 s behind the server` (slow again) |
+| 43.5 | `Login successful!`; the handoff |
+| 77.7–85.3 | the engine's NTP: `successfully synced: 58163.076ms` (the same offset) |
+| 82.9 | `downloading stream https://toontownrewritten.com/api/status`: **no `Handling Python exception`, no `Entering Panic`**, none in the whole run |
+| 88.1 | the status page's connection, normal |
+| 85–237 | the title screen, idle (the two minutes) |
+| 237.8 | Play: `tcp 19: to <game server>:7198`, TLS, `Successfully connected` |
+| 241.2 | **code 122**: `The accounts database rejected your playcookie`; 194 s after the login, its first use |
+| 246.2 | `Exiting cleanly`, exit 19 |
+
+Verdict:
+
+- **The panic is fixed on the console.** Its first console run without it.
+  The engine sat at the title for two and a half minutes and went on to
+  the game server when asked.
+- **Code 122 is not the panic's consequence.** It is unchanged without it.
+  The game server takes the connection and refuses the cookie 1.6 s later.
+- Neither the clock nor the cookie's age explains it on its own: run 4
+  had the clock right and was refused 80 s after the login; run 3, 47 s.
+  The console's clock is 58 s slow again in this run (the owner may want
+  "Synchronize Clock via Internet" on).
+
+Next: the cookie's path from the launcher to the engine, on the bench
+with the fake API: what the launcher hands over, what reaches the
+engine's environment, byte for byte, and what the engine sends the game
+server with it (the fake API's cookie, never a real one).
+
+## The cookie's path, checked on the bench (2026-12-07)
+
+What can be checked without a real login:
+
+- **The launcher logs in once.** Run 5's connections: one to the login
+  API (`tcp 2`), then the patcher's mirror list (`tcp 4`, `www`) and its
+  manifest (`tcp 6`, `cdn`), as upstream's `__check_update` does. No
+  second login replaces the cookie.
+- **The adapter does not touch the cookie.** It registers it as a secret
+  (`nx2_secrets.register`), which changes only what the log sinks write
+  (`host/platform/log.c`, the redactor); the value goes from upstream's
+  `os.environ['TTR_PLAYCOOKIE']` to `os.execve(box64, …, env)` unchanged
+  (`guest/adapter/nx2_shims.py`, `_handoff`).
+- **It arrives byte for byte.** `tests/engine` (bench, plain and nx2-like)
+  already has the x86-64 stand-in engine, started through gx, `execve`
+  and our Box64, send the fake API's cookie to a stub game server, which
+  compares it with what the API issued. The real engine reads the same
+  environment: it logs `Using gameServer from launcher:` with the right
+  name.
+- **The cookie does not expire in under a minute.** Phase 2's logged-in
+  reference run with the interpreter (stock Box64 on Linux, the same
+  launcher) reached the game server minutes after its login, was accepted,
+  and even reconnected later. The console's were refused 47 s, 80 s and
+  194 s after their logins.
+- **The real engine's own connection could not be observed.** On the bench
+  (offline, a stand-in TLS server on the guest's `10.0.2.2`, a fake cookie,
+  "press any key" scripted) it connects, then refuses the stand-in's
+  certificate (`14 SSL invalid server certificate`): it checks the game
+  server's certificate itself. Working around that check is out of scope,
+  so what the engine sends with the cookie stays unseen.
+
+What separates the run that worked (Phase 2: Linux, stock Box64) from the
+ones that did not (the console: gx, LKL, our Box64 with its recompiler) is
+then the runtime, and the bench has the same runtime. **Next: one logged-in
+bench run, by the owner** (`docs/hardware/phase-09-bench-run.md`,
+`make bench-play`, nx2-like). If the bench gets code 122 too, the cause is
+in our runtime and can be split there (plain against nx2-like, the
+recompiler against the interpreter) without the console. If the bench is
+accepted, the cause is on the console's side (its network path or its
+start), and the next console run is aimed at that.
+
+## The engine's syscalls against gx's own answers (2026-12-07)
+
+The owner skipped the logged-in bench run. Instead: the real engine on the
+bench (offline, nx2-like, `gx-bench -t`), to its title screen and a
+scripted key press, 80 s, about a million syscalls, 64 distinct. Failures:
+only `openat` and `faccessat` with `ENOENT` (216, files that are not
+there) and `readlinkat` with `ENOENT` or `EINVAL` (23 each). No `ENOSYS`.
+
+Most calls go to LKL, a real kernel. gx answers these itself, and none is
+of patch 0022's kind (success with nothing written): `getpid` (100),
+`gettid`, `set_tid_address`, `set_robust_list`, `rseq` (`ENOSYS`, as
+glibc expects without it), `futex`, `clone`, `prlimit64` (the stack
+limit), `getrandom` (from the host), `sched_*`, `ptrace(PTRACE_TRACEME)`
+(LKL: 0, once at 4.5 s). What differs from a PC is real kernel values:
+`sysinfo` says 252 MB of memory (LKL's), `uname` is LKL's (Box64 shows
+the engine `x86_64`).
+
+So the runtime has no second wrong answer of the kind that caused the
+panic, up to the title. What the engine sends with the cookie, and why the
+server refuses it, still needs a logged-in run to split: the Mac bench
+(`docs/hardware/phase-09-bench-run.md`) or the console.
+
+## The logged-in bench run (2026-12-07, the owner's Mac)
+
+`make bench-play`, nx2-like, the recompiler on, the same root image as
+run 5 (`a2b1bfee…`). The owner's account, one login. Log
+`build/bench-play/logs/gx.log` (not committed). `tools/scan-logs.sh`: one
+finding, the username in `data/ui.log` (the Mac window logged what it
+sent; fixed in #61). No password, cookie or token anywhere.
+
+| s | What |
+|---|---|
+| 42.4 | `clock: … the console is 0.2 s ahead of the server` (the Mac's clock is right) |
+| 43.6 | `Login successful!`; the handoff |
+| 69.6 | the engine's first frame (26 s after the handoff) |
+| 70.9 | the game server: `tcp 11`, TLS, `Successfully connected` at 71.0 |
+| 72.0 | the engine's NTP: `successfully synced: -6.090ms` |
+| 72.1 | **code 122**: `The accounts database rejected your playcookie`; 28 s after the login |
+| 84.7 | `Exiting cleanly`, exit 19 |
+
+**The bench refuses the cookie as the console does.** So the cause is not
+the console (its network, its clock, its start time): it is in what the
+bench and the console share. Ruled out on the way: the clock (right here),
+the cookie's age (28 s), the panic (none).
+
+What they share, against the reference run that was accepted on
+2026-11-24 (Phase 2: Linux, stock Box64, the same launcher): gx and LKL,
+our Box64 (patches, recompiler), the adapter and the guest environment.
+And the date: something on TTR's side may have changed since then.
+
+**Next: the Phase 2 reference run again, today** (`make human-run
+MODE=dynarec`, `docs/recon/human-run.md`: Linux, stock Box64, the
+unmodified launcher, no gx), one login. Accepted: the cause is in our
+runtime, and the bench splits it further (plain against nx2-like, the
+interpreter against the recompiler), one login each. Refused too: the
+cause is outside the runtime (the launcher's login, or TTR's side).
+
+## The reference run again (2026-12-07): accepted
+
+`make human-run MODE=dynarec` (`docs/recon/human-run.md`): Linux in the
+bench container, stock Box64 v0.4.4 with its recompiler, the unmodified
+launcher, no gx. The owner's account, one login. Files in
+`build/human-run/dynarec/` (not committed; the cookie and the token
+redacted, 3 places). The engine's log: `Successfully connected`,
+`Successful login: [REDACTED-LOGIN-TOKEN]`, `AvatarChooser.enter`,
+`Exiting cleanly`.
+
+**So TTR's side and the launcher's login are fine, and the refusal comes
+from our runtime** (gx and LKL, our Box64, the adapter, nx2-like mode),
+on the bench as on the console.
+
+What was compared, without a value ever shown:
+
+- **The cookie reaches the engine whole.** gx logs the size of `execve`'s
+  strings: 553 bytes in every run (console and bench). Less the path, the
+  arguments, the 16 other variables (389 bytes, listed on the bench) and
+  `TTR_GAMESERVER` (53), `TTR_PLAYCOOKIE` holds 45 characters; the bench's
+  cookie test passes 43 through gx, `execve` and Box64 byte for byte.
+- **Nothing else uses it first.** The bench run's connections: the login
+  API, the mirror list, the manifest, the engine's NTP and status page, and
+  one connection to the game server.
+- **The engine's own messages match** up to the refusal (fonts, display,
+  the DC file, connect method). One difference: its NTP sync succeeds
+  under gx (`-6.090ms`) and fails in the container (`Servname not supported
+  for ai_socktype`, then "retrying sync in 15 minutes").
+
+**What differs, and where this stops.** Phase 2's Linux trace
+(`build/recon-run/strace-trace-ok/`, not committed) shows an engine thread,
+about 4 s in, listing `/proc` and reading `/sys/class/dmi/id/product_uuid`
+(EACCES there), `/sys/class/dmi/id/bios_vendor` (read), `/etc/machine-id`
+and `/var/lib/dbus/machine-id` (absent): the machine's identity. Under gx
+those answers come from LKL (no DMI, a `/proc` of kernel threads that does
+not list the engine's own process). Whether that is why the game server
+refuses the cookie is not shown. Finding out means studying what the
+client checks and reports about the machine, and making gx answer those
+questions differently would change the identity the game reports to TTR.
+Both sit with gate G8 and the project's rule against working around the
+client's checks: **stopped for the owner's decision**.
+
+Splits that do not touch it, one login each, if wanted: `make bench-play`
+with the interpreter (the recompiler off) and with `MODE=plain`. If both
+still get code 122, the cause is in what gx and LKL answer, not in Box64's
+translation.
+
+## The bench in plain mode (2026-12-07): refused
+
+`make bench-play MODE=plain` (no nx2-like limits: no budgets, no staged
+JIT's rules, no card modes; the recompiler still on). The owner's account,
+one login. Log `build/bench-play/logs/gx.log` (not committed).
+
+| s | What |
+|---|---|
+| 26.2 | `clock: … the console is 0.1 s behind the server` |
+| 27.2 | `Login successful!`; the handoff (`envc 18, 553 bytes of strings`, as every run) |
+| 51.9 | the engine's first frame |
+| 54.0 | the engine's NTP: `successfully synced: -10.117ms` |
+| 173.7 | the game server: connected at 173.8 |
+| 174.4 | **code 122**, `The accounts database rejected your playcookie`; 147 s after the login |
+
+**The console's limits are not the cause.** What is left between this run
+and the accepted reference run: gx and LKL (what they answer the engine),
+our Box64 (its patches and the recompiler on gx), the adapter's
+environment. The one split left that does not touch the machine's identity
+is the interpreter (the recompiler off).
