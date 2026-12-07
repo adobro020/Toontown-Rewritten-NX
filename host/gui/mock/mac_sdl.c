@@ -74,10 +74,10 @@ static void host_send(void *ctx, const char *line, size_t len, int secret)
         fputc('\n', stdout);
         fflush(stdout);
     }
-    if (secret)
-        log_printf("mac: -> (a secret answer, not shown)\n");
-    else
-        log_printf("mac: -> %.*s\n", (int)len, line);
+    // Never the line itself, as on the console (gui_nx.c logs nothing here):
+    // an answer holds what the person typed, the username among it. ui.c
+    // has already logged what was answered, without the value.
+    log_printf("mac: -> %zu bytes%s\n", len, secret ? " (a secret answer)" : "");
 }
 
 // The system keyboard's stand-in: a panel over the dimmed screen.
