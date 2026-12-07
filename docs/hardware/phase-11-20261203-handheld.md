@@ -361,3 +361,38 @@ So the runtime has no second wrong answer of the kind that caused the
 panic, up to the title. What the engine sends with the cookie, and why the
 server refuses it, still needs a logged-in run to split: the Mac bench
 (`docs/hardware/phase-09-bench-run.md`) or the console.
+
+## The logged-in bench run (2026-12-07, the owner's Mac)
+
+`make bench-play`, nx2-like, the recompiler on, the same root image as
+run 5 (`a2b1bfee…`). The owner's account, one login. Log
+`build/bench-play/logs/gx.log` (not committed). `tools/scan-logs.sh`: one
+finding, the username in `data/ui.log` (the Mac window logged what it
+sent; fixed in #61). No password, cookie or token anywhere.
+
+| s | What |
+|---|---|
+| 42.4 | `clock: … the console is 0.2 s ahead of the server` (the Mac's clock is right) |
+| 43.6 | `Login successful!`; the handoff |
+| 69.6 | the engine's first frame (26 s after the handoff) |
+| 70.9 | the game server: `tcp 11`, TLS, `Successfully connected` at 71.0 |
+| 72.0 | the engine's NTP: `successfully synced: -6.090ms` |
+| 72.1 | **code 122**: `The accounts database rejected your playcookie`; 28 s after the login |
+| 84.7 | `Exiting cleanly`, exit 19 |
+
+**The bench refuses the cookie as the console does.** So the cause is not
+the console (its network, its clock, its start time): it is in what the
+bench and the console share. Ruled out on the way: the clock (right here),
+the cookie's age (28 s), the panic (none).
+
+What they share, against the reference run that was accepted on
+2026-11-24 (Phase 2: Linux, stock Box64, the same launcher): gx and LKL,
+our Box64 (patches, recompiler), the adapter and the guest environment.
+And the date: something on TTR's side may have changed since then.
+
+**Next: the Phase 2 reference run again, today** (`make human-run
+MODE=dynarec`, `docs/recon/human-run.md`: Linux, stock Box64, the
+unmodified launcher, no gx), one login. Accepted: the cause is in our
+runtime, and the bench splits it further (plain against nx2-like, the
+interpreter against the recompiler), one login each. Refused too: the
+cause is outside the runtime (the launcher's login, or TTR's side).
