@@ -287,12 +287,15 @@ recon-run: image-bench box64-bench
 	$(DOCKER_RUN) --network none $(RECON_ENV) $(BENCH_IMAGE) tools/ref/run-engine.sh $(or $(RUN),nologin)
 
 # The human's logged-in run (docs/recon/human-run.md): interactive, network
-# on, VNC on the Mac's loopback. MODE=dynarec|interp. (No strace: the engine
-# exits under a tracer; see docs/recon/human-run.md.)
-human-run: image-bench box64-bench
+# on, VNC on the Mac's loopback. MODE=dynarec|interp. BOX64=ours runs our
+# patched Box64 (make box64-gx) instead of stock; ENGINE_ENV=nx2 gives the
+# engine the environment gx gives it. (No strace: the engine exits under a
+# tracer; see docs/recon/human-run.md.)
+human-run: image-bench box64-bench $(if $(filter ours,$(BOX64)),box64-gx)
 	$(DOCKER) run --rm -it --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" -w /work \
 	  -p 127.0.0.1:5900:5900 $(BENCH_IMAGE) \
-	  tools/ref/human-run.sh $(or $(MODE),dynarec) $(if $(STRACE),--strace)
+	  tools/ref/human-run.sh $(or $(MODE),dynarec) $(if $(STRACE),--strace) \
+	  $(if $(BOX64),--box64 $(BOX64)) $(if $(ENGINE_ENV),--env $(ENGINE_ENV))
 
 # --- Phase 3: the gx runtime (runtime/, docs/runtime-notes.md) -----------------
 # LKL at the pinned commit (runtime/lkl/pin.env) with the recorded config. The

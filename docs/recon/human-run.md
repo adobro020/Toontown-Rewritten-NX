@@ -85,9 +85,36 @@ very low frame rate). Reaching the toon selection screen and waiting 60 s
 there is enough; if it has not got there after 15 minutes, quit and note how
 far it got.
 
+### Phase 11 splits — our Box64, gx's environment
+
+Code 122 (the game server refuses the play cookie) appears under our
+runtime and not in Run 1. Two options move one piece of our runtime at a
+time into this plain Linux run, without touching what the game reads about
+the machine:
+
+```bash
+make human-run BOX64=ours ENGINE_ENV=nx2
+```
+
+- `BOX64=ours`: our patched Box64 (`box64/build/gx/box64`, built by
+  `make box64-gx`) with the image's rc file (`box64/box64rc`: the software
+  counter for `rdtsc`, no SIGSEGV/SIGILL handling), instead of stock v0.4.4.
+- `ENGINE_ENV=nx2`: the engine gets the environment gx gives it
+  (`runtime/ext/guestenv.c` and the adapter's), with the `/mnt/...` folders
+  made in a scratch folder and `DISPLAY` kept for the container's X server.
+
+Either can be used alone; `MODE=interp` works with both. The output goes to
+`build/human-run/<mode>-ourbox64-nx2env/` (or the part used). Terminal
+prints the engine's variable names (never their values).
+
+What the result means: toon selection with both options on means neither
+our Box64 nor the environment is the cause; what is left is what gx and LKL
+answer the engine (Phase 11 run notes). Code 122 means one of the two is the
+cause: one more login with each option alone tells which.
+
 ## What to keep and send back
 
-Each run writes to `build/human-run/<mode>/` (git-ignored, never committed):
+Each run writes to `build/human-run/<mode>/` (with the Phase 11 options, `<mode>-ourbox64-nx2env/` or the part used; git-ignored, never committed):
 
 | File | What it is |
 |---|---|

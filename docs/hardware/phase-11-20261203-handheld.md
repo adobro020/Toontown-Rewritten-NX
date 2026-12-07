@@ -497,3 +497,27 @@ Items 2 and 3 can be split without touching the machine's identity: our
 Box64 build, interpreter only, under the reference run on Linux (one
 login); and the engine's environment compared with the reference run's
 (no login). Item 1 stays **stopped for the owner's decision**.
+
+### The engine's environment, compared (2026-12-07, no login)
+
+Names only; no value of the cookie or the game server is shown.
+
+| | Under gx (bench and console) | The accepted reference run |
+|---|---|---|
+| Set by | gx's defaults (`runtime/ext/guestenv.c`), `tools/bench_play.py`'s `-e`, the adapter's channel | the bench container (`docker run -it`), `human-run.sh`, `human_run.py` |
+| On both sides (values differ for `HOME`, `PATH`) | `HOME`, `PATH`, `TTR_GAMESERVER`, `TTR_PLAYCOOKIE` | the same four |
+| On this side only | `LANG`, `LD_LIBRARY_PATH`, `TMPDIR`, `XDG_{CONFIG,DATA,STATE,CACHE}_HOME`, `PYTHONDONTWRITEBYTECODE`, `NX2_{DATA,CACHE,GAME,HOST_IN,HOST_OUT,ENGINE_EXEC}`, `BOX64_RCFILE` (interpreter runs) | `DISPLAY`, `HOSTNAME`, `LC_CTYPE`, `PWD`, `SHLVL`, `TERM`, `_`, `BOX64_{LOG,DYNAREC,RCFILE,LD_LIBRARY_PATH}`, `LIBGL_ALWAYS_SOFTWARE`, `GALLIUM_{DRIVER,HUD,HUD_PERIOD,HUD_DUMP_DIR}` |
+
+Nothing here obviously concerns the cookie, so it is tested rather than
+argued: `make human-run BOX64=ours ENGINE_ENV=nx2` (`docs/recon/human-run.md`,
+"Phase 11 splits") runs the accepted reference set-up with our Box64 and
+gx's environment for the engine. Our Box64 also differs in what it
+answers: the software counter for `rdtsc` (patch 0010, the console's C5)
+on every build, and no SIGSEGV/SIGILL handling; on plain Linux it sees the
+machine's cores (6 on the bench) where gx reports 1.
+
+Checked offline (network off, no login, a dummy cookie): our Box64 with
+gx's environment takes the engine to its window and title screen in the
+reference container (`Successfully opened window of type
+glxGraphicsWindow`, `nx2jit: local model (no host)`), then the expected
+name-lookup failures. The logged-in run is the owner's.
