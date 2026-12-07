@@ -443,3 +443,24 @@ Splits that do not touch it, one login each, if wanted: `make bench-play`
 with the interpreter (the recompiler off) and with `MODE=plain`. If both
 still get code 122, the cause is in what gx and LKL answer, not in Box64's
 translation.
+
+## The bench in plain mode (2026-12-07): refused
+
+`make bench-play MODE=plain` (no nx2-like limits: no budgets, no staged
+JIT's rules, no card modes; the recompiler still on). The owner's account,
+one login. Log `build/bench-play/logs/gx.log` (not committed).
+
+| s | What |
+|---|---|
+| 26.2 | `clock: … the console is 0.1 s behind the server` |
+| 27.2 | `Login successful!`; the handoff (`envc 18, 553 bytes of strings`, as every run) |
+| 51.9 | the engine's first frame |
+| 54.0 | the engine's NTP: `successfully synced: -10.117ms` |
+| 173.7 | the game server: connected at 173.8 |
+| 174.4 | **code 122**, `The accounts database rejected your playcookie`; 147 s after the login |
+
+**The console's limits are not the cause.** What is left between this run
+and the accepted reference run: gx and LKL (what they answer the engine),
+our Box64 (its patches and the recompiler on gx), the adapter's
+environment. The one split left that does not touch the machine's identity
+is the interpreter (the recompiler off).
