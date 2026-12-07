@@ -464,3 +464,36 @@ and the accepted reference run: gx and LKL (what they answer the engine),
 our Box64 (its patches and the recompiler on gx), the adapter's
 environment. The one split left that does not touch the machine's identity
 is the interpreter (the recompiler off).
+
+## The bench with the recompiler off (2026-12-07): refused
+
+`make bench-play BOX64=interpreter` (nx2-like mode, Box64's interpreter
+only: the engine's environment shows `BOX64_RCFILE=/etc/box64-interpreter.box64rc`
+and `BOX64_DYNAREC=0`). The owner's account. Log
+`build/bench-play-interp-20261207/logs/gx.log` (not committed; the secrets
+scan: `nothing found in 5 file(s)`). It holds two sessions, one login each.
+
+| Session | Login | Handoff | First frame | Game server | Code 122 |
+|---|---|---|---|---|---|
+| 1 | 10.4 s | `envc 19, 597 bytes of strings` | — | connected at 5886.2 s (the title left idle for 95 minutes) | **5936.7 s** |
+| 2 | 14.1 s | `envc 19, 597 bytes of strings` | 152.9 s | connected at 183.9 s | **229.3 s**, 215 s after the login |
+
+(19 variables and 597 bytes: the 18 and 553 of every earlier run plus
+`BOX64_RCFILE`, 44 bytes.) Session 1's cookie was 95 minutes old when used,
+so only session 2 counts as evidence; it is refused like every run.
+
+**Box64's recompiler is not the cause.** With the nx2-like limits ruled out
+by the plain-mode run, what is left between our runtime and the accepted
+reference run:
+
+1. **what gx and LKL answer the engine**, the machine identity among it
+   (`/proc`, DMI, machine-id): gate G8's ground;
+2. **our Box64's patches outside the recompiler** (the reference run uses
+   stock Box64 v0.4.4);
+3. **the adapter's environment** for the engine (the 16 other variables
+   against what the launcher passes on Linux).
+
+Items 2 and 3 can be split without touching the machine's identity: our
+Box64 build, interpreter only, under the reference run on Linux (one
+login); and the engine's environment compared with the reference run's
+(no login). Item 1 stays **stopped for the owner's decision**.

@@ -63,6 +63,9 @@ def main() -> int:
     ap.add_argument("--mode", choices=["nx2like", "plain"], default="nx2like")
     ap.add_argument("--game", default="ttr-nx2-p9game",
                     help="the install folder: a Docker volume name (default) or an absolute host path")
+    ap.add_argument("--box64", choices=["recompiler", "interpreter"], default="recompiler",
+                    help="Box64's profile: the recompiler (as on the console) or the interpreter only "
+                         "(/etc/box64-interpreter.box64rc), to tell a recompiler fault from the rest")
     ap.add_argument("--port", type=int, default=8099, help="the live view's port on the Mac's 127.0.0.1")
     ap.add_argument("--dir", default=str(ROOT / "build" / "bench-play"),
                     help="data/, cache/ and logs/ of the run (default build/bench-play)")
@@ -97,6 +100,9 @@ def main() -> int:
            "-m", f"{work}/data:/mnt/data", "-m", "/game:/mnt/game", "-m", f"{work}/cache:/mnt/cache",
            "-l", f"{work}/logs/gx.log",
            "-e", "NX2_ENGINE_EXEC=/usr/bin/box64", "-e", "NX2_GAME=/mnt/game",
+           # The adapter's environment goes to the engine whole (execve), so
+           # Box64 reads its profile from here.
+           *(["-e", "BOX64_RCFILE=/etc/box64-interpreter.box64rc"] if args.box64 == "interpreter" else []),
            "build/rootfs/rootfs.ext4", GUEST_PY, GUEST_ADAPTER]
     guest = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
     ui = subprocess.Popen([args.ui, "--stdio", "--data", str(run / "data")],
@@ -106,7 +112,7 @@ def main() -> int:
                threading.Thread(target=copy_lines, args=(guest.stdout, ui.stdin), daemon=True)]
     for t in threads:
         t.start()
-    print(f"bench_play: {args.mode}; log in with the UI window (your own account, typed by you).\n"
+    print(f"bench_play: {args.mode}, Box64 {args.box64}; log in with the UI window (your own account, typed by you).\n"
           f"bench_play: after the update the game's window is at http://127.0.0.1:{args.port}/\n"
           f"bench_play: the host log is {run / 'logs' / 'gx.log'}", file=sys.stderr)
     try:
