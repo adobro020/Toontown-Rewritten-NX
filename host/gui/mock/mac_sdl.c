@@ -74,10 +74,10 @@ static void host_send(void *ctx, const char *line, size_t len, int secret)
         fputc('\n', stdout);
         fflush(stdout);
     }
-    if (secret)
-        log_printf("mac: -> (a secret answer, not shown)\n");
-    else
-        log_printf("mac: -> %.*s\n", (int)len, line);
+    // Never the line itself, as on the console (gui_nx.c logs nothing here):
+    // an answer holds what the person typed, the username among it. ui.c
+    // has already logged what was answered, without the value.
+    log_printf("mac: -> %zu bytes%s\n", len, secret ? " (a secret answer)" : "");
 }
 
 // The system keyboard's stand-in: a panel over the dimmed screen.
@@ -134,6 +134,9 @@ static int host_keyboard(void *ctx, const ui_kbd_request *req, char *out, size_t
         SDL_Delay(16);
     }
     SDL_StopTextInput();
+    // The texture held the panel: the screen under it again, for the frames
+    // that only show the last picture.
+    SDL_UpdateTexture(tex, NULL, canvas.px, canvas.w * 4);
     if (done == 1)
         snprintf(out, cap, "%s", text);
     gq_wipe(text, sizeof(text));
@@ -324,6 +327,11 @@ int main(int argc, char **argv)
             present(&canvas);
             ft_draw(&ft, mono() - d0);
         } else {
+            // SDL leaves the back buffer undefined after each present (on
+            // the Mac's Metal renderer: black), so a frame with nothing new
+            // shows the last picture again rather than presenting nothing.
+            SDL_RenderClear(ren);
+            SDL_RenderCopy(ren, tex, NULL, NULL);
             SDL_RenderPresent(ren);
         }
         ft_frame(&ft, mono(), 0);
