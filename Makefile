@@ -187,10 +187,11 @@ gui-mac-run: venv
 # Mac, the runtime and the real game in docker/bench-arm64, the game's window
 # in a browser at http://127.0.0.1:8099/. The person logs in with their own
 # account; the game stays in the Docker volume GAME (never in the repo).
+# MODE=plain drops the console's limits; BOX64=interpreter turns the recompiler off.
 bench-play: venv image-bench
 	host/gui/build-mock.sh $(GUI_OUT) sdl
 	$(VENV)/bin/python tools/bench_play.py --image $(BENCH_IMAGE) --ui $(GUI_OUT)/ttr-nx2-gui \
-	  --mode $(or $(MODE),nx2like) $(if $(GAME),--game $(GAME))
+	  --mode $(or $(MODE),nx2like) $(if $(GAME),--game $(GAME)) $(if $(BOX64),--box64 $(BOX64))
 
 # The console (docs/hardware/phase-06-checklist.md): `make gui-console` in one
 # terminal (the fake TTR API on this Mac, scenario "tour" with the first three
