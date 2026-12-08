@@ -549,13 +549,23 @@ void nx_av_heartbeat(void)
 {
 	// Read only by the heartbeat's thread. gl_frames() is a counter the
 	// guest's swap bumps; a 64-bit aligned read of it is never torn.
-	static uint64_t last;
-	uint64_t f = gl_frames();
+	static uint64_t last, last_ns;
+	uint64_t f = gl_frames(), now = armTicksToNs(armGetSystemTick());
 
-	if (f)
-		log_printf("av: %llu frames shown, %llu in the last 10 s\n", (unsigned long long)f,
-			   (unsigned long long)(f - last));
+	// The frame rate over the time since the last heartbeat, measured (the
+	// watchdog sleeps 10 s and then works, so the window is a little more).
+	// A counter and a clock read every 10 s: nothing in the game's frame.
+	if (f && last_ns && now > last_ns) {
+		uint64_t tenths = (f - last) * 10000000000ULL / (now - last_ns);
+
+		log_printf("av: %llu frames shown, %llu in the last %llu.%llu s: %llu.%llu fps\n",
+			   (unsigned long long)f, (unsigned long long)(f - last),
+			   (unsigned long long)((now - last_ns) / 1000000000ULL),
+			   (unsigned long long)((now - last_ns) / 100000000ULL % 10),
+			   (unsigned long long)(tenths / 10), (unsigned long long)(tenths % 10));
+	}
 	last = f;
+	last_ns = now;
 }
 
 void nx_av_report(void)
