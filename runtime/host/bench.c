@@ -85,6 +85,7 @@
 #include "jit.h"
 #include "rolimit.h"
 #include "netaddr.h"
+#include "tapnet.h"
 
 // ---------- the console's numbers (ADR 0010) ----------
 
@@ -947,37 +948,41 @@ static const char *const netaddr_said[] = {
 	"from data/net-address", "new, written to data/net-address", "new, for this run only (not written)",
 };
 
+// The NAT, and the install's card address (ADR 0028), from net_add to
+// net_up: eth0 is a TAP device (ADR 0029, tapnet.h), made once the kernel
+// runs.
+static struct lkl_netdev *net_nat;
+static uint8_t net_mac[6];
+
 static int net_add(void)
 {
-	uint8_t mac[6];
 	char path[1024] = "";
 	enum netaddr_from from;
-	struct lkl_netdev *nd;
 
 	// As the console keeps it in sdmc:/switch/ttr-nx2/data: the folder
 	// mounted on /mnt/data, else an address for this run.
 	for (int i = 0; i < mount_count; i++)
 		if (!strcmp(mounts[i].guest, "/mnt/data"))
 			snprintf(path, sizeof(path), "%s/net-address", mounts[i].host);
-	from = netaddr_get(path[0] ? path : NULL, mac, host_random);
+	from = netaddr_get(path[0] ? path : NULL, net_mac, host_random);
 	log_printf("gx: the network card's address: %s\n", netaddr_said[from]);
-	nd = nat_create(host_resolver(), 0, mac);
-	struct lkl_netdev_args args = { .mac = mac };
-	int id = nd ? lkl_netdev_add(nd, &args) : -1;
-
-	if (id < 0)
-		log_printf("gx: cannot add the network device (%d)\n", id);
-	return id;
+	net_nat = nat_create(host_resolver(), 0, net_mac);
+	if (!net_nat) {
+		log_printf("gx: cannot start the NAT\n");
+		return -1;
+	}
+	return 0;
 }
 
-static int net_up(int id)
+static int net_up(void)
 {
-	int ifindex = lkl_netdev_get_ifindex(id);
-	int ret;
+	int ifindex, ret;
 
 	lkl_if_up(1);   // lo
+	ifindex = tapnet_start(net_nat, net_mac);
 	if (ifindex < 0)
 		return ifindex;
+	log_printf("gx: eth0 is a TAP device (ADR 0029)\n");
 	ret = lkl_if_up(ifindex);
 	if (!ret)
 		ret = lkl_if_set_ipv4(ifindex, htonl(NAT_GUEST), NAT_PREFIX);
@@ -1085,7 +1090,7 @@ int main(int argc, char **argv)
 	// then -e and the host pipes' variables.
 	static char *guest_env[GUESTENV_COUNT + 32];
 	static struct lkl_disk root_disk;
-	int env_count = GUESTENV_COUNT, arg = 1, net = 0, net_id = -1, disk_id = -1, cpu_count = 0, pipes = 0, ret;
+	int env_count = GUESTENV_COUNT, arg = 1, net = 0, disk_id = -1, cpu_count = 0, pipes = 0, ret;
 	const char *log_path = NULL, *list_path = NULL, *pipe_text = NULL, *sink = NULL;
 	int record = 0;
 	long long log_offset = -1;
@@ -1224,7 +1229,7 @@ int main(int argc, char **argv)
 	if (mount_count && hostfs_posix_init(nx2like))
 		return 1;
 	ret = lkl_init(&lkl_host_ops);
-	if (!ret && net && (net_id = net_add()) < 0)
+	if (!ret && net && net_add() < 0)
 		return 1;
 	if (!ret && S_ISREG(root.st_mode)) {
 		root_disk.fd = open(argv[arg], O_RDONLY);
@@ -1254,7 +1259,7 @@ int main(int argc, char **argv)
 		kts.tv_nsec = now.tv_nsec;
 		lkl_syscall(__lkl__NR_clock_settime, params);
 	}
-	if (net && (ret = net_up(net_id))) {
+	if (net && (ret = net_up())) {
 		log_printf("gx: cannot configure the network (%s)\n", lkl_strerror(ret));
 		return 1;
 	}

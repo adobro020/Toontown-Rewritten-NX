@@ -327,7 +327,7 @@ lkl-bench: image-bench
 	@# Linux host a build/ it made would be root's for the steps after.
 	@mkdir -p build
 	@grep -qs "INPUTS=$(LKL_INPUTS)" build/lkl-bench/STAMP || \
-	  $(LKL_RUN) -e LKL_INPUTS=$(LKL_INPUTS) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
+	  $(LKL_RUN) -e LKL_INPUTS=$(LKL_INPUTS) $(if $(CONFIG_CHECK),-e CONFIG_CHECK=$(CONFIG_CHECK)) $(BENCH_IMAGE) bash -c 'runtime/lkl/build.sh bench /work/build/lkl-bench; rc=$$?; \
 	    chown -R $(USER_IDS) /work/build/lkl-bench /work/runtime/lkl; exit $$rc'
 
 image-lkl-nx: image-devkit
@@ -340,7 +340,7 @@ lkl-nx: image-lkl-nx
 	@# Linux host a build/ it made would be root's for the steps after.
 	@mkdir -p build
 	@grep -qs "INPUTS=$(LKL_INPUTS)" build/lkl-nx/STAMP || \
-	  $(LKL_RUN) -e LKL_INPUTS=$(LKL_INPUTS) $(LKLNX_IMAGE) bash -c 'runtime/lkl/build.sh nx /work/build/lkl-nx; rc=$$?; \
+	  $(LKL_RUN) -e LKL_INPUTS=$(LKL_INPUTS) $(if $(CONFIG_CHECK),-e CONFIG_CHECK=$(CONFIG_CHECK)) $(LKLNX_IMAGE) bash -c 'runtime/lkl/build.sh nx /work/build/lkl-nx; rc=$$?; \
 	    chown -R $(USER_IDS) /work/build/lkl-nx /work/runtime/lkl; exit $$rc'
 
 # gx with the bench host, the guest test programs, test-rootfs.ext4.
