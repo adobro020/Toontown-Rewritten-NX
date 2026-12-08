@@ -1,0 +1,59 @@
+# Switch 1, first console run (2026-12-08, handheld)
+
+Build: `15bf12d3a3be` (`build/nx/Toontown-Rewritten-NX.nro`, built on the
+owner's Mac with their private icon), `rootfs.ext4` `838222fd…`. Atmosphère,
+the Homebrew Menu in a game's place. Log pulled read-only over the console's
+FTP server (the SD card at `/`, not `/sdmc:` as on Sphaira); kept on the
+Mac, not committed (it names the account).
+
+ADR 0032 said the Switch 1 build had never run on a console. This is the
+first run, and it went much further than the bench could promise.
+
+## Sessions
+
+1. Four starts without `rootfs.ext4` in the folder: the login screen drew
+   (`OpenGL ES 3.2 Mesa 20.1.0-rc3, NV120`, 1280x720, 16.7 ms frames), then
+   "launcher stopped": `gx: no sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4`.
+   The owner's setup, not the build; the screen should name the missing
+   file.
+2. With `rootfs.ext4`:
+
+| Time | What happened |
+|---|---|
+| 0.6 s | Guest memory: one pool of 2032 MB from the heap, 47 GB of addresses in 6 runs; host heap 0 MB kept (`HOST_HEAP` 0) |
+| 1.5 s | The login screen; CPython and the launcher run on the A57 |
+| 6.4 s | The news: TTR's latest post, live |
+| 26.9 s | First login refused: the password was mistyped (the launcher's own answer) |
+| 44.4 s | Second login accepted; 21 files to download |
+| 44–331 s | The game's 21 files downloaded and patched |
+| 331 s | The handoff: `execve` into Box64 and `TTREngine` |
+| 410 s | The game's GL context (79 s of engine start-up on the A57) |
+| 410–487 s | The game drew 822 frames, 2–10 fps while loading, with audio and no underruns; it reached `localAvatarPlayGame` (the toon entering the playground) |
+| 487.7 s | `gx: the kernel is short of memory records (8001)`: a 4 KB guest mmap refused, Box64 "Out of memory allocating 376 bytes", SIGABRT, exit 134 |
+
+## Verdict
+
+**Fails at the playground: kernel memory records.** Not memory: the guest had
+731 MB committed of a 2032 MB pool, 1341 MB still free. The records (the
+kernel's memory blocks, gx's cap 8,000, the limit measured on the Switch 2)
+grew from about 600 during the launcher to 865 at the handoff, 2,300 while
+the engine started, then about 1,000 per 10 s while the game loaded:
+4,634, 5,112, 6,335, 7,409, 7,981. The Switch 2 build peaks at 1,173 in the
+same game (`build/console-logs/20261208-021*`).
+
+Why: the Switch 1's memory model (ADR 0032, Chromium NX's) maps every guest
+commit as code memory from a pool of the heap. Each commit takes pool pages
+wherever they are free, so the pool's side and the guest's side both split
+into a block per piece, and every permission change splits again. The
+Switch 2's `svcMapPhysicalMemory` has no pool side to split.
+
+Next (not done): keep the records down on the Switch 1, by committing in
+large aligned chunks each backed by one contiguous piece of the pool, so
+neighbouring commits merge on both sides. Raising the cap instead needs the
+Switch 1's real limit, which nothing here has measured; exhausting the
+kernel's records can take down more than this process.
+
+Also seen, all working on a Switch 1 for the first time: Mesa's GL for the
+login screen and the game, the staged JIT over libnx code memory (one 64 MB
+region, 65,215 publishes, 0 violations), the counter rewrite (3 reads),
+audio, the network (TLS to TTR, the download), the console's FTP pull.
