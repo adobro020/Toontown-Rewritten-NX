@@ -80,7 +80,7 @@ for f in iomem.c jmp_buf.c utils.c virtio.c virtio_net.c virtio_blk.c net.c fs.c
 	cc_one "-w" "$OUT/lkl/$f"
 done
 for f in runtime/ext/gexec.c runtime/ext/hostpipes.c runtime/ext/runlist.c runtime/ext/guestenv.c \
-	runtime/ext/protodrive.c runtime/ext/cachetmp.c runtime/ext/session.c runtime/ext/enginelogs.c \
+	runtime/ext/protodrive.c runtime/ext/cachetmp.c runtime/ext/session.c runtime/ext/enginelogs.c runtime/ext/netaddr.c \
 	host/bridge/registry.c host/platform/log.c \
 	host/bridge/gl.c host/bridge/audio.c host/bridge/input.c runtime/host/nx_av.c \
 	host/bridge/jit.c runtime/host/nx_jit.c; do

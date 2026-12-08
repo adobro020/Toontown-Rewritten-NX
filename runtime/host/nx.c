@@ -71,6 +71,7 @@
 #include "nx_jit.h"
 #include "jit.h"
 #include "rolimit.h"
+#include "netaddr.h"
 
 #ifndef TTR_COMMIT
 #define TTR_COMMIT "unknown"
@@ -1521,12 +1522,19 @@ struct lkl_dev_blk_ops lkl_dev_blk_ops = {
 };
 static struct lkl_disk root_disk;
 
+// The guest card's address, one per install (ADR 0028; netaddr.h). Never
+// logged: it identifies the install.
+static const char *const netaddr_said[] = {
+	"from data/net-address", "new, written to data/net-address", "new, for this run only (not written)",
+};
+
 static int net_add(void)
 {
 	u32 addr = 0, mask = 0, gateway = 0, dns = 0, dns2 = 0;
 	struct lkl_netdev_args args;
 	struct lkl_netdev *nd;
 	static uint8_t mac[6];
+	enum netaddr_from from;
 	SocketInitConfig config = *socketGetDefaultInitConfig();
 	Result rc;
 	int id;
@@ -1549,6 +1557,10 @@ static int net_add(void)
 	}
 	if (!dns)
 		dns = inet_addr("1.1.1.1");
+	host_stage("net-address", 1, 0);
+	from = netaddr_get(APP_DIR "/data/net-address", mac, host_random);
+	host_stage("net-address", 0, (long)from);
+	host_log("gx: the network card's address: %s\n", netaddr_said[from]);
 	nd = nat_create(dns, dns2, mac);
 	memset(&args, 0, sizeof(args));
 	args.mac = mac;
