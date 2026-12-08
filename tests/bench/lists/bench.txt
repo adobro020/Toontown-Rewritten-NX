@@ -13,4 +13,5 @@ semexit   /bin/semexit
 execve    /bin/execve 100
 netconnect /bin/netconnect
 netcard   /bin/netcard
+dmiid     /bin/dmiid
 jitcount  /bin/jitcount 100

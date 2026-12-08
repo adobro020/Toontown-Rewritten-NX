@@ -42,6 +42,13 @@ Deleting the file (or `data/`) gives the install a new one.
 ([ADR 0028](docs/adr/0028-each-install-its-own-network-card-address.md),
 [ADR 0029](docs/adr/0029-the-guest-card-a-tap-device.md))
 
+The game also reads the system's firmware identity, as on any computer. Here
+it names what runs the game, as a virtual machine names its hypervisor:
+maker "TTR NX2 (unofficial)", model "gx", the same on every console and
+holding nothing about yours. So the game, and TTR's servers through it, can
+tell it is running under this project.
+([ADR 0030](docs/adr/0030-a-firmware-identity-naming-gx.md))
+
 ## Building
 
 On an Apple-silicon Mac, follow [`docs/dev-setup-macos.md`](docs/dev-setup-macos.md), then:

@@ -80,6 +80,7 @@ done
 run net 0 '\] PASS$' -n "$IMG" /bin/net
 run netconnect 0 '\] PASS$' -n "$IMG" /bin/netconnect
 run netcard 0 '\] PASS$' -n "$IMG" /bin/netcard
+run dmiid 0 '\] PASS$' "$IMG" /bin/dmiid
 run x86data 0 '\] PASS$' "$IMG" /bin/x86data
 log=$LOGS/x86data.log
 if [ "$MODE" = nx2like ]; then
