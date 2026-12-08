@@ -41,6 +41,34 @@ LAUNCHER_DIR = ROOT / "third_party" / "Simple-TTR-Launcher"
 STAGE = ROOT / "build" / "box64-bench" / "stage"
 BOX64 = ROOT / "build" / "box64-bench" / "box64"
 REDACTED = b"[REDACTED-COOKIE]"
+# Our Box64 (box64/build.sh, make box64-gx): the patch series gx runs, as a
+# plain Linux program. Its staged-JIT client falls back to a local model
+# when there is no gx (box64/patches/0005), so it runs here unchanged.
+OUR_BOX64 = ROOT / "box64" / "build" / "gx" / "box64"
+OUR_STAGE = ROOT / "box64" / "build" / "stage"
+OUR_RC = ROOT / "box64" / "box64rc"
+# The environment gx gives the launcher, which the adapter passes to the
+# engine whole (runtime/ext/guestenv.c, guest/adapter/nx2_shims.py
+# _handoff, tools/bench_play.py). The /mnt/... folders are made under a
+# scratch folder here; the other values are the runtime's own.
+NX2_ENV = {
+    "PATH": "/opt/python/bin:/usr/bin:/bin",
+    "LD_LIBRARY_PATH": "/lib:/usr/lib",
+    "HOME": "/mnt/data/home",
+    "TMPDIR": "/mnt/cache/tmp",
+    "XDG_CONFIG_HOME": "/mnt/data/config",
+    "XDG_DATA_HOME": "/mnt/data/share",
+    "XDG_STATE_HOME": "/mnt/data/state",
+    "XDG_CACHE_HOME": "/mnt/cache/xdg",
+    "LANG": "C.UTF-8",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "NX2_DATA": "/mnt/data",
+    "NX2_CACHE": "/mnt/cache",
+    "NX2_GAME": "/mnt/game",
+    "NX2_HOST_IN": "3",
+    "NX2_HOST_OUT": "4",
+    "NX2_ENGINE_EXEC": "/usr/bin/box64",
+}
 
 
 def newest_engine_pid() -> int | None:
@@ -109,9 +137,47 @@ def scrub(directory: Path, secret: str) -> int:
     return total
 
 
+def our_rcfile(mode: str, scratch: Path) -> Path:
+    """box64/box64rc as the image installs it (rootfs/build.sh), with the
+    emulated libraries' folder pointed at our build's staging root and the
+    recompiler set by ``mode``."""
+    rc = OUR_RC.read_text()
+    rc = rc.replace("BOX64_LD_LIBRARY_PATH=/usr/lib/box64-x86_64-linux-gnu",
+                    f"BOX64_LD_LIBRARY_PATH={OUR_STAGE / 'usr/lib/box64-x86_64-linux-gnu'}")
+    if mode != "dynarec":
+        rc = rc.replace("BOX64_DYNAREC=1", "BOX64_DYNAREC=0")
+    path = scratch / "box64.box64rc"
+    path.write_text(rc)
+    return path
+
+
+def nx2_environment(game: Path, scratch: Path) -> dict[str, str]:
+    """The engine's environment under gx (NX2_ENV), with /mnt/game this
+    run's game copy and /mnt/data and /mnt/cache folders in ``scratch``.
+    DISPLAY stays: the engine reaches the container's X server through it,
+    where on gx the X11 shim needs none."""
+    mounts = {"/mnt/game": str(game), "/mnt/data": str(scratch / "data"),
+              "/mnt/cache": str(scratch / "cache")}
+    env = {}
+    for key, value in NX2_ENV.items():
+        for mnt, real in mounts.items():
+            if value == mnt or value.startswith(mnt + "/"):
+                value = real + value[len(mnt):]
+                Path(value).mkdir(parents=True, exist_ok=True)
+        env[key] = value
+    env["DISPLAY"] = os.environ["DISPLAY"]
+    return env
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=["dynarec", "interp"], default="dynarec")
+    parser.add_argument("--box64", choices=["stock", "ours"], default="stock",
+                        help="stock Box64 v0.4.4 (build/box64-bench) or ours, with the "
+                             "project's patches (box64/build/gx, make box64-gx)")
+    parser.add_argument("--env", choices=["stock", "nx2"], default="stock",
+                        help="the engine's environment: this container's, or the one gx "
+                             "gives it (runtime/ext/guestenv.c and the adapter's)")
     parser.add_argument("--strace", action="store_true",
                         help="run the engine under strace -f -c (syscall counts only)")
     args = parser.parse_args()
@@ -127,11 +193,19 @@ def main() -> int:
               file=sys.stderr)
         return 2
 
-    out = ROOT / "build" / "human-run" / args.mode
+    variant = args.mode + ("" if args.box64 == "stock" else "-ourbox64") + \
+        ("" if args.env == "stock" else "-nx2env")
+    out = ROOT / "build" / "human-run" / variant
+    box64 = OUR_BOX64 if args.box64 == "ours" else BOX64
+    if not os.access(box64, os.X_OK):
+        print(f"human-run: no {box64} (make {'box64-gx' if args.box64 == 'ours' else 'box64-bench'})",
+              file=sys.stderr)
+        return 2
     shutil.rmtree(out, ignore_errors=True)
     (out / "hud").mkdir(parents=True)
     home = Path(tempfile.mkdtemp(prefix="launcher-home-"))
     game = Path(tempfile.mkdtemp(prefix="game-")) / "game"
+    scratch = Path(tempfile.mkdtemp(prefix="nx2-"))
     shutil.copytree(ROOT / "ref" / "game", game)
     (home / "launcher.json").write_text(json.dumps({
         "accounts": {},
@@ -153,21 +227,36 @@ def main() -> int:
 
     def start_engine(*_a: object, **kw: object) -> subprocess.CompletedProcess[bytes]:
         process = str(kw["args"])
-        env = dict(os.environ)
-        env.update({
-            "BOX64_LOG": "1",
-            "BOX64_DYNAREC": "1" if args.mode == "dynarec" else "0",
-            "BOX64_RCFILE": str(STAGE / "etc" / "box64.box64rc"),
-            "BOX64_LD_LIBRARY_PATH": str(STAGE / "usr/lib/box64-x86_64-linux-gnu"),
-            "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe",
-            "GALLIUM_HUD": "fps", "GALLIUM_HUD_PERIOD": "1",
-            "GALLIUM_HUD_DUMP_DIR": str(out / "hud"),
-        })
-        cmd = [str(BOX64), process]
+        if args.env == "nx2":
+            # The cookie and the game server, which the launcher put in
+            # os.environ, go along as on gx; nothing else of this container.
+            env = nx2_environment(game, scratch)
+            env.update({k: os.environ[k] for k in ("TTR_GAMESERVER", "TTR_PLAYCOOKIE")
+                        if k in os.environ})
+        else:
+            env = dict(os.environ)
+            env.update({
+                "BOX64_LOG": "1",
+                "LIBGL_ALWAYS_SOFTWARE": "1", "GALLIUM_DRIVER": "llvmpipe",
+                "GALLIUM_HUD": "fps", "GALLIUM_HUD_PERIOD": "1",
+                "GALLIUM_HUD_DUMP_DIR": str(out / "hud"),
+            })
+        if args.box64 == "ours":
+            # Its settings come from its rc file, which wins over the
+            # environment (as on gx, where BOX64_RCFILE is the only one).
+            env["BOX64_RCFILE"] = str(our_rcfile(args.mode, scratch))
+        else:
+            env["BOX64_DYNAREC"] = "1" if args.mode == "dynarec" else "0"
+            env["BOX64_RCFILE"] = str(STAGE / "etc" / "box64.box64rc")
+            env["BOX64_LD_LIBRARY_PATH"] = str(STAGE / "usr/lib/box64-x86_64-linux-gnu")
+        names = " ".join(sorted(env))
+        print(f"human-run: Box64 {args.box64}, environment {args.env}: {len(env)} variables "
+              f"({names})", flush=True)
+        cmd = [str(box64), process]
         if args.strace:
             cmd = ["strace", "-f", "-c", "-S", "calls", "-o",
                    str(out / "strace-count.txt"), *cmd]
-        print(f"human-run: starting the engine ({args.mode}); play until the "
+        print(f"human-run: starting the engine ({variant}); play until the "
               "toon selection screen, wait 60 s there, then quit the game.",
               flush=True)
         threading.Thread(target=sample, args=(pid_holder, out / "samples.txt", stop),
@@ -202,8 +291,9 @@ def main() -> int:
         n += scrub(game, cookie)
         cookie = ""
         print(f"human-run: redacted the play cookie and login token {n} time(s) in the output; "
-              f"files are in build/human-run/{args.mode}/", flush=True)
+              f"files are in build/human-run/{variant}/", flush=True)
         shutil.rmtree(home, ignore_errors=True)
+        shutil.rmtree(scratch, ignore_errors=True)
     return 0
 
 
