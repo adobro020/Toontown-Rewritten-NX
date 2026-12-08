@@ -35,16 +35,27 @@ BLD=$HERE/build/gx
 STAGE=$HERE/build/stage
 STAMP=$HERE/build/SERIES
 
+# The patched tree is a git repository owned by the Mac's user; in the
+# container git calls that "dubious ownership" unless told otherwise, and
+# same_series would then always say no and export the tree again.
+export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'
+
 # Rebuild the source tree when the series changes.
 shopt -s nullglob
-want=$(cat "$HERE"/build.sh "$HERE"/series.sh "$HERE"/patches/*.patch | git hash-object --stdin)
+# hash-object needs no repository, but git still looks for one from the
+# current folder and stops at a worktree's .git file whose target is not
+# mounted in the container ("not a git repository"): run it from /.
+want=$(cat "$HERE"/build.sh "$HERE"/series.sh "$HERE"/patches/*.patch | (cd / && git hash-object --stdin))
 shopt -u nullglob
 same_series() {   # the tree in $SRC is the series (it was just exported from it)
 	local tmp base rc=1
 	[ -d "$SRC/.git" ] || return 1
 	tmp=$(mktemp -d)
 	base=$(git -C "$SRC" rev-list --max-parents=0 HEAD)
-	git -C "$SRC" format-patch -q --no-signature --zero-commit --no-numbered -o "$tmp" "$base"..HEAD
+	# --abbrev=7, as in box64/patches/: by default git sizes the blob ids in
+	# the index lines by the repository's object count, which differs
+	# between a fresh export and a tree that has been built from.
+	git -C "$SRC" format-patch -q --no-signature --zero-commit --no-numbered --abbrev=7 -o "$tmp" "$base"..HEAD
 	diff -rq "$tmp" "$HERE/patches" >/dev/null && git -C "$SRC" diff --quiet HEAD && rc=0
 	rm -rf "$tmp"
 	return $rc
@@ -63,7 +74,6 @@ fi
 # shows the series' head (not this repository's commit, which changes with
 # every unrelated edit). Its banner also prints __DATE__/__TIME__, which GCC
 # takes from SOURCE_DATE_EPOCH: the pinned tag's commit time.
-export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'
 export GIT_DIR=$SRC/.git
 export SOURCE_DATE_EPOCH=1785663119   # v0.4.4 (git log -1 --format=%ct)
 if [ ! -f "$BLD/build.ninja" ]; then
