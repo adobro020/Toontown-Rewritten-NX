@@ -141,8 +141,16 @@ cc_one "-w" "$OUT/obj/font_data.c"
 ${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/$APP.map" -Wl,--wrap=lkl_syscall \
 	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" $LIBS -o "$OUT/$APP.elf"
 nacptool --create "$APP (unofficial)" "Toontown-Rewritten-NX contributors" "0.8.0" "$OUT/$APP.nacp"
-# No icon: rule 8 (no artwork that is not the project's own).
-elf2nro "$OUT/$APP.elf" "$OUT/$APP.nro" --nacp="$OUT/$APP.nacp"
+# No icon in the repository: rule 8 (no artwork that is not the project's
+# own). The owner may keep a private one for their own builds in
+# local/icon.jpg (256x256 JPEG; git-ignored, refused by the guard rails,
+# absent from CI and so from anything published).
+ICON=()
+if [ -f "$ROOT/local/icon.jpg" ]; then
+	ICON=(--icon="$ROOT/local/icon.jpg")
+	echo "build-nx: private icon local/icon.jpg (this machine's builds only; never publish this NRO)"
+fi
+elf2nro "$OUT/$APP.elf" "$OUT/$APP.nro" --nacp="$OUT/$APP.nacp" "${ICON[@]}"
 cp "$ROOT/build/rootfs/rootfs.ext4" "$OUT/rootfs.ext4"
 ls -la "$OUT/$APP.nro" "$OUT/rootfs.ext4"
 sha256sum "$OUT/$APP.nro" "$OUT/rootfs.ext4" | sed "s|$OUT/||"

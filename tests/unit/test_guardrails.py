@@ -97,6 +97,13 @@ class GuardrailTests(unittest.TestCase):
         self.assertIn("local-file: tools/console.local", err)
         self.assertNotIn("192.0.2.10", err)
 
+    def test_local_dir_rejected(self) -> None:
+        # local/ holds the owner's own files, e.g. a private icon (rule 8).
+        self.repo.write("local/icon.jpg", b"\xff\xd8\xff")
+        rc, err = self.staged()
+        self.assertEqual(rc, 1)
+        self.assertIn("local-file: local/icon.jpg", err)
+
     def test_large_file_rejected(self) -> None:
         self.repo.write("big.bin", b"\0" * (check.MAX_BLOB_BYTES + 1))
         rc, err = self.staged()
