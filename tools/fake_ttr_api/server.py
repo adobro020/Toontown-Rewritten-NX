@@ -124,6 +124,16 @@ class Faults:
     corrupt_downloads: set[str] = field(default_factory=set)  # remote names
 
 
+# What /api/news answers: the API's fields (ADR 0031), with made-up text.
+FAKE_NEWS = {
+    "title": "Fake news for the tests",
+    "postId": 7,
+    "author": "The fake server",
+    "body": "<p>First paragraph of the <em>fake</em> post.</p>\r\n<p>Second &amp; last.</p>",
+    "date": "December 7, 2026 at 12:00 PM",
+    "image": "https://cdn.toontownrewritten.com/media/fake.png",
+}
+
 class Server(ThreadingHTTPServer):
     """socketserver listens with a backlog of 5. Linux drops connections past
     it and the client tries again; macOS, where the fake API runs for the
@@ -236,6 +246,9 @@ class FakeTTR:
                     return 500, "text/plain", b"fake: error\n"
                 mirrors = [f"https://{h}/patches/" for h in MIRROR_HOSTS]
                 return 200, "application/json", json.dumps(mirrors).encode()
+            if req.host == LOGIN_HOST and req.path == "/api/news":
+                # The login screen's news (ADR 0031): a made-up post.
+                return 200, "application/json", json.dumps(FAKE_NEWS).encode()
             if req.host == CDN_HOST and req.path == MANIFEST_PATH:
                 if self._count("manifest") <= self.faults.manifest_http_errors:
                     return 500, "text/plain", b"fake: error\n"

@@ -108,6 +108,7 @@ typedef enum { TKW_BUTTON, TKW_ROW, TKW_TOGGLE, TKW_SCROLL, TKW_HINT } tk_kind;
 #define TKF_DEFAULT 32  // focused when the screen opens
 #define TKF_MORE_UP 64  // a scroll view that can still move up
 #define TKF_MORE_DOWN 128   // ... or down
+#define TKF_CUSTOM 256  // the screen draws it (and its focus) itself
 
 #define TK_LABEL_MAX 160
 

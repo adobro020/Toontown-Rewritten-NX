@@ -239,6 +239,9 @@ void tk_draw_widgets(tk_canvas *c, const tk_ui *ui, const tk_style *st)
         int danger = (w->flags & TKF_DANGER) != 0;
         uint32_t bg = t->surface, fg = t->text;
 
+        if (w->flags & TKF_CUSTOM)
+            continue;
+
         if (w->kind == TKW_HINT || w->kind == TKW_SCROLL) {
             if (w->kind == TKW_HINT) {
                 char letter[8];

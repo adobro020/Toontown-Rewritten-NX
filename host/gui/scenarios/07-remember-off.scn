@@ -1,0 +1,49 @@
+# Remember Me off (ADR 0031): a saved account's password has to be typed;
+# GO removes the account (the launcher's own command, its account prompt
+# answered from the form), turns saving accounts off and plays with the
+# username and password typed, which the form then forgets. Turning
+# Remember Me off asks nothing until GO.
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"},{"number":2,"username":"second-toon"}]}
+guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":2,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+expect text "fixture-user"
+tap "Remember Me"
+expect widget "Remember Me" off
+expect nothing-sent
+expect focus "Password"
+snap home-remember-off
+keyboard "Pl41n-Passw0rd"
+tap "GO"
+expect keyboard password
+expect sent "command":"remove_account"
+guest {"type":"status","text":"Which account do you wish to remove?","severity":"info","source":"launcher"}
+guest {"type":"prompt","id":1,"kind":"choice","purpose":"account","label":"Enter account number or 0 to cancel","context":["Which account do you wish to remove?"],"min":0,"max":2,"options":[{"value":1,"label":"fixture-user"},{"value":2,"label":"second-toon"}]}
+expect sent "id":1 "value":1
+expect screen home
+guest {"type":"status","text":"Account has been removed.","severity":"info","source":"launcher"}
+guest {"type":"accounts","accounts":[{"number":1,"username":"second-toon"}]}
+guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
+guest {"type":"result","command":"remove_account","outcome":"ok"}
+guest {"type":"ready"}
+expect sent "command":"set_setting" "name":"use-stored-accounts" "value":false
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
+guest {"type":"result","command":"set_setting","outcome":"ok"}
+guest {"type":"ready"}
+expect sent "command":"play"
+guest {"type":"prompt","id":2,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
+expect sent "id":2 "value":"fixture-user"
+guest {"type":"prompt","id":3,"kind":"secret","purpose":"password","label":"Enter password","context":[],"max_length":256}
+expect sent "id":3 "value":"Pl41n-Passw0rd"
+expect screen home
+expect text "fixture-user"
+# A failed login: the password is gone from the form.
+guest {"type":"status","text":"Fake: the username or password is incorrect.","severity":"info","source":"launcher"}
+guest {"type":"status","text":"Login failed!","severity":"info","source":"launcher"}
+guest {"type":"result","command":"play","outcome":"failed"}
+guest {"type":"ready"}
+expect screen home
+expect text "The login did not go through."
+expect focus "Password"
+expect keyboard-calls 1
+expect nothing-sent

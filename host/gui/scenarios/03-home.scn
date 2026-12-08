@@ -1,42 +1,47 @@
-# Home (screen 3): accounts and settings messages; saved accounts or "Log
-# in"; buttons disabled until ready; 720p and light versions.
-config notice-accepted
+# The form (ADR 0031): empty with no saved account; with saved accounts the
+# one played last (else the first) is shown, its password as dots, focus on
+# GO; the arrow beside the username goes through the saved accounts, then
+# an empty form. 720p and light versions.
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
 guest {"type":"accounts","accounts":[]}
 guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
 expect screen home
-expect focus "Log in"
-expect text "Log in each time"
+expect focus "Username"
+expect widget "Remember Me" on
 expect no-text "Test server"
-snap home-login
+expect no-text "fixture-user"
+snap home-empty
 guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"},{"number":2,"username":"second-toon"}]}
 guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":2,"writable":["use-stored-accounts"]}
-expect text "Play as fixture-user"
-expect text "Play as second-toon"
-snap home-accounts
+expect text "fixture-user"
+expect focus "GO"
+snap home-saved
+tap "Next saved account"
+expect text "second-toon"
+expect no-text "fixture-user"
+tap "Next saved account"
+expect no-text "second-toon"
+expect no-text "fixture-user"
+tap "Next saved account"
+expect text "fixture-user"
+# The controller: left to the username, down to the password and Remember
+# Me, right to GO.
+press LEFT
+expect focus "Username"
 press DOWN
-expect focus "Play as second-toon"
+expect focus "Password"
+press DOWN
+expect focus "Remember Me"
 press RIGHT
-expect focus "Settings"
-press UP
-expect focus "Add account"
-press DOWN
-press DOWN
-expect focus "Quit"
+expect focus "GO"
 theme light
-snap home-accounts-light
+snap home-saved-light
 theme dark
 size 1280 720
-snap home-accounts-720
+snap home-saved-720
 size 1920 1080
-# Many accounts: six at a time, the rest behind "Show more".
-guest {"type":"accounts","accounts":[{"number":1,"username":"a1"},{"number":2,"username":"a2"},{"number":3,"username":"a3"},{"number":4,"username":"a4"},{"number":5,"username":"a5"},{"number":6,"username":"a6"},{"number":7,"username":"a7"},{"number":8,"username":"a8"}]}
-expect text "Play as a6"
-expect no-text "Play as a7"
-tap "Show more"
-expect text "Play as a8"
-expect no-text "Play as a1"
-tap "Play as a8"
-expect sent "type":"command" "command":"play" "account":8
-expect screen busy
+tap "GO"
+expect sent "type":"command" "command":"play" "account":1
+expect screen home
+expect widget "GO" disabled

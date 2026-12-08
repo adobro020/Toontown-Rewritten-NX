@@ -53,6 +53,10 @@ static volatile uint32_t mode_w = 1280, mode_h = 720, mode_serial = 1, docked;
 static int auto_mode;
 static uint32_t hand_w = 1280, hand_h = 720, dock_w = 1920, dock_h = 1080;
 static volatile int started;
+// The loading screen (ADR 0031): the UI keeps the window while the game
+// loads; the game's first GL call asks for it and waits for the release.
+static volatile int ui_holds, wanted, ui_let_go;
+#define UI_WAIT_NS (30ULL * 1000000000ULL)
 
 // ---------- display ----------
 static void *window(void)
@@ -69,13 +73,41 @@ static void mode(uint32_t *w, uint32_t *h, uint32_t *hz, uint32_t *d, uint32_t *
 	*serial = mode_serial;
 }
 
+static void read_mode(void);
+static void take_display(void);
+
+// The game's EGL starts (its X display opens): the loading screen goes
+// first. From a guest thread, under the GL service's lock.
 static int acquire(void)
 {
-	if (!display_free) {
+	if (display_free)
+		return 0;
+	if (!ui_holds) {
 		log_printf("gl: the login UI has the screen; no GL for the guest now\n");
 		return -1;
 	}
+	wanted = 1;
+	log_printf("gl: the game asks for the screen; the loading screen lets it go\n");
+	stage_begin("display-from-ui");
+	for (uint64_t waited = 0; !ui_let_go && waited < UI_WAIT_NS; waited += 10000000ULL)
+		svcSleepThread(10000000ULL);
+	stage_end("display-from-ui", ui_let_go ? 0 : -1);
+	if (!ui_let_go) {
+		log_printf("gl: the loading screen did not let the screen go within 30 s\n");
+		return -1;
+	}
+	take_display();
 	return 0;
+}
+
+int nx_av_display_wanted(void)
+{
+	return wanted;
+}
+
+void nx_av_display_released(void)
+{
+	ui_let_go = 1;
 }
 
 // No live view on the console (ADR 0023): want_frame and frame stay NULL.
@@ -130,11 +162,17 @@ static void read_display_conf(void)
 // operation-mode message there).
 void nx_av_poll_mode(void)
 {
+	// While the loading screen has the window its size is the UI's.
+	if (!started || !display_free)
+		return;
+	read_mode();
+}
+
+static void read_mode(void)
+{
 	u32 w = 0, h = 0;
 	int d;
 
-	if (!started)
-		return;
 	d = appletGetOperationMode() == AppletOperationMode_Console;
 	if (R_FAILED(nwindowGetDimensions(nwindowGetDefault(), &w, &h)) || !w || !h)
 		return;
@@ -510,13 +548,11 @@ void nx_av_init(void)
 	free(profile);
 }
 
-int nx_av_start(u64 cores)
+// The window becomes the guest's: its size before EGL makes a surface on it.
+static void take_display(void)
 {
 	Result rc;
 
-	if (started)
-		return 0;
-	// The window's size before EGL makes a surface on it.
 	stage_begin("display-mode");
 	rc = auto_mode ? nwindowSetModeDimensions(nwindowGetDefault(), 1280, 720, 1920, 1080)
 		       : nwindowSetDimensions(nwindowGetDefault(), hand_w, hand_h);
@@ -524,9 +560,21 @@ int nx_av_start(u64 cores)
 	if (R_FAILED(rc))
 		log_printf("display: the window's size was not set (0x%x)\n", rc);
 	display_free = 1;
-	started = 1;
-	nx_av_poll_mode();
+	read_mode();
 	log_printf("display: %ux%u%s\n", mode_w, mode_h, auto_mode ? " (auto: 1920x1080 when docked)" : "");
+}
+
+int nx_av_start(u64 cores, int ui_has_screen)
+{
+	if (started)
+		return 0;
+	started = 1;
+	if (ui_has_screen) {
+		ui_holds = 1;
+		log_printf("display: the loading screen keeps it until the game asks\n");
+	} else {
+		take_display();
+	}
 	if (R_SUCCEEDED(threadCreate(&audio_thread, audio_device, NULL, NULL, 0x10000, AUDIO_PRIO, -2))) {
 		svcSetThreadCoreMask(audio_thread.handle, -3, cores);
 		gx_know_thread(audio_thread.handle, "audio");

@@ -83,6 +83,17 @@ void log_vprintf(const char *fmt, va_list ap);
 // secret into two halves that neither match).
 void log_flush(void);
 
+// The tap (ADR 0031): the loading screen's view of the log, the last
+// LOG_TAP_LINES whole lines after the filter (redacted as in every sink),
+// each cut at LOG_TAP_WIDTH - 1 bytes. Lines are numbered from 1.
+// log_tap_read() copies the line numbered *seq into out and moves *seq on;
+// *seq 0 means "from now on": it is set past the last line and nothing is
+// copied. A line the ring no longer holds is skipped to the oldest it does.
+// Returns 1, or 0 when there is no new line. Any thread.
+#define LOG_TAP_LINES 64
+#define LOG_TAP_WIDTH 160
+int log_tap_read(uint64_t *seq, char *out, size_t cap);
+
 // Breadcrumbs around a risky step (C1). stage_begin writes and syncs
 // "STAGE <name> begin" before the step; stage_end writes and syncs
 // "STAGE <name> end rc=<rc>". A crash during the step leaves the begin

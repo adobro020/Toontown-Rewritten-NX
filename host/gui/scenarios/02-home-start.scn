@@ -1,0 +1,27 @@
+# The first screen is the login screen (ADR 0031): no notice, no "starting"
+# screen. Before the launcher is ready the television says so, the spinner
+# turns, and B does nothing.
+expect screen home
+expect focus "Username"
+expect spinner off
+wait 350
+expect spinner on
+expect text "Starting the launcher..."
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
+expect spinner off
+expect text "Test server"
+expect text "Loading the launcher..."
+guest {"type":"status","text":"nx2-adapter: fixture install folder emptied","severity":"info","source":"adapter"}
+expect text "fixture install"
+wait 400
+expect spinner on
+snap home-starting
+press B
+expect screen home
+expect nothing-sent
+guest {"type":"accounts","accounts":[]}
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+expect screen home
+expect text "Ready."
+expect nothing-sent

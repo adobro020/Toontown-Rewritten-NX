@@ -1,40 +1,61 @@
-# Cancelling: the keyboard's cancel returns to the prompt screen and sends
-# nothing; B (or the Cancel button) cancels the prompt; the result
-# "cancelled" returns to where the command started.
-config notice-accepted
+# Cancelling: the keyboard's cancel leaves the form as it was and sends
+# nothing; B (or the Cancel button) cancels a prompt the form cannot
+# answer; the result "cancelled" says so on the television.
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"accounts","accounts":[]}
 guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
-press A
-expect sent "command":"play"
-guest {"type":"prompt","id":1,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
 keyboard cancel
 press A
 expect keyboard username
-expect screen prompt
-expect focus "Type username"
+expect screen home
+expect focus "Username"
+expect nothing-sent
+keyboard "fixture-user"
+tap "Username"
+keyboard cancel
+tap "Password"
+expect keyboard password
+expect nothing-sent
+# GO with no password asks for it; cancelled, nothing is sent.
+keyboard cancel
+tap "GO"
+expect keyboard password
+expect nothing-sent
+tap "Remember Me"
+keyboard "Can-cel-Pa55"
+tap "GO"
+expect sent "command":"play"
+guest {"type":"prompt","id":1,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
+expect sent "id":1 "value":"fixture-user"
+guest {"type":"prompt","id":2,"kind":"secret","purpose":"password","label":"Enter password","context":[],"max_length":256}
+expect sent "id":2
+guest {"type":"prompt","id":3,"kind":"secret","purpose":"token","label":"Enter token","context":[],"max_length":256}
+expect screen token
+keyboard cancel
+press A
+expect keyboard password
+expect screen token
 expect nothing-sent
 press B
-expect sent "id":1 "cancel":true
+expect sent "id":3 "cancel":true
 guest {"type":"result","command":"play","outcome":"cancelled"}
 guest {"type":"ready"}
 expect screen home
-expect text "Cancelled. Nothing was changed."
+expect text "Cancelled."
 snap home-cancelled
 # The same by touch: the Cancel button, and B's hint in the footer.
-tap "Log in"
+keyboard "Can-cel-Pa55"
+tap "GO"
 expect sent "command":"play"
-guest {"type":"prompt","id":2,"kind":"secret","purpose":"password","label":"Enter password","context":[],"max_length":256}
-keyboard cancel
-tap "Type password"
-expect keyboard password
-expect nothing-sent
+guest {"type":"prompt","id":4,"kind":"secret","purpose":"token","label":"Enter token","context":[],"max_length":256}
 tap "Cancel"
-expect sent "id":2 "cancel":true
+expect sent "id":4 "cancel":true
 guest {"type":"result","command":"play","outcome":"cancelled"}
 guest {"type":"ready"}
-tap "Log in"
+keyboard "Can-cel-Pa55"
+tap "GO"
 expect sent "command":"play"
-guest {"type":"prompt","id":3,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
+guest {"type":"prompt","id":5,"kind":"secret","purpose":"token","label":"Enter token","context":[],"max_length":256}
 tap "B Cancel"
-expect sent "id":3 "cancel":true
+expect sent "id":5 "cancel":true

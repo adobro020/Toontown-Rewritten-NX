@@ -34,7 +34,7 @@ cc_one() {   # cc_one <source> [flags...]
 	"$CC" "${FLAGS[@]}" "${@:2}" -c "$1" -o "$o"
 	objs+=("$o")
 }
-for f in gq.c json.c tk_canvas.c tk_text.c tk_widgets.c tk_qr.c tk_png.c ui.c ui_screens.c frametime.c; do
+for f in gq.c json.c tk_canvas.c tk_text.c tk_widgets.c tk_qr.c tk_png.c ui.c ui_screens.c ui_art.c frametime.c; do
 	cc_one "$GUI/$f" "${OURS[@]}"
 done
 cc_one "$ROOT/host/platform/log.c" "${OURS[@]}"

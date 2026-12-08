@@ -37,6 +37,7 @@ this protocol instead, and so does the game start.
 | `stage` | `stage` (`login`) | the login API said yes (after ToonGuard, 2FA and the queue): the launcher checks for updates next. For the host's last-session record (ADR 0019); no screen changes (Phase 9) |
 | `queue` | `position`, `eta` (integers, the API's values; `null` if absent), or `done: true` | the login API answered `delayed` (before upstream prints its position), or answered something else after being delayed (adapter 0.6.0) |
 | `link` | `url` | the launcher asked to open a web page (only its text menu does; not offered) |
+| `news` | `title`, `author`, `date`, `body` (plain text from the post's HTML, at most 3,500 characters), `source` (`cache`/`live`) | the game's latest news post for the login screen (ADR 0031): from a thread of the adapter's own, so **at any time**, before or after `ready`; the cached post first, then the live one. A host treats it as passive. `NX2_NEWS=0` turns it off (tests that count connections) |
 | `handoff` | `id`, `engine`, `cwd`, `exec`, `interpreter` (runtime counters) | the game is about to start; wait for the host's answer |
 | `result` | `command`, `outcome` (`ok`/`failed`/`cancelled`) | a command ended (a `play` that started the game never sends it) |
 | `fatal` | `text` | the adapter cannot go on; it exits 1 after this line |
@@ -115,7 +116,8 @@ happens (no request, no settings write, no game start).
    the read-only image (never a file under `data/`, `game/` or `cache/`).
 3. It sends `handoff` (no secret: paths and the runtime's counters) and waits.
 4. The host answers `value: true` to go ahead (or `cancel`: `result`
-   `cancelled`).
+   `cancelled`). The console's UI answers as soon as its loading screen is
+   up and keeps the screen until the game asks for it (ADR 0031).
 5. The adapter changes to the install directory and calls
    `os.execve(<exec>, [<exec>, <engine>], environ)`: the engine replaces the
    interpreter in place (ADR 0009). The cookie is in that environment and

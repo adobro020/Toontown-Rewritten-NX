@@ -8,9 +8,14 @@
 // At start, after bridge_init(): the card's display and controller settings,
 // the gl, audio and input namespaces.
 void nx_av_init(void);
-// The screen is the guest's from now on (no login UI, or the UI has handed
-// over): the window's size, the audio and input threads. 0.
-int nx_av_start(uint64_t cores);
+// The guest's audio and input threads, and its screen: now (ui_has_screen
+// 0: no login UI), or, with the loading screen up (ADR 0031), when the
+// game's first GL call asks for it and the UI has let it go. 0.
+int nx_av_start(uint64_t cores, int ui_has_screen);
+// The loading screen's side of that (gui_nx_config): whether the game asks
+// for the screen, and that the UI has released it.
+int nx_av_display_wanted(void);
+void nx_av_display_released(void);
 // On the main thread, every few frames: a dock or undock (with "auto").
 void nx_av_poll_mode(void);
 // At each program's end: frames, audio and its underruns, input.

@@ -79,7 +79,7 @@ GUEST_PY = "/opt/python/bin/python3.12"
 GUEST_ADAPTER = "/opt/ttr-nx2/adapter/nx2_launcher.py"
 GUEST_STUB = "/opt/ttr-nx2/tests/stub-engine"
 PASSIVE = {"status", "progress", "accounts", "settings", "ready", "result", "hello", "link",
-           "queue", "plan", "stage"}
+           "queue", "plan", "stage", "news"}   # news: its own thread, any time (ADR 0031)
 REDACTED = "[REDACTED]"
 
 

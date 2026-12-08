@@ -13,7 +13,7 @@
 //       user's side and waits for screens ("await").
 //
 // Script lines (# comments):
-//   config notice-accepted          before the UI starts: ui.json says so
+//   config notice-accepted          (kept for old scripts: there is no notice now)
 //   config last-session "<text>"    before the UI starts: the previous session
 //                                   did not end cleanly (ADR 0019)
 //   config report ok|fails          what "Save a report" does (default ok)
@@ -26,6 +26,11 @@
 //   wait MS | sleep MS              frames for MS / HOME or sleep for MS
 //   size W H | theme dark|light | free-space N | storage D G C L
 //   frame-text "<text>" | release | contrast
+//   loading hold|go                 whether the game wants the screen yet
+//                                   (after the handoff; default go: at once)
+//   log-line "<text>"               a line of the runtime's log, for the
+//                                   loading screen
+//   counts BLOCKS BYTES             Box64's recompiler so far
 //   snap <name>                     DIR/<name>.png
 //   expect screen <name> | focus "<label>" | text "<s>" | no-text "<s>"
 //   expect keyboard password|username|text | keyboard-calls N
@@ -86,6 +91,10 @@ static struct {
     char prompt_kind[16];
     long long free_space, storage[4];
     int last_flags, quit, released;
+    int hold_display;
+    char tap[64][160];
+    int ntap;
+    unsigned long long blocks, bytes;
     gq inbound;
     int snaps, eof;
 } R;
@@ -180,6 +189,22 @@ static int host_save_report(void *ctx, char *where, size_t cap)
     snprintf(where, cap, "/switch/ttr-nx2/logs/report-%d.txt", R.reports);
     return 0;
 }
+static int host_log_line(void *ctx, uint64_t *seq, char *out, size_t cap)
+{
+    (void)ctx;
+    if (*seq >= (uint64_t)R.ntap)
+        return 0;
+    snprintf(out, cap, "%s", R.tap[*seq]);
+    (*seq)++;
+    return 1;
+}
+static void host_counts(void *ctx, unsigned long long *blocks, unsigned long long *bytes)
+{
+    (void)ctx;
+    *blocks = R.blocks;
+    *bytes = R.bytes;
+}
+static int host_display_wanted(void *ctx) { (void)ctx; return !R.hold_display; }
 static void host_storage_start(void *ctx) { (void)ctx; }
 static int host_storage_poll(void *ctx, long long out[4])
 {
@@ -235,7 +260,8 @@ static void ensure_ui(void)
     ui_host host = {
         .ctx = NULL, .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
         .storage_start = host_storage_start, .storage_poll = host_storage_poll, .now_ns = host_now,
-        .save_report = host_save_report,
+        .save_report = host_save_report, .log_line = host_log_line, .loading_counts = host_counts,
+        .display_wanted = host_display_wanted,
     };
     ui_config cfg = {
         .width = R.w, .height = R.h, .dark = R.dark, .data_dir = R.data_dir,
@@ -245,15 +271,6 @@ static void ensure_ui(void)
 
     if (R.u)
         return;
-    if (R.notice_ok) {
-        char path[600];
-        snprintf(path, sizeof(path), "%s/ui.json", R.data_dir);
-        FILE *f = fopen(path, "w");
-        if (f) {
-            fprintf(f, "{\"notice\":%d}\n", UI_NOTICE_VERSION); /* game_log: the UI's default */
-            fclose(f);
-        }
-    }
     if (tk_canvas_init(&R.canvas, R.w, R.h)) {
         fail("no memory for the canvas");
         exit(2);
@@ -570,6 +587,18 @@ static void step(char *text)
         ui_released(R.u);
         R.released = 1;
         tk_text_init();
+    } else if (!strcmp(a[0], "game-ended")) {
+        ensure_ui();
+        ui_game_ended(R.u);
+        frame();
+    } else if (!strcmp(a[0], "loading") && n > 1) {
+        R.hold_display = !strcmp(a[1], "hold");
+    } else if (!strcmp(a[0], "log-line") && n > 1) {
+        if (R.ntap < 64)
+            snprintf(R.tap[R.ntap++], sizeof(R.tap[0]), "%s", a[1]);
+    } else if (!strcmp(a[0], "counts") && n > 2) {
+        R.blocks = strtoull(a[1], NULL, 10);
+        R.bytes = strtoull(a[2], NULL, 10);
     } else if (!strcmp(a[0], "contrast")) {
         const tk_theme *themes[] = { &tk_dark, &tk_light };
         for (int i = 0; i < 2; i++) {
@@ -585,6 +614,20 @@ static void step(char *text)
         expect(a, n);
     } else if (!strcmp(a[0], "await") && n > 2 && !strcmp(a[1], "screen")) {
         await_screen(a[2], n > 3 ? atoi(a[3]) : 60);
+    } else if (!strcmp(a[0], "await") && n > 2 && !strcmp(a[1], "text")) {
+        // The login screen shows the launcher's lines on the television:
+        // waiting for a line, as for a screen.
+        uint64_t until = clock_now() + (uint64_t)(n > 3 ? atoi(a[3]) : 60) * 1000000000ULL;
+        for (;;) {
+            frame();
+            ui_render(R.u, &R.canvas);
+            if (tk_seen(a[2]))
+                break;
+            if (clock_now() > until) {
+                fail("text \"%s\" did not come (screen %s)", a[2], ui_screen_name(R.u));
+                break;
+            }
+        }
     } else if (!strcmp(a[0], "await") && n > 1 && !strcmp(a[1], "eof")) {
         uint64_t until = clock_now() + (uint64_t)(n > 2 ? atoi(a[2]) : 60) * 1000000000ULL;
         while (!R.eof && clock_now() < until)

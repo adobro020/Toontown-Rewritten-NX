@@ -33,7 +33,17 @@ and I run `make deploy-play`. Then close Sphaira and **close the game**
 ## 2. Play test (about 20 minutes)
 
 Start Toy Story: Retro Roundup! holding **R**, start **TTR NX2
-(unofficial)**, log in, pick your toon. Then, noting the time at each:
+(unofficial)**. The first screen is the new login screen (ADR 0031): check,
+and note, each of these:
+
+| # | Check | Note |
+|---|---|---|
+| L1 | The news board shows a post (title, date, text); the television says "Starting the launcher…", then "Ready." | news shown? how long until Ready |
+| L2 | Type your username and password into the form (Remember Me on), press **GO** | the login goes through on the same screen; queue or update lines on the television |
+| L3 | After "Starting the game…" the television fills with log lines and an amber "Box64: … blocks" line that grows, until the game's own screen appears | no black screen? how long the lines ran |
+| L4 | Next start (step 4 or 6 restarts the app): your username and dots are already in the form; GO alone logs in | prefilled? |
+
+Then pick your toon and, noting the time at each:
 
 | # | Do | Note |
 |---|---|---|
@@ -91,9 +101,18 @@ Start the game holding R, open Sphaira with its FTP server on, and say
 
 - the table from step 2 with pass or fail and notes;
 - your times for each step;
-- what you saw at steps 4, 5 and 6.
+- what you saw at steps 4, 5 and 6;
+- the notes for L1–L4 (a phone photo of the login screen and of the
+  loading lines helps; **cover the username** if you take one).
 
 ## What I check in the logs
+
+- The login screen: `ui: <- news (live)`, `ui: login from the form`, the
+  answers sent `(secret, from the form)`, and no password, typed or saved,
+  anywhere (`tools/scan-logs.sh`).
+- The loading screen: `ui: handoff answered; the loading screen stays up`,
+  then `gl: the game asks for the screen`, `ui: released`, and the host
+  heap before and after; the time between them is what the screen covered.
 
 - The frame rate (`av: … fps`) in each part of step 2, against the
   targets (quiet playground 30, busy places and battle, trolley, fishing

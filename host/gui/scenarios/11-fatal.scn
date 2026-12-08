@@ -1,6 +1,5 @@
 # Launcher stopped (screen 16): the fatal message, the guest's pipe closing,
 # and an adapter speaking another protocol. Quit ends the process.
-config notice-accepted
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
 guest {"type":"fatal","text":"launcher.json keeps passwords in an OS keyring, which this console does not have."}
 expect screen fatal

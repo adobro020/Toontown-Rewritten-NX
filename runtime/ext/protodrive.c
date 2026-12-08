@@ -49,7 +49,7 @@ static const char *prog_name = "?";
 static void (*on_fail)(const char *line);
 
 static const char *const passive[] = { "status", "progress", "accounts", "settings", "ready",
-				       "result", "hello", "link", "queue", "plan", "stage" };
+				       "result", "hello", "link", "queue", "plan", "stage", "news" };
 
 static void fail(const char *fmt, const char *a, const char *b)
 {

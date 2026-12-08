@@ -98,6 +98,7 @@
 static Mutex mem_lock;
 static volatile int ran_out;         // memory was refused (for the log)
 static volatile int finished;        // the list is done: the main thread may leave
+static volatile int exit_code;       // the last program's (the loading screen: ADR 0031)
 static volatile int kernel_up;       // the kernel started: the probe may ask it
 static int ui_used;                  // a program of the list was the login UI's (@ui)
 static volatile int status_failed = -1, status_total;
@@ -1466,6 +1467,7 @@ void host_exit(int code)
 	log_printf("gx: exit %d\n", code);
 	stage_begin("finished");
 	log_flush();
+	exit_code = code;
 	finished = 1;
 	// Other guest threads are left alone: Horizon cannot stop them, and
 	// the main thread ends the whole process.
@@ -1756,6 +1758,7 @@ static void fail_run(const char *what)
 	status_failed = -2;
 	session_end(-2);
 	log_flush();
+	exit_code = -2;
 	finished = 1;
 	for (;;)
 		svcSleepThread(1000000000ULL);
@@ -2019,11 +2022,25 @@ static int save_report(char *where, size_t cap)
 	return -1;
 }
 
+// The loading screen's count line (ADR 0031): Box64's publishes of new code
+// so far (one per translated block, and a few small ones that link blocks
+// up) and their bytes, from the jit namespace's statistics.
+static void loading_counts(unsigned long long *blocks, unsigned long long *bytes)
+{
+	struct nx2host_jit_stats st;
+
+	jit_service_stats(&st);
+	*blocks = st.publishes;
+	*bytes = st.published;
+}
+
 int main(int argc, char **argv)
 {
 	static Thread watchdog_thread, probe_thread;
 	static char version[64], last_words[512];
-	gui_nx_config gui = { .send = ui_send, .version = version, .app_dir = APP_DIR, .save_report = save_report };
+	gui_nx_config gui = { .send = ui_send, .version = version, .app_dir = APP_DIR, .save_report = save_report,
+			      .loading_counts = loading_counts, .display_wanted = nx_av_display_wanted,
+			      .display_released = nx_av_display_released };
 	int ui;
 	long long log_offset;
 	struct stat log_st;
@@ -2088,7 +2105,7 @@ int main(int argc, char **argv)
 		// Phase 8's display, input and audio tests: no login, the screen
 		// is the guest's from the start.
 		log_printf("gx: the display list: no login UI\n");
-		nx_av_start(cores);
+		nx_av_start(cores, 0);
 		while (appletMainLoop() && !finished) {
 			nx_av_poll_mode();
 			svcSleepThread(50000000ULL);
@@ -2100,16 +2117,33 @@ int main(int argc, char **argv)
 		ui = gui_nx_run(&gui);
 	}
 	if (ui == 1) {
-		// The game's turn: the UI is gone for good, the screen, sound and
-		// controls are the guest's. The test list ends when the stub engine
-		// does; then back to the HOME menu (C9).
-		log_printf("gx: handed over; waiting for the list to end\n");
-		nx_av_start(cores);
+		// The game's turn: sound and controls are the guest's now; the
+		// screen stays the loading screen's (ADR 0031) until the game's
+		// first GL call asks for it. The test list ends when the stub
+		// engine does; then back to the HOME menu (C9).
+		int ui_end = -1;
+
+		log_printf("gx: handed over; the loading screen stays until the game asks for the screen\n");
+		nx_av_start(cores, 1);
 		while (appletMainLoop() && !finished) {
 			nx_av_poll_mode();
+			if (ui_end < 0 && (ui_end = gui_nx_poll_end()) >= 0)
+				log_printf("gx: the loading screen is gone (%s)\n", ui_end ? "the game has the screen"
+										   : "closed");
+			if (ui_end == 0)
+				break;
 			svcSleepThread(50000000ULL);
 		}
-		if (!finished) {
+		if (finished && ui_end < 0 && (exit_code || status_failed)) {
+			// The game failed before it took the screen: its last lines stay
+			// on the loading screen until a button closes it. (A clean end
+			// there is the stub engine of a test list: no wait.)
+			log_printf("gx: the game ended behind the loading screen (exit %d)\n", exit_code);
+			gui_nx_game_ended();
+			while (appletMainLoop() && (ui_end = gui_nx_poll_end()) < 0)
+				svcSleepThread(50000000ULL);
+		}
+		if (!finished && ui_end != 0) {
 			// The system closed the app (HOME's close, the power menu)
 			// while the game ran: the next start says so.
 			log_printf("gx: the system closed the app while the game ran\n");

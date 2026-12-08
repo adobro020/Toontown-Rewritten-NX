@@ -291,9 +291,52 @@ static int tcp_sink = -1;
 static char *mem_buf;
 static size_t mem_cap, mem_len;
 
+// The tap's ring (log.h): whole lines only, filled from the filter's output.
+static char tap[LOG_TAP_LINES][LOG_TAP_WIDTH];
+static char tap_cur[LOG_TAP_WIDTH];
+static size_t tap_len;
+static uint64_t tap_next = 1;   // the number the next whole line gets
+
+static void tap_out(const char *data, size_t len)
+{
+    for (size_t i = 0; i < len; i++) {
+        if (data[i] == '\n') {
+            memcpy(tap[tap_next % LOG_TAP_LINES], tap_cur, tap_len);
+            tap[tap_next % LOG_TAP_LINES][tap_len] = 0;
+            tap_next++;
+            tap_len = 0;
+        } else if (tap_len < LOG_TAP_WIDTH - 1) {
+            tap_cur[tap_len++] = data[i];
+        }
+    }
+}
+
+int log_tap_read(uint64_t *seq, char *out, size_t cap)
+{
+    int got = 0;
+
+    if (!started || !cap)
+        return 0;
+    LOG_LOCK(&lock);
+    if (*seq == 0) {
+        *seq = tap_next;
+    } else {
+        if (tap_next > LOG_TAP_LINES && *seq < tap_next - LOG_TAP_LINES)
+            *seq = tap_next - LOG_TAP_LINES;
+        if (*seq < tap_next) {
+            snprintf(out, cap, "%s", tap[*seq % LOG_TAP_LINES]);
+            (*seq)++;
+            got = 1;
+        }
+    }
+    LOG_UNLOCK(&lock);
+    return got;
+}
+
 static void sink_out(void *ctx, const char *data, size_t len)
 {
     (void)ctx;
+    tap_out(data, len);
     if (file_sink) {
         fwrite(data, 1, len, file_sink);
         // Flushed after every line: a fault keeps nothing in our buffers (C1).
@@ -387,6 +430,9 @@ void log_shutdown(void)
     // The filter's buffer may hold the start of a secret's line.
     LOG_LOCK(&lock);
     wipe(&filter, sizeof(filter));
+    wipe(tap, sizeof(tap));
+    wipe(tap_cur, sizeof(tap_cur));
+    tap_len = 0;
     log_redactor_init(&filter, sink_out, NULL);
     LOG_UNLOCK(&lock);
 }

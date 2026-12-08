@@ -1,0 +1,22 @@
+# The game stops behind the loading screen (ADR 0031): its last lines stay
+# on the television with the reason, nothing more is drawn moving, and a
+# button closes the app; the UI never asks for the release.
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
+guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+loading hold
+press A
+expect sent "command":"play" "account":1
+guest {"type":"handoff","id":9,"engine":"/mnt/game/TTREngine","cwd":"/mnt/game","exec":"/opt/box64/bin/box64","interpreter":{"threads":2}}
+wait 16
+expect sent "id":9 "value":true
+log-line "[30.000] [2] Traceback (most recent call last):"
+log-line "[30.001] [2] ImportError: no module named x"
+game-ended
+expect text "ImportError: no module"
+expect text "error: the game stopped"
+expect text "Press A or touch the"
+snap loading-stopped
+press B
+expect quit

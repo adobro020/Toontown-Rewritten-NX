@@ -1,8 +1,7 @@
 # Touch only: every step is a tap on what is drawn. An update from a build
 # with a master password (ADR 0012) asks it one last time at the start, to
-# move the saved accounts into the account file (ADR 0026); then a saved
-# account logs in without any question.
-config notice-accepted
+# move the saved accounts into the account file (ADR 0026); then the saved
+# account is in the form, and GO logs in without any question.
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
 guest {"type":"status","text":"Saved accounts no longer need a master password. Type it one last time to move them into the app's account file.","severity":"info","source":"adapter"}
 guest {"type":"prompt","id":1,"kind":"secret","purpose":"master_password","label":"Enter your master password","context":[],"max_length":256}
@@ -13,16 +12,19 @@ keyboard "Master-Key-77"
 tap "Type master password"
 expect keyboard password
 expect sent "id":1 "value":"Master-Key-77"
+expect screen home
 guest {"type":"status","text":"1 saved account(s) moved. No master password is needed any more.","severity":"info","source":"adapter"}
 guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
 guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
-tap "Play as fixture-user"
+expect text "fixture-user"
+tap "GO"
 expect sent "command":"play" "account":1
 guest {"type":"status","text":"Requesting login...","severity":"info","source":"launcher"}
 guest {"type":"handoff","id":2,"engine":"/mnt/game/TTREngine","cwd":"/mnt/game","exec":"/opt/box64/bin/box64","interpreter":{"threads":2}}
 expect screen handoff
 wait 16
+expect sent "id":2 "value":true
 expect release
 release
-expect sent "id":2 "value":true
+expect nothing-sent

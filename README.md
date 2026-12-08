@@ -30,6 +30,17 @@ design.
   kaiHEN supports.
 - Toontown Rewritten may not support or permit playing this way.
 
+## Saved accounts and the news
+
+- **Remember Me** (on by default) keeps the account's password on the SD
+  card so the login screen can fill it in next time. It is kept in a
+  scrambled file, not under a password of yours: **anyone with the card can
+  read it**. Turn Remember Me off to type the password each time; the
+  account is then removed from the card.
+- The login screen shows Toontown Rewritten's latest news post. To get it
+  the app asks Toontown Rewritten's public news page once per start, a
+  request the PC launcher this project runs does not make.
+
 ## The console's network address
 
 The game reads the network card's address, as it does on a PC. Its card

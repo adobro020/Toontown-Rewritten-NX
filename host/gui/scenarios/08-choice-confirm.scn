@@ -1,14 +1,11 @@
-# Choose an account (screen 7) and confirm (screen 8): rows answer their
-# value, Yes and No answer true and false, B cancels.
-config notice-accepted
+# Choose an account (screen 7) and confirm (screen 8), from Settings: the
+# form does not answer these (ADR 0031); rows answer their value, Yes and
+# No answer true and false, B cancels.
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
 guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"},{"number":2,"username":"second-toon"}]}
 guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":2,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
-press DOWN
-press RIGHT
-expect focus "Settings"
-press A
+tap "Settings"
 expect screen settings
 press DOWN
 expect focus "Change a saved account's password"
