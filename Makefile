@@ -397,12 +397,13 @@ test-nx2like: bench-build rootfs
 # The same suites as the Switch 1 would run them (ADR 0032): nx2-like, under
 # qemu-user as a Cortex-A57 (an instruction the A57 lacks is SIGILL), with the
 # Switch 1's memory and three cores (tests/bench/gx-a57.sh). Slower than
-# native: the timeouts are four times as long.
+# native: the timeouts are four times as long. Box64 with its recompiler
+# only, the profile the console runs: in the interpreter profile, x64-bench
+# makes qemu itself hold more than a 6 GB VM has (ADR 0032).
 test-nx1like: bench-build rootfs image-bench-nx1
 	$(DOCKER_RUN) --cpus 3 $(NX1_IMAGE) tests/bench/run.sh nx1like
 	$(DOCKER_RUN) --cpus 3 $(PY_ENV) $(NX1_IMAGE) tests/bench/python.sh nx1like
 	$(DOCKER_RUN) --cpus 3 $(NX1_IMAGE) tests/bench/box64.sh nx1like
-	$(DOCKER_RUN) --cpus 3 -e PROFILE=interpreter $(NX1_IMAGE) tests/bench/box64.sh nx1like
 
 # Phase 10's verification of the recompiler (docs/jit-design.md §12), in
 # nx2-like mode: every x86 instruction of the list and the suite run by the

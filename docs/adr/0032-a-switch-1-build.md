@@ -66,6 +66,22 @@ Checks without a console:
   instruction the A57 lacks, anywhere (Box64's generated code included), is
   SIGILL there.
 
+Results on the Mac (2026-12-07/08, build of this ADR's commit):
+
+| Check | Result |
+|---|---|
+| `tools/check_a57.py`, Switch 1 program and LKL | 2,187,472 and 1,073,542 instructions, none an A57 lacks |
+| the same, Switch 2 program (control) | 1,486 found (LSE, `ldapr`; OunceVK's code) |
+| `run.sh nx1like` (gx's tests, the list, C1-C4 and C6 violations) | 25 passed, 0 failed |
+| `python.sh nx1like` (the launcher's Python, crypto, TLS, patching) | 10 passed, 0 failed |
+| `box64.sh nx1like`, recompiler | 21 passed, 0 failed; staged JIT: 51 runs, 0 violations |
+| `box64.sh nx1like`, interpreter | 18 passed; `x64-bench` and the list that holds it killed by the VM's out-of-memory killer: qemu itself at 5.7 GB, the guest's committed memory at most 198 MB. A limit of the emulator on a 6 GB VM, not of the A57; not in `make test-nx1like` |
+
+Two things found on the way were the test setup's, not the Switch 1's:
+the Argon2id known answer was computed from strings the rename changed, and
+qemu ran Box64's recompiled code from stale translations until the bench
+JIT told it to drop them (`GX_QEMU_TB_FLUSH`, `runtime/host/bench_jit.c`).
+
 ## Consequences
 
 - Two NROs from one tree; the SD card layout is the same
