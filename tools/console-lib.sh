@@ -15,10 +15,13 @@
 # (/sdmc:/ for the SD card, beside the system's own: /bis_system:/, ...).
 # CONSOLE_SD_ROOT says which: empty, or exactly /sdmc:. Nothing else is
 # accepted, so no transfer can reach another storage. Every remote path is
-# built by remote_path(), which keeps it under <SD card>/switch/Toontown-Rewritten-NX/
-# (CLAUDE.md rule 6).
+# built by remote_path(), which keeps it under the app's folder on the SD card
+# (CLAUDE.md rule 6). The folder depends on the console (ADR 0032):
+# SWITCH=1 is <SD card>/switch/Toontown-Rewritten-NX/, SWITCH=2 (the default)
+# <SD card>/switch/Toontown-Rewritten-NX2/. Nothing else is accepted.
 
-REMOTE_ROOT=/switch/Toontown-Rewritten-NX
+APP_FOLDER=Toontown-Rewritten-NX2
+REMOTE_ROOT=/switch/$APP_FOLDER
 
 console_die() {
     echo "$(basename "$0"): $*" >&2
@@ -33,7 +36,7 @@ console_load() {
         while IFS='=' read -r key value; do
             case "$key" in
             '' | \#*) continue ;;
-            CONSOLE_IP | CONSOLE_PORT | CONSOLE_SD_ROOT | FTP_USER | FTP_PASS | LOGSERVER_HOST | LOGSERVER_PORT) ;;
+            CONSOLE_IP | CONSOLE_PORT | CONSOLE_SD_ROOT | SWITCH | FTP_USER | FTP_PASS | LOGSERVER_HOST | LOGSERVER_PORT) ;;
             *) console_die "tools/console.local: unknown key '$key'" ;;
             esac
             value=${value%$'\r'}
@@ -53,13 +56,18 @@ console_load() {
         [ "$CONSOLE_PORT" -gt 65535 ]; then
         console_die "PORT must be 1-65535, got '$CONSOLE_PORT'"
     fi
+    case "${SWITCH:-2}" in
+    1) APP_FOLDER=Toontown-Rewritten-NX ;;
+    2) APP_FOLDER=Toontown-Rewritten-NX2 ;;
+    *) console_die "SWITCH must be 1 or 2, got '$SWITCH'" ;;
+    esac
     case "${CONSOLE_SD_ROOT:-}" in
-    '' | /sdmc:) REMOTE_ROOT=${CONSOLE_SD_ROOT:-}/switch/Toontown-Rewritten-NX ;;
+    '' | /sdmc:) REMOTE_ROOT=${CONSOLE_SD_ROOT:-}/switch/$APP_FOLDER ;;
     *) console_die "CONSOLE_SD_ROOT must be empty or /sdmc:, got '$CONSOLE_SD_ROOT'" ;;
     esac
 }
 
-# remote_path REL: REL under /switch/Toontown-Rewritten-NX, or exit. No "..", no absolute
+# remote_path REL: REL under the app's folder, or exit. No "..", no absolute
 # paths, only plain file-name characters.
 remote_path() {
     local rel=$1

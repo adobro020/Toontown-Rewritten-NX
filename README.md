@@ -30,9 +30,11 @@ and phases and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design.
 | Console | File | Built by | Tested |
 |---|---|---|---|
 | Switch 1, Atmosphère | `build/nx/Toontown-Rewritten-NX.nro` | `make nro1` | **never on a console**: only an instruction check for its Cortex-A57 and the bench run under qemu as one (`make test-nx1like`) |
-| Switch 2, kaiHEN | `build/nx2/Toontown-Rewritten-NX.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
+| Switch 2, kaiHEN | `build/nx2/Toontown-Rewritten-NX2.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
 
-Both use the same `rootfs.ext4` and the same folder on the SD card. See
+Both use the same `rootfs.ext4`. Each has its own name and folder on the SD
+card: `Toontown-Rewritten-NX` on the Switch 1, `Toontown-Rewritten-NX2` on the
+Switch 2. See
 [ADR 0032](docs/adr/0032-a-switch-1-build.md).
 
 ## Installing
@@ -40,25 +42,31 @@ Both use the same `rootfs.ext4` and the same folder on the SD card. See
 There are no releases yet; build the files (below), then put on the SD card:
 
 ```
-sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   (from build/nx/ or build/nx2/)
-sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4
+Switch 1:  sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro     (from build/nx/)
+           sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4
+Switch 2:  sdmc:/switch/Toontown-Rewritten-NX2/Toontown-Rewritten-NX2.nro   (from build/nx2/)
+           sdmc:/switch/Toontown-Rewritten-NX2/rootfs.ext4
 ```
+
+Below, `<app>` is `Toontown-Rewritten-NX` on a Switch 1 and
+`Toontown-Rewritten-NX2` on a Switch 2.
 
 Start it from the Homebrew Menu. On a Switch 1, start the Homebrew Menu in a
 game's place (hold R while starting a game), not from the album: the app needs
 the memory a game gets. The first start downloads the game (about 700 MB)
-into `sdmc:/switch/Toontown-Rewritten-NX/game/`. Controls:
+into `sdmc:/switch/<app>/game/`. Controls:
 [`docs/controls.md`](docs/controls.md).
 
-**Upgrading from an install made before 2026-12-07:** the folder used to be
-`sdmc:/switch/ttr-nx2/`. Rename it to `Toontown-Rewritten-NX` on the SD card
-before starting the new build, to keep the saved account, the network
-address and the settings.
+**Upgrading a Switch 2 install:** the folder used to be
+`sdmc:/switch/ttr-nx2/` (before 2026-12-07), then
+`sdmc:/switch/Toontown-Rewritten-NX/`. Rename it to `Toontown-Rewritten-NX2`
+on the SD card, and delete the old `.nro` in it, before starting the new
+build, to keep the saved account, the network address and the settings.
 
 ## Risks you accept by using homebrew
 
 - Atmosphère's and kaiHEN's authors warn that homebrew has full system access
-  and can brick a console. This project only reads and writes under `sdmc:/switch/Toontown-Rewritten-NX/`.
+  and can brick a console. This project only reads and writes under `sdmc:/switch/<app>/`.
 - A console used for homebrew may lose access to Nintendo's online services.
 - Do not update your console's firmware without checking which versions
   Atmosphère (Switch 1) or kaiHEN (Switch 2) supports.
@@ -81,7 +89,7 @@ The game reads the network card's address, as it does on a PC. Its card
 here is a software one (a TAP device, as a Linux container's is a veth), with
 no hardware address of its own. Each install makes its own random address for
 it the first time it starts and keeps it in
-`sdmc:/switch/Toontown-Rewritten-NX/data/net-address`: a locally assigned address, taken
+`sdmc:/switch/<app>/data/net-address`: a locally assigned address, taken
 from nothing on your console. It is never written to a log or shown.
 Deleting the file (or `data/`) gives the install a new one.
 ([ADR 0028](docs/adr/0028-each-install-its-own-network-card-address.md),

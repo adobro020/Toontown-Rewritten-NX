@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Copies sdmc:/switch/Toontown-Rewritten-NX/logs/ from the console (Sphaira's FTP
+# Copies the app folder's logs/ (sdmc:/switch/Toontown-Rewritten-NX2/, or
+# Toontown-Rewritten-NX/ with SWITCH=1) from the console (Sphaira's FTP
 # server) into build/console-logs/<date-time>/ (git-ignored). Nothing on the
 # console is changed or deleted. With a folder under the app's (Phase 8:
 # data/nx2-test/frames, the frame captures), that folder instead, into
 # build/console-logs/<date-time>-<its last name>/.
 #
 #   tools/pull-logs.sh [folder]
-#   make logs IP=<console> [PORT=<ftp port>]
+#   make logs IP=<console> [PORT=<ftp port>] [SWITCH=1]
 #   make frames IP=<console>
 #
 # Read what comes back before committing any of it under docs/hardware/:

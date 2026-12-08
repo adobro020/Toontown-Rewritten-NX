@@ -51,7 +51,7 @@ class DeployTools(unittest.TestCase):
         lftp.chmod(lftp.stat().st_mode | stat.S_IEXEC)
         self.env = dict(os.environ, PATH=f"{bindir}:{os.environ['PATH']}",
                         FAKE_LFTP_DIR=str(self.tmp))
-        for key in ("CONSOLE_IP", "CONSOLE_PORT", "CONSOLE_SD_ROOT", "FTP_USER", "FTP_PASS",
+        for key in ("CONSOLE_IP", "CONSOLE_PORT", "CONSOLE_SD_ROOT", "SWITCH", "FTP_USER", "FTP_PASS",
                     "LOGSERVER_HOST", "LOGSERVER_PORT"):
             self.env.pop(key, None)
 
@@ -75,10 +75,29 @@ class DeployTools(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         script = self.script()
         self.assertIn("open -p 1337 192.0.2.10", script)
-        self.assertIn('-o "/switch/Toontown-Rewritten-NX/probe.nro"', script)
+        self.assertIn('-o "/switch/Toontown-Rewritten-NX2/probe.nro"', script)
         for line in script.splitlines():
             if line.startswith(("put ", "mkdir ")):
-                self.assertIn("/switch/Toontown-Rewritten-NX", line, line)
+                self.assertIn("/switch/Toontown-Rewritten-NX2", line, line)
+
+    def test_switch_1_uses_its_own_folder(self) -> None:
+        # The SD folder is the console's (ADR 0032): Toontown-Rewritten-NX2 on
+        # a Switch 2 (the default), Toontown-Rewritten-NX on a Switch 1.
+        run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10", SWITCH="1")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        script = self.script()
+        self.assertIn('-o "/switch/Toontown-Rewritten-NX/probe.nro"', script)
+        self.assertNotIn("Toontown-Rewritten-NX2", script)
+        run = self.run_tool("pull-logs.sh", CONSOLE_IP="192.0.2.10", SWITCH="1")
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn('mirror --verbose=1 --no-perms "/switch/Toontown-Rewritten-NX/logs"', self.script())
+
+    def test_bad_switch_refused(self) -> None:
+        for value in ("3", "0", "nx", "../x"):
+            with self.subTest(value=value):
+                run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10", SWITCH=value)
+                self.assertNotEqual(run.returncode, 0)
+                self.assertIn("SWITCH must be 1 or 2", run.stderr)
 
     def test_default_port_is_21(self) -> None:
         run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10")
@@ -132,13 +151,13 @@ class DeployTools(unittest.TestCase):
         run = self.run_tool("deploy.sh")
         self.assertEqual(run.returncode, 0, run.stderr)
         script = self.script()
-        self.assertIn('-o "/sdmc:/switch/Toontown-Rewritten-NX/probe.nro"', script)
+        self.assertIn('-o "/sdmc:/switch/Toontown-Rewritten-NX2/probe.nro"', script)
         for line in script.splitlines():
             if line.startswith(("put ", "mkdir ")):
-                self.assertIn("/sdmc:/switch/Toontown-Rewritten-NX", line, line)
+                self.assertIn("/sdmc:/switch/Toontown-Rewritten-NX2", line, line)
         run = self.run_tool("pull-logs.sh")
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn('mirror --verbose=1 --no-perms "/sdmc:/switch/Toontown-Rewritten-NX/logs"', self.script())
+        self.assertIn('mirror --verbose=1 --no-perms "/sdmc:/switch/Toontown-Rewritten-NX2/logs"', self.script())
 
     def test_other_storages_refused(self) -> None:
         for root in ("/bis_system:", "/bis_user:", "/sdmc:/..", "/", "sdmc:", "/album_sd:"):
@@ -150,13 +169,13 @@ class DeployTools(unittest.TestCase):
     def test_logsink_conf_written_when_asked(self) -> None:
         run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10", LOGSERVER_HOST="192.0.2.20")
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn('-o "/switch/Toontown-Rewritten-NX/data/logsink.conf"', self.script())
+        self.assertIn('-o "/switch/Toontown-Rewritten-NX2/data/logsink.conf"', self.script())
 
     def test_pull_logs_mirrors_only_the_logs_dir(self) -> None:
         run = self.run_tool("pull-logs.sh", CONSOLE_IP="192.0.2.10", CONSOLE_PORT="1337")
         self.assertEqual(run.returncode, 0, run.stderr)
         script = self.script()
-        self.assertIn('mirror --verbose=1 --no-perms "/switch/Toontown-Rewritten-NX/logs"', script)
+        self.assertIn('mirror --verbose=1 --no-perms "/switch/Toontown-Rewritten-NX2/logs"', script)
         # Nothing is deleted or uploaded on the console. "-R " with its space:
         # the folder's own name ("Toontown-Rewritten-NX") holds a bare "-R".
         for word in ("rm ", "put ", "mrm", "--delete", "-R ", "--reverse"):

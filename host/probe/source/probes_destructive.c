@@ -170,7 +170,7 @@ static bool confirm(const char *title, const char *what, const char *expect)
     say("\x1b[2J\x1b[1;1H");
     say("DESTRUCTIVE PROBE: %s\n\n%s\n\nExpected: %s\n\n", title, what, expect);
     say("This should only end this program. It writes nothing outside\n"
-        "sdmc:/switch/Toontown-Rewritten-NX/. If the screen freezes, press HOME and close the\n"
+        "sdmc:/switch/Toontown-Rewritten-NX2/. If the screen freezes, press HOME and close the\n"
         "game; if HOME does not answer, hold POWER for 12 seconds.\n\n");
     say("To run it: hold ZL and ZR, then press A.   B: back.\n");
     for (;;) {

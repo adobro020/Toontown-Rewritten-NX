@@ -52,7 +52,8 @@ if a feasibility gate fails.
    uses, at the cadence it uses. No scraping, no load tests, no automated
    logins against TTR's real servers.
 6. **Stay in your lane on the console.** The app reads and writes only under
-   `sdmc:/switch/Toontown-Rewritten-NX/`. It never touches NAND, system saves, other titles'
+   its own folder: `sdmc:/switch/Toontown-Rewritten-NX/` on a Switch 1,
+   `sdmc:/switch/Toontown-Rewritten-NX2/` on a Switch 2. It never touches NAND, system saves, other titles'
    data or system settings. kaiHEN gives homebrew enough access to brick a
    console; this project must be incapable of it by construction.
 7. **Exploits are out of scope.** The project assumes kaiHEN is already
@@ -130,9 +131,10 @@ docker/                    build and test containers
 .github/                   workflows, templates
 ```
 
-On the SD card: `sdmc:/switch/Toontown-Rewritten-NX/` holds `Toontown-Rewritten-NX.nro`, `rootfs.ext4`,
+On the SD card: `sdmc:/switch/<app>/` holds `<app>.nro`, `rootfs.ext4`,
 `data/` (settings and encrypted accounts), `game/` (the TTR install),
-`cache/` (temporary files, translation cache), `logs/`.
+`cache/` (temporary files, translation cache), `logs/`; `<app>` is
+`Toontown-Rewritten-NX` on a Switch 1 and `Toontown-Rewritten-NX2` on a Switch 2.
 
 ## Development environment (macOS)
 

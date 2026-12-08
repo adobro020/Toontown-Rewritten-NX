@@ -84,8 +84,13 @@ JIT told it to drop them (`GX_QEMU_TB_FLUSH`, `runtime/host/bench_jit.c`).
 
 ## Consequences
 
-- Two NROs from one tree; the SD card layout is the same
-  (`sdmc:/switch/Toontown-Rewritten-NX/`), so the deploy tools serve both.
+- Two NROs from one tree, each with its own name and SD folder (the
+  owner's decision of 2026-12-08): `build/nx/Toontown-Rewritten-NX.nro` in
+  `sdmc:/switch/Toontown-Rewritten-NX/` on the Switch 1,
+  `build/nx2/Toontown-Rewritten-NX2.nro` in
+  `sdmc:/switch/Toontown-Rewritten-NX2/` on the Switch 2. The build passes
+  the name to the host code as `APP_NAME`; the deploy tools take `SWITCH=1`
+  for the Switch 1's folder (the Switch 2's is the default).
 - The Switch 1 build has **never run on a Switch 1**. Unknown until it
   does: Mesa's GL for the login screen and the game's frames, the heap the
   Homebrew loader hands over in an application's place (the build needs

@@ -14,6 +14,14 @@
 #include "ui_art.h"
 #include "ui_internal.h"
 
+// The app's folder on the SD card, as the screens name it: the console
+// build sets APP_NAME (runtime/build-nx.sh: Toontown-Rewritten-NX on the
+// Switch 1, Toontown-Rewritten-NX2 on the Switch 2); the Mac's mock and its
+// goldens use the Switch 1's.
+#ifndef APP_NAME
+#define APP_NAME "Toontown-Rewritten-NX"
+#endif
+
 #define S(v) tk_s(&u->style, (v))
 #define T (u->style.theme)
 
@@ -924,11 +932,11 @@ static void info(ui *u, tk_canvas *c)
         ui_format_bytes(u->storage[2], k, sizeof(k));
         ui_format_bytes(u->storage[3], l, sizeof(l));
         snprintf(text, sizeof(text),
-                 "In /switch/Toontown-Rewritten-NX/ on the SD card:\n\nSettings and saved accounts (data): %s\nGame files "
+                 "In /switch/" APP_NAME "/ on the SD card:\n\nSettings and saved accounts (data): %s\nGame files "
                  "(game): %s\nTemporary files (cache): %s\nLogs (logs): %s",
                  d, g, k, l);
     } else {
-        snprintf(text, sizeof(text), "Counting the files in /switch/Toontown-Rewritten-NX/ on the SD card...");
+        snprintf(text, sizeof(text), "Counting the files in /switch/" APP_NAME "/ on the SD card...");
     }
     tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), S(MARGIN), S(TOP), S(1500), 0, text, T->text);
     tk_add(&u->tk, ID_BACK, TKW_BUTTON, S(MARGIN), buttons_y(u), S(320), S(96), TKF_DEFAULT, "Back", NULL);
@@ -980,7 +988,7 @@ static void error_screen(ui *u, tk_canvas *c)
 static void fatal(ui *u, tk_canvas *c)
 {
     int x = S(MARGIN), y = S(TOP), w = content_w(u), by = buttons_y(u);
-    const char *after = "Press Quit to go back to the HOME menu. The log is in /switch/Toontown-Rewritten-NX/logs/.";
+    const char *after = "Press Quit to go back to the HOME menu. The log is in /switch/" APP_NAME "/logs/.";
 
     y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, by - S(200) - y,
                       u->fatal_text[0] ? u->fatal_text : "The launcher stopped without a message.", T->text) +
@@ -996,7 +1004,7 @@ static void last_session(ui *u, tk_canvas *c)
 {
     int x = S(MARGIN), y = S(TOP), w = content_w(u), by = buttons_y(u);
     const char *about = "A report holds that session's log, with passwords, tokens and the play cookie "
-                        "removed. It stays on this console, in /switch/Toontown-Rewritten-NX/logs/, until you share it.";
+                        "removed. It stays on this console, in /switch/" APP_NAME "/logs/, until you share it.";
 
     y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, 0, u->last_text, T->text) + S(32);
     y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, 0, about, T->muted) + S(32);

@@ -38,7 +38,7 @@
 
 void gx_know_thread(Handle handle, const char *what);   // nx.c: the heartbeat's threads
 
-#define APP_DIR "sdmc:/switch/Toontown-Rewritten-NX"
+#define APP_DIR "sdmc:/switch/" APP_NAME   // runtime/build-nx.sh: the console's folder
 #define DISPLAY_CONF APP_DIR "/data/display.json"
 #define CONTROLS_CONF APP_DIR "/data/controls.json"
 #define AUDIO_PRIO 0x28    // above the kernel's 0x2C and the guest's 0x3B: sound never waits

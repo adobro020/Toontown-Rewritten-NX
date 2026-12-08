@@ -27,7 +27,7 @@
 // guest's from the start.
 //
 // Added here: the host log with its redaction filter and stage markers
-// (host/platform/log.c, under sdmc:/switch/Toontown-Rewritten-NX/logs/), the bridge, the
+// (host/platform/log.c, under sdmc:/switch/<app>/logs/), the bridge, the
 // host pipes, hostfs mounts of the app's own folders, a test list run in
 // one process (/etc/console.txt of the root image), and the budgets of ADR
 // 0010 printed after each program (kernel blocks counted with
@@ -35,10 +35,11 @@
 // mappings from the RO table).
 //
 // On the SD card (rule 6: nothing outside it is touched):
-//   sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   this program
-//   sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4   the root, read-only
-//   sdmc:/switch/Toontown-Rewritten-NX/data/ game/ cache/   mounted at /mnt/data, /mnt/game, /mnt/cache
-//   sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log
+//   sdmc:/switch/<app>/<app>.nro   this program, <app> being Toontown-Rewritten-NX
+//                                  (Switch 1) or Toontown-Rewritten-NX2 (Switch 2)
+//   sdmc:/switch/<app>/rootfs.ext4   the root, read-only
+//   sdmc:/switch/<app>/data/ game/ cache/   mounted at /mnt/data, /mnt/game, /mnt/cache
+//   sdmc:/switch/<app>/logs/runtime.log
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -83,8 +84,13 @@
 #define TTR_COMMIT "unknown"
 #endif
 
-#define APP_DIR "sdmc:/switch/Toontown-Rewritten-NX"
-#define SD_APP_DIR "/switch/Toontown-Rewritten-NX"
+// The app's folder is the console's (runtime/build-nx.sh, ADR 0032):
+// Toontown-Rewritten-NX on the Switch 1, Toontown-Rewritten-NX2 on the Switch 2.
+#ifndef APP_NAME
+#error "APP_NAME is set by runtime/build-nx.sh"
+#endif
+#define APP_DIR "sdmc:/switch/" APP_NAME
+#define SD_APP_DIR "/switch/" APP_NAME
 #define ROOT_IMAGE APP_DIR "/rootfs.ext4"
 #define LOG_PATH APP_DIR "/logs/runtime.log"
 #define TEST_LIST "/etc/console.txt"
@@ -1502,8 +1508,8 @@ static void report_address(const char *label, uint64_t addr)
 	int kind;
 
 	if (addr >= (uint64_t)_start && addr < (uint64_t)_start + (64UL << 20)) {
-		// addr2line -e build/nx2/Toontown-Rewritten-NX.elf <offset>
-		host_log("  %s %#lx (Toontown-Rewritten-NX.elf %#lx)\n", label, (unsigned long)addr,
+		// addr2line -e build/nx2/Toontown-Rewritten-NX2.elf <offset> (build/nx/Toontown-Rewritten-NX.elf on the Switch 1)
+		host_log("  %s %#lx (" APP_NAME ".elf %#lx)\n", label, (unsigned long)addr,
 			 (unsigned long)(addr - (uint64_t)_start));
 		return;
 	}
@@ -1584,7 +1590,7 @@ static void report_host_threads(uint64_t window_ns, int all)
 	Handle self = threadGetCurHandle();
 	int quiet = 0;
 
-	host_log("gx: host threads in %lu ms (Toontown-Rewritten-NX.elf loaded at %p):\n",
+	host_log("gx: host threads in %lu ms (" APP_NAME ".elf loaded at %p):\n",
 		 (unsigned long)(window_ns / 1000000), _start);
 	mutexLock(&known_lock);
 	for (int i = 0; i < known_count; i++) {
@@ -2426,7 +2432,7 @@ static int save_report(char *where, size_t cap)
 			continue;
 		if (session_save_report(LOG_PATH, path))
 			break;
-		snprintf(where, cap, "/switch/Toontown-Rewritten-NX/logs/report-%d.txt", n);
+		snprintf(where, cap, SD_APP_DIR "/logs/report-%d.txt", n);
 		log_printf("gx: report on the previous session saved as %s\n", path);
 		return 0;
 	}
