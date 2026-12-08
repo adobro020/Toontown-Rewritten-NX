@@ -42,7 +42,7 @@ up `example.com` and opens a connection to its port 443, sending nothing.
 3. On the Mac:
 
    ```bash
-   make deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4"
+   make deploy FILES="build/nx2/Toontown-Rewritten-NX.nro build/nx2/rootfs.ext4"
    ```
 
    It uploads both to `sdmc:/switch/Toontown-Rewritten-NX/` (about 25 MB).

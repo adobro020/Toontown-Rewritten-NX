@@ -85,7 +85,7 @@ Every version is pinned in `rootfs/` and checked by hash at build time.
 | libounce | https://github.com/ouncebrew/libounce | ISC (see its `LICENSE.md`, `LICENSES/`) | 20261117.1 | links into the NRO: shipped from the first release |
 | OunceVK | https://github.com/ouncebrew/ouncevk | MIT and others (Mesa; see its `licenses/`) | 20261117.1 | linked into probe.nro from Phase 1 (EGL, GL, Vulkan); into Toontown-Rewritten-NX.nro from Phase 6: shipped |
 | libkaihen | https://github.com/ouncebrew/kaihen (`libkaihen/`) | ISC | 20261201.1 (20261117.1 until Phase 11) | linked from Phase 1: shipped |
-| libnx (Switch 1 build) | https://github.com/switchbrew/libnx | ISC | 4.12.0-1 (in the devkitA64 image) | links into the Switch 1 NRO (`build/nx1/`, ADR 0032): shipped with it |
+| libnx (Switch 1 build) | https://github.com/switchbrew/libnx | ISC | 4.12.0-1 (in the devkitA64 image) | links into the Switch 1 NRO (`build/nx/`, ADR 0032): shipped with it |
 | Mesa for the Switch (`switch-mesa`: EGL, GLES, glapi; nouveau) | devkitPro's port of https://gitlab.freedesktop.org/mesa/mesa | MIT and others (Mesa's) | 20.1.0-5 (in the devkitA64 image) | links into the Switch 1 NRO: shipped with it |
 | libdrm_nouveau (`switch-libdrm_nouveau`) | devkitPro's port of libdrm | MIT | 1.0.1-2 (in the devkitA64 image) | links into the Switch 1 NRO: shipped with it |
 | qemu-user (`qemu-aarch64 -cpu cortex-a57`) | Debian 12 `qemu-user`, snapshot 2026-11-20 | GPL-2.0 | bookworm | `docker/bench-nx1` only, for `make test-nx1like`: **not shipped** |

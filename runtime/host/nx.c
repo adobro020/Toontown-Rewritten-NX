@@ -1502,7 +1502,7 @@ static void report_address(const char *label, uint64_t addr)
 	int kind;
 
 	if (addr >= (uint64_t)_start && addr < (uint64_t)_start + (64UL << 20)) {
-		// addr2line -e build/nx/Toontown-Rewritten-NX.elf <offset>
+		// addr2line -e build/nx2/Toontown-Rewritten-NX.elf <offset>
 		host_log("  %s %#lx (Toontown-Rewritten-NX.elf %#lx)\n", label, (unsigned long)addr,
 			 (unsigned long)(addr - (uint64_t)_start));
 		return;

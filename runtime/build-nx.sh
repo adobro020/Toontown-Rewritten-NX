@@ -4,15 +4,15 @@
 # Builds the console test build in docker/lkl-nx (the devkit plus a kernel
 # build's tools), for one of two consoles (ADR 0032):
 #   SWITCH=2 (the default)  the Switch 2 under kaiHEN: libounce, OunceVK,
-#                           libkaihen; in build/nx/
+#                           libkaihen; in build/nx2/
 #   SWITCH=1                the Switch 1 under Atmosphere: libnx and
 #                           devkitPro's Mesa, from the same image; in
-#                           build/nx1/
+#                           build/nx/
 # Both link the same LKL object (make lkl-nx: devkitA64's default ARMv8.0
 # code, no CPU flags) and run the same rootfs.ext4.
-#   build/nx/Toontown-Rewritten-NX.nro    gx with the console host (runtime/host/nx.c) and,
+#   build/nx2/Toontown-Rewritten-NX.nro    gx with the console host (runtime/host/nx.c) and,
 #                           from Phase 6, the login UI (host/gui/, ADR 0013)
-#   build/nx/rootfs.ext4    the guest's root (rootfs/build.sh, `make rootfs`;
+#   build/nx2/rootfs.ext4    the guest's root (rootfs/build.sh, `make rootfs`;
 #                           Phase 3 used the bench's test root), with
 #                           /etc/console.txt: what the NRO runs (Phase 4: the
 #                           Python tests)
@@ -30,8 +30,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SWITCH=${SWITCH:-2}
 LKL=$ROOT/build/lkl-nx
 case $SWITCH in
-2) OUT=$ROOT/build/nx ;;
-1) OUT=$ROOT/build/nx1 ;;
+2) OUT=$ROOT/build/nx2 ;;
+1) OUT=$ROOT/build/nx ;;
 *) echo "build-nx: SWITCH is 1 or 2, not $SWITCH" >&2; exit 2 ;;
 esac
 SRC=$OUT/src

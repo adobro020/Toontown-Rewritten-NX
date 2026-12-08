@@ -29,8 +29,8 @@ and phases and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design.
 
 | Console | File | Built by | Tested |
 |---|---|---|---|
-| Switch 1, Atmosphère | `build/nx1/Toontown-Rewritten-NX.nro` | `make nro1` | **never on a console**: only an instruction check for its Cortex-A57 and the bench run under qemu as one (`make test-nx1like`) |
-| Switch 2, kaiHEN | `build/nx/Toontown-Rewritten-NX.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
+| Switch 1, Atmosphère | `build/nx/Toontown-Rewritten-NX.nro` | `make nro1` | **never on a console**: only an instruction check for its Cortex-A57 and the bench run under qemu as one (`make test-nx1like`) |
+| Switch 2, kaiHEN | `build/nx2/Toontown-Rewritten-NX.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
 
 Both use the same `rootfs.ext4` and the same folder on the SD card. See
 [ADR 0032](docs/adr/0032-a-switch-1-build.md).
@@ -40,7 +40,7 @@ Both use the same `rootfs.ext4` and the same folder on the SD card. See
 There are no releases yet; build the files (below), then put on the SD card:
 
 ```
-sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   (from build/nx1/ or build/nx/)
+sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   (from build/nx/ or build/nx2/)
 sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4
 ```
 
@@ -110,8 +110,8 @@ main targets:
 
 | Command | What it does |
 |---|---|
-| `make nro1` | the Switch 1 NRO and `rootfs.ext4`, in `build/nx1/`, checked for instructions an A57 lacks |
-| `make nro` | the Switch 2 NRO and `rootfs.ext4`, in `build/nx/` |
+| `make nro1` | the Switch 1 NRO and `rootfs.ext4`, in `build/nx/`, checked for instructions an A57 lacks |
+| `make nro` | the Switch 2 NRO and `rootfs.ext4`, in `build/nx2/` |
 | `make test` | the Mac's unit tests and the launcher contract suite |
 | `make gui-mac` | the login screen rendered on the Mac (`build/gui-mac/png`) |
 | `make test-nx1like` | the runtime, Python and Box64 suites as on a Switch 1: a Cortex-A57 under qemu, its memory and three cores |

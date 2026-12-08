@@ -55,7 +55,7 @@ Option 1. What differs, and only that:
 
 Checks without a console:
 
-- `make nro1` builds `build/nx1/Toontown-Rewritten-NX.nro` and runs
+- `make nro1` builds `build/nx/Toontown-Rewritten-NX.nro` and runs
   `tools/check_a57.py` over the program and the LKL object: no LSE atomics,
   nothing of ARMv8.1 or later, no FP16 arithmetic, no SVE. (On the Switch 2
   build it finds 1,486 such instructions, from OunceVK: the check works.)
