@@ -1,7 +1,8 @@
 # 0033 — On the Switch 1, guest data stays read and write
 
 Date: 2026-12-08. Status: **accepted** (the owner's go-ahead of 2026-12-08:
-"fix it here"); pending a Switch 1 console run.
+"fix it here"). The second console run showed it did not reduce the
+records; ADR 0034 addresses their cause. It stays: it costs nothing.
 Inputs: the Switch 1's first console run
 (`docs/hardware/switch1-20261208-handheld.md`), the Switch 2's run of the
 same game the same day, `gmem.c`'s note on DATA_UNIT, ADR 0025, ADR 0032.

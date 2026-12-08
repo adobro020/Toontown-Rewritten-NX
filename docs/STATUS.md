@@ -985,9 +985,14 @@ firmware change.
     - **ADR 0030's maker string changed** with the name (`Toontown-Rewritten-NX
       (unofficial)`): the engine sees a different DMI maker than in run 6.
       A logged-in run on the console would confirm code 122 stays away.
-    - **The Switch 1 build has never run on a Switch 1.** Its checks are
-      the A57 instruction scan and the bench under qemu as an A57; Mesa's GL,
-      the heap in an application's place, and the frame rate are unknown.
+    - **The Switch 1 build has run on a Switch 1** (2026-12-08,
+      `docs/hardware/switch1-20261208-handheld.md`): login, news, download,
+      the handoff, the game's GL and audio, as far as the playground. Three
+      runs ended there on the kernel's memory records (8,000, with 1.3 GB
+      free). ADR 0033 (data stays read and write) did not help; the third
+      run's log showed the records come from hundreds of small map calls.
+      ADR 0034 maps data by the 256 KB granule, checked by
+      `tests/unit/test_nx1_memory_c.py`; a fourth console run is pending.
     - **Docker:** the images were retagged `toontown-rewritten-nx/...` and the
       volumes copied (`Toontown-Rewritten-NX-lkl`, `-p9game`); the old
       `ttr-nx2/...` images and `ttr-nx2-*` volumes are still there (about

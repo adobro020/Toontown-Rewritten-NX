@@ -78,3 +78,25 @@ guest memory came with about 7,000 records, some 3,500 mappings averaging
 170 KB, where gx commits data by the megabyte. Build `a733949` logs, every
 10 s, the records by region and memory type and the memory calls by size,
 for the next run to say which calls make them.
+
+## Third run: build `a733949` (the records logged)
+
+The same end at 226.4 s (`short of memory records (8001)`, exit 134), with
+721 MB committed at most. At the end the 10 s report said: 7,884 records in
+the window, 4,348 of them under 64 KB, 107 elsewhere, 0 in the pool; by
+type `0x9` (code memory, mapped) 3,543 and `0x5` (the heap behind it,
+borrowed) 4,181. Map calls per 10 s near the end, under 64 KB / under 1 MB
+/ more:
+
+| Time | Map | Unmap | Data made read and write | Remap |
+|---|---|---|---|---|
+| 187 s | 0/216/0 | 0/205/0 | 0 | 0 |
+| 197 s | 0/128/23 | 0/107/19 | 0 | 0 |
+| 207 s | 413/179/11 | 0/64/16 | 0 | 0 |
+| 218 s | 342/229/42 | 0/130/37 | 0 | 0 |
+| 226 s | 284/190/19 | 0/66/19 | 0 | 0 |
+
+Small maps, hundreds per 10 s, never unmapped: each a code mapping of its
+own, two records the kernel never merges. Not protection changes (ADR 0033
+made none, and none were asked). ADR 0034 maps data by the
+256 KB granule and keeps unused pages as spares; next run pending.
