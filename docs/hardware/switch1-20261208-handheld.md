@@ -57,3 +57,24 @@ Also seen, all working on a Switch 1 for the first time: Mesa's GL for the
 login screen and the game, the staged JIT over libnx code memory (one 64 MB
 region, 65,215 publishes, 0 violations), the counter rewrite (3 reads),
 audio, the network (TLS to TTR, the download), the console's FTP pull.
+
+## Second run: build `086f602` (ADR 0033), through a 39-bit forwarder
+
+The forwarder gave 232 GB of addresses (`0x434e800000`–`0x7fff000000`,
+the first run had 47 GB under 64 GB) and the same 3 cores. Logged in,
+handoff at 67 s, the game's GL context at 150 s, 935 frames, then the same
+end at 227.6 s: `short of memory records (8001)`, signal 6, exit 134.
+
+| | First run (`15bf12d`) | Second run (`086f602`) |
+|---|---|---|
+| Records at the handoff | 865 | 770 |
+| After the engine started | 2,332 | 2,349 |
+| While the game loaded | about +1,000 per 10 s | about +1,000 per 10 s |
+| At the end | 7,981 | 8,001 |
+
+ADR 0033 (data left read and write) changed nothing measurable: the
+records do not come from protection changes to data. About 590 MB of new
+guest memory came with about 7,000 records, some 3,500 mappings averaging
+170 KB, where gx commits data by the megabyte. Build `a733949` logs, every
+10 s, the records by region and memory type and the memory calls by size,
+for the next run to say which calls make them.
