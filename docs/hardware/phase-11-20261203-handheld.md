@@ -569,3 +569,53 @@ supported` to `[Errno -3] Temporary failure in name resolution`, so with the
 network on its sync proceeds as under gx. Refused: the time sync (with
 what it changes in the engine) is involved, a clock matter. Accepted: what
 is left is what gx and LKL tell the engine about the system (G8).
+
+## What gx answers differently from Linux (2026-12-07, offline, no login)
+
+Observation only: nothing was changed and nothing was sent to TTR. Three
+sources: the engine's offline trace under gx (`gx-bench -t`, nx2-like);
+a new offline strace of the engine on Linux in the accepted set-up (our
+Box64, gx's environment, the image's `/etc/services`, an internal Docker
+network: an `eth0` with no route out, a dummy cookie, `PTRACE_TRACEME`
+answered by strace as in Phase 2's offline recon); and one probe script
+asking the same questions on both sides, which reports each answer's shape
+(present, size, zero or not), never an identifying value. Files in
+`build/diag/answers/` (not committed).
+
+**What the engine asks, the same on both sides**, in one burst a few
+seconds after start: the network interfaces (a netlink route socket), then
+`/sys/class/net/eth0/device`, then one `ioctl(SIOCETHTOOL)` on `eth0`; the
+firmware's identity (`/sys/class/dmi/id/product_uuid`, `bios_vendor`,
+`/sys/firmware/dmi/tables/DMI`); the machine id (`/etc/machine-id`,
+`/var/lib/dbus/machine-id`); `/proc/cpuinfo`, the `/proc` listing,
+`sched_getaffinity`, `sysinfo`, `uname`.
+
+**The answers:**
+
+| Question | Under gx (refused) | Linux container (accepted) |
+|---|---|---|
+| `eth0`'s driver (`ETHTOOL_GDRVINFO`) | `virtio_net` | `veth` |
+| `/sys/class/net/eth0/device` | present (a "physical" card) | absent (a virtual one) |
+| `eth0`'s permanent hardware address (`ETHTOOL_GPERMADDR`) | nonzero: **`52:54:00:12:34:56`, a constant in gx's NAT (`third_party/chromium-nx/gx/nat.c:64`, QEMU's well-known default), the same for every gx user** | all zero |
+| DMI: `bios_vendor`, `sys_vendor`, `product_name` | absent | present (the Mac's Linux VM) |
+| DMI: `product_uuid` | absent | permission denied (not root) |
+| machine-id (both files) | absent | absent |
+| CPUs (`/proc/cpuinfo`, affinity, `cpu/online`) | 1, short `cpuinfo` (no implementer, part, variant) | 6 |
+| `/proc` | 17 kernel threads, not the engine itself | the engine |
+| `sysinfo` / `MemTotal` | 252 MB (LKL's) | 5.9 GB |
+| `uname` release | `6.12.0+` (LKL) | `6.8.0-117-generic` |
+| `/etc/localtime` | absent (UTC) | present |
+
+**Ruled out by this:** the machine id, absent on both sides, accepted
+anyway.
+
+**Where this points (not shown):** the one answer that is both an identity
+and the same for every user of this project is the network card's
+permanent address. Under gx, every console (and every bench run) shows TTR's
+client a physical-looking card with QEMU's default address, where an
+ordinary computer shows its own card's address and a container shows none.
+The absent DMI is the other identity difference. Which of them, if any,
+the server objects to cannot be shown without changing what the engine is
+told and logging in, which is the owner's decision (G8). A fixed hardware
+address shared by every user is worth the owner's attention whatever
+causes code 122.
