@@ -32,6 +32,8 @@ class Lines(unittest.TestCase):
                      '{"cookie": "[REDACTED]", "x": 1}',
                      "TTR_PLAYCOOKIE=[REDACTED]",
                      "Authorization: [REDACTED]",
+                     ":vlt57aa0548: Successful login: [REDACTED-LOGIN-TOKEN]",
+                     "TTR_PLAYCOOKIE=[REDACTED-COOKIE]",
                      '{"type":"prompt","kind":"secret","purpose":"password","label":"Enter password"}',
                      "token prompt shown; stored_accounts: false",
                      "cookie: none"):
@@ -43,6 +45,8 @@ class Lines(unittest.TestCase):
         self.assertEqual(s.scan_line('{"playcookie": "abcdef0123456789"}'), ["playcookie"])
         self.assertEqual(s.scan_line("TTR_" + "PLAYCOOKIE=abcdef0123456789"), ["playcookie"])
         self.assertEqual(s.scan_line("Authorization: Bearer abcdef0123"), ["authorization"])
+        # Only a whole marker counts as redacted.
+        self.assertEqual(s.scan_line("Successful login: [REDACTEDabcdef0123]"), ["successful login"])
 
 
 class Files(unittest.TestCase):
