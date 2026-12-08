@@ -76,7 +76,7 @@ check() {
 	fi
 }
 
-echo "== $MODE: one gx process per test (native arm64, no qemu-user)"
+echo "== $MODE: one gx process per test ($([ "$MODE" = nx1like ] && echo "qemu-user as a Cortex-A57" || echo "native arm64, no qemu-user"))"
 for t in hello threads timers dl; do
 	run "$t" 0 '\] PASS$' "$IMG" "/bin/$t"
 done
@@ -153,7 +153,7 @@ run list 0 "tests done: $n passed, 0 failed, of $n" -n -m "$hostdir:/mnt/cache" 
 rm -rf "$hostdir"
 
 if [ -n "$LIKE" ]; then
-	echo "== nx2like: deliberate violations (each must end the run naming its constraint)"
+	echo "== $MODE: deliberate violations (each must end the run naming its constraint)"
 	run v_c1 101 'nx2like: C1 violated' "$IMG" /bin/v_c1
 	run v_c2 102 'nx2like: C2 violated' "$IMG" /bin/v_c2
 	run v_c3 103 'nx2like: C3 violated' "$IMG" /bin/v_c3
