@@ -771,3 +771,54 @@ each is true of gx and as the container's).
 Next: the same build on the console (`make deploy`, the owner's handheld
 run, one login).
 
+## Run 6 (2026-12-07, handheld): **accepted, in the game**
+
+Build `b60a70274572-dirty` (ADR 0028, 0029 and 0030, the firmware identity
+uncommitted at the time; committed as `ce60831` without change), deployed
+with `make deploy-play`, from Toy Story: Retro Roundup! The owner's
+account, one login. Log `build/console-logs/20261207-214948/runtime.log`,
+the session from its line 24814 (not committed). `tools/scan-logs.sh`:
+`nothing found in 5 file(s)`.
+
+| s | What |
+|---|---|
+| 0.04 | `the network card's address: new, written to data/net-address` (this console's first) |
+| 0.095 | `eth0 is a TAP device (ADR 0029)` |
+| 3.5 | the login screen asks for the username |
+| 27.0 | `Login successful!`; the handoff; the game's display 1280x720 |
+| 59.5 | the engine's window (GLX), 32 s after the handoff |
+| 71.3 | the game server: TLS, `Successfully connected` |
+| 72.5 | the engine's NTP: `successfully synced: 61821.586ms` (the console's clock 62 s slow) |
+| **75.3** | **`AvatarChooser.enter`: the toon selection screen, no code 122** |
+| 96.4 | the playground: Daisy Gardens (`hoodId 5000`, `SafeZoneLoader`), walking at 104.4 |
+| 190.1 | back to the toon selection; 195.6 `Exiting cleanly`, `errorCode = None` |
+| 198.6 | `gx: exit 0`; audio 0 underruns, input 0 dropped |
+
+**Code 122 is solved on the console.** The game plays: the toon selection,
+a playground, walking.
+
+Frame rate (the heartbeat's frames per 10 s, game at 1280x720; the owner
+saw "20 to 30 fps"):
+
+| Where | fps (per 10 s window) |
+|---|---|
+| toon selection | 46.2, 44.6 |
+| loading the playground | 8.3, 7.9 |
+| Daisy Gardens, walking | 15.3, 16.8, 18.5, 17.2, 18.2, 25.1, 25.5, 33.7 |
+| **playground average** (99.6 to 190.0 s) | **19.7** (1,782 frames in 90.4 s) |
+
+Against Phase 11's targets (`prompts/phase-11-playable.md`), first numbers:
+
+| Target | This run |
+|---|---|
+| quiet playground, 720p, ≥ 30 fps | **19.7 average, not met** (33.7 in the last window: it rose over the visit) |
+| start to login screen ≤ 15 s | 3.5 s, met |
+| handoff to first game frame ≤ 90 s | 32 s, met |
+| audio underruns 0 | 0, met |
+| memory headroom | process memory 6,074 MB free at the peak; kernel blocks 893 of 8,000; code mappings 28 of 3,584 |
+| 99th-percentile frame time ≤ 100 ms | not measured (no frame-time histogram yet) |
+
+G7 stays open. Next: the frame-rate line with the fps itself (#75) on the
+console, then the phase's instrumentation (frame-time histogram, time per
+layer) to find where the playground's time goes before optimising.
+
