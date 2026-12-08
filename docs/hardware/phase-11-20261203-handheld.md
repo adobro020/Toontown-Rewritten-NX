@@ -558,3 +558,14 @@ Where this stops: the remaining question is what our runtime tells the
 engine about the machine, which is gate G8's ground and the project's rule
 against working around the client's checks. **Stopped for the owner's
 decision.**
+
+### The time-sync split, set up (2026-12-07, no login)
+
+`make human-run BOX64=ours ENGINE_ENV=nx2 NTP=on` (`docs/recon/human-run.md`):
+the accepted set-up above plus the image's `/etc/services` (netbase 6.4,
+read out of `rootfs.ext4`) in the container. Checked offline with the
+network off: the engine's error moves from `[Errno -8] Servname not
+supported` to `[Errno -3] Temporary failure in name resolution`, so with the
+network on its sync proceeds as under gx. Refused: the time sync (with
+what it changes in the engine) is involved, a clock matter. Accepted: what
+is left is what gx and LKL tell the engine about the system (G8).

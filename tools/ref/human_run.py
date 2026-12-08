@@ -29,6 +29,7 @@ import json
 import re
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
@@ -169,6 +170,15 @@ def nx2_environment(game: Path, scratch: Path) -> dict[str, str]:
     return env
 
 
+def ntp_resolvable() -> bool:
+    """Whether the C library knows the "ntp" service (/etc/services), which
+    the engine's time sync asks for; the bench image lacks netbase."""
+    try:
+        return socket.getservbyname("ntp", "udp") == 123
+    except OSError:
+        return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=["dynarec", "interp"], default="dynarec")
@@ -178,6 +188,9 @@ def main() -> int:
     parser.add_argument("--env", choices=["stock", "nx2"], default="stock",
                         help="the engine's environment: this container's, or the one gx "
                              "gives it (runtime/ext/guestenv.c and the adapter's)")
+    parser.add_argument("--ntp", action="store_true",
+                        help="the container has the image's /etc/services (make human-run "
+                             "NTP=on), so the engine's time sync can resolve \"ntp\" as under gx")
     parser.add_argument("--strace", action="store_true",
                         help="run the engine under strace -f -c (syscall counts only)")
     args = parser.parse_args()
@@ -194,8 +207,12 @@ def main() -> int:
         return 2
 
     variant = args.mode + ("" if args.box64 == "stock" else "-ourbox64") + \
-        ("" if args.env == "stock" else "-nx2env")
+        ("" if args.env == "stock" else "-nx2env") + ("-ntp" if args.ntp else "")
     out = ROOT / "build" / "human-run" / variant
+    if args.ntp and not ntp_resolvable():
+        print("human-run: --ntp, but this container cannot resolve the ntp service "
+              "(make human-run NTP=on mounts the image's /etc/services)", file=sys.stderr)
+        return 2
     box64 = OUR_BOX64 if args.box64 == "ours" else BOX64
     if not os.access(box64, os.X_OK):
         print(f"human-run: no {box64} (make {'box64-gx' if args.box64 == 'ours' else 'box64-bench'})",

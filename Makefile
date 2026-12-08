@@ -26,7 +26,7 @@ HELLO_DIR := tests/toolchain/hello
 
 .PHONY: help doctor hooks reference images image-devkit image-bench image-ref \
         hello probe nro bench test test-nx2like rootfs deploy logs logserver \
-        guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run \
+        guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run ref-services \
         rootfs-lock fixture fake-api-console deploy-python \
         adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
         box64-gx x86-tests box64-perf box64-verify box64-console deploy-box64 deploy-display frames deploy-play deploy-jitlimit bench-play shim-coverage
@@ -289,13 +289,25 @@ recon-run: image-bench box64-bench
 # The human's logged-in run (docs/recon/human-run.md): interactive, network
 # on, VNC on the Mac's loopback. MODE=dynarec|interp. BOX64=ours runs our
 # patched Box64 (make box64-gx) instead of stock; ENGINE_ENV=nx2 gives the
-# engine the environment gx gives it. (No strace: the engine exits under a
-# tracer; see docs/recon/human-run.md.)
-human-run: image-bench box64-bench $(if $(filter ours,$(BOX64)),box64-gx)
+# engine the environment gx gives it. NTP=on gives the container the image's
+# /etc/services (netbase), so the engine's own time sync resolves "ntp" as
+# it does under gx. (No strace: the engine exits under a tracer; see
+# docs/recon/human-run.md.)
+human-run: image-bench box64-bench $(if $(filter ours,$(BOX64)),box64-gx) $(if $(filter on,$(NTP)),ref-services)
 	$(DOCKER) run --rm -it --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" -w /work \
+	  $(if $(filter on,$(NTP)),-v "$(ROOT)/$(REF_SERVICES):/etc/services:ro") \
 	  -p 127.0.0.1:5900:5900 $(BENCH_IMAGE) \
 	  tools/ref/human-run.sh $(or $(MODE),dynarec) $(if $(STRACE),--strace) \
-	  $(if $(BOX64),--box64 $(BOX64)) $(if $(ENGINE_ENV),--env $(ENGINE_ENV))
+	  $(if $(BOX64),--box64 $(BOX64)) $(if $(ENGINE_ENV),--env $(ENGINE_ENV)) \
+	  $(if $(filter on,$(NTP)),--ntp)
+
+# The image's /etc/services (from netbase, rootfs/debian-packages.txt), read
+# out of build/rootfs/rootfs.ext4 (make rootfs) for human-run's NTP=on.
+REF_SERVICES := build/ref-etc/services
+ref-services: image-bench
+	@test -f build/rootfs/rootfs.ext4 || { echo "ref-services: no build/rootfs/rootfs.ext4 (make rootfs)" >&2; exit 1; }
+	@mkdir -p $(dir $(REF_SERVICES))
+	$(DOCKER_RUN) $(BENCH_IMAGE) sh -c 'debugfs -R "cat /etc/services" build/rootfs/rootfs.ext4 2>/dev/null >$(REF_SERVICES).tmp && grep -q "^ntp[[:space:]]" $(REF_SERVICES).tmp && mv $(REF_SERVICES).tmp $(REF_SERVICES)'
 
 # --- Phase 3: the gx runtime (runtime/, docs/runtime-notes.md) -----------------
 # LKL at the pinned commit (runtime/lkl/pin.env) with the recorded config. The
