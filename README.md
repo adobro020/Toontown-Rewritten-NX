@@ -17,28 +17,43 @@ just as it does on a PC. CI refuses any commit that adds game files.
 
 ## Status
 
-Early research. Nothing here plays the game yet, and the project may stop at
-a feasibility gate. See [`docs/STATUS.md`](docs/STATUS.md) for the gates and
-phase progress and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the
-design.
+In development. On the Switch 2 the whole path works on the owner's console
+(handheld, 2026-12-07): log in, download the game, reach the toon selection
+screen and a playground, and exit cleanly. The frame rate is not there yet
+(about 20 fps in a playground at 720p, the target is 30), and the soak, sleep
+and Wi-Fi-loss tests are still to run. The Switch 1 build has never run on a
+console. See [`docs/STATUS.md`](docs/STATUS.md) for the gates and phases and
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design.
 
 ## Two builds
 
 | Console | File | Built by | Tested |
 |---|---|---|---|
 | Switch 2, kaiHEN | `build/nx/Toontown-Rewritten-NX.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
-| Switch 1, Atmosphère | `build/nx1/Toontown-Rewritten-NX.nro` | `make nro1` | **never on a console**: only an instruction check for the Cortex-A57 and the bench under qemu as one (`make test-nx1like`) |
+| Switch 1, Atmosphère | `build/nx1/Toontown-Rewritten-NX.nro` | `make nro1` | **never on a console**: only an instruction check for its Cortex-A57 and the bench run under qemu as one (`make test-nx1like`) |
 
-Both use the same `rootfs.ext4` and the same folder on the SD card. On a
-Switch 1, start it from the Homebrew Menu in an application's place (hold R
-while starting a game), not from the album: it needs the memory an
-application gets. See [ADR 0032](docs/adr/0032-a-switch-1-build.md).
+Both use the same `rootfs.ext4` and the same folder on the SD card. See
+[ADR 0032](docs/adr/0032-a-switch-1-build.md).
 
-**The folder was renamed** from `sdmc:/switch/ttr-nx2/` to
-`sdmc:/switch/Toontown-Rewritten-NX/` (2026-12-07). An earlier install keeps
-its saved accounts, network address and settings if the old folder is
-renamed to the new name on the SD card before the new build is started;
-otherwise the new build starts with none.
+## Installing
+
+There are no releases yet; build the files (below), then put on the SD card:
+
+```
+sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   (from build/nx/ or build/nx1/)
+sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4
+```
+
+Start it from the Homebrew Menu. On a Switch 1, start the Homebrew Menu in a
+game's place (hold R while starting a game), not from the album: the app needs
+the memory a game gets. The first start downloads the game (about 700 MB)
+into `sdmc:/switch/Toontown-Rewritten-NX/game/`. Controls:
+[`docs/controls.md`](docs/controls.md).
+
+**Upgrading from an install made before 2026-12-07:** the folder used to be
+`sdmc:/switch/ttr-nx2/`. Rename it to `Toontown-Rewritten-NX` on the SD card
+before starting the new build, to keep the saved account, the network
+address and the settings.
 
 ## Risks you accept by using homebrew
 
@@ -90,7 +105,19 @@ make doctor
 make hello
 ```
 
-Every console and guest build runs in a container under `docker/`.
+Every console and guest build runs in a container under `docker/`. The
+main targets:
+
+| Command | What it does |
+|---|---|
+| `make nro` | the Switch 2 NRO and `rootfs.ext4`, in `build/nx/` |
+| `make nro1` | the Switch 1 NRO and `rootfs.ext4`, in `build/nx1/`, checked for instructions an A57 lacks |
+| `make test` | the Mac's unit tests and the launcher contract suite |
+| `make gui-mac` | the login screen rendered on the Mac (`build/gui-mac/png`) |
+| `make bench`, `make test-nx2like` | the runtime, Python and Box64 suites on the arm64 bench, plain and with the Switch 2's limits |
+| `make test-nx1like` | the same as the Switch 1: a Cortex-A57 under qemu, its memory and three cores |
+
+`make help` lists the rest.
 
 ## Licence
 
