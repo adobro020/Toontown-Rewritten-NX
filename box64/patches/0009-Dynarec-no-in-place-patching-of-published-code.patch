@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Thu, 3 Dec 2026 00:00:00 +0000
 Subject: [PATCH] Dynarec: no in-place patching of published code
 
 Why: under a staged JIT, published code can change only by another
 publish, never by a store, and must not change under a thread running it
-(docs/jit-design.md section 6 in TTR NX2). Upstream writes ARCH_UDF/ARCH_NOP
+(docs/jit-design.md section 6 in Toontown-Rewritten-NX). Upstream writes ARCH_UDF/ARCH_NOP
 over call/ret landing points and self-loops so that a return into a dirty
-block traps with SIGILL, which also needs a delivered signal (TTR NX2: C1,
+block traps with SIGILL, which also needs a delivered signal (Toontown-Rewritten-NX: C1,
 C8). In NX2JIT builds those writes are compiled out, self-loops take the
 path of architectures without ARCH_NOP (the block is always tested and the
 loop re-enters it through the jump table), and the settings that depend on
@@ -131,7 +131,7 @@ index 0ca525d..434d426 100644
  extern int box64_cycle_log_initialized;
  
 +#ifdef NX2JIT
-+// TTR NX2, staged JIT (docs/jit-design.md sections 6 and 8): settings that
++// Toontown-Rewritten-NX, staged JIT (docs/jit-design.md sections 6 and 8): settings that
 +// patch published code in place (call/ret prediction), enter blocks past
 +// their entry check (secondary entry points), map cached code files
 +// (dynacache), free blocks other threads may run (purge), or rely on a

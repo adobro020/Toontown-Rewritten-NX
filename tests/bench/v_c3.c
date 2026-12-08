@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// TTR NX2 (unofficial) - deliberate violation of C3 (no shared memory): one
+// Toontown-Rewritten-NX (unofficial) - deliberate violation of C3 (no shared memory): one
 // file mapped MAP_SHARED twice at once, which needs memory the kernel maps at
 // two addresses. The nx2-like bench must end the run naming C3.
 #define _GNU_SOURCE

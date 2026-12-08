@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - ro_jit_limit() and ro_jit_limit_from_env()
+// Toontown-Rewritten-NX (unofficial) - ro_jit_limit() and ro_jit_limit_from_env()
 // (runtime/ext/rolimit.h, ADR 0027): RO's JIT records for this program,
 // from HEN's protocol version. The numbers are kaiHEN's own
 // (ro/source/session.h at 3695f36 and 605b6ba; protocol.h per release,

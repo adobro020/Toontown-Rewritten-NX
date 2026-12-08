@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
 # Uploads build output to the console over FTP (Sphaira's server), into
-# sdmc:/switch/ttr-nx2/ and nowhere else (CLAUDE.md rule 6).
+# sdmc:/switch/Toontown-Rewritten-NX/ and nowhere else (CLAUDE.md rule 6).
 #
 #   tools/deploy.sh [LOCAL[:REMOTE_REL]]...
 #   make deploy IP=<console> [PORT=<ftp port>] [FILES="..."]
 #
 # With no arguments it uploads the NROs that exist in build/ (probe.nro,
-# probe-memory.nro, ttr-nx2.nro). REMOTE_REL is relative to /switch/ttr-nx2/ and defaults to
+# probe-memory.nro, Toontown-Rewritten-NX.nro). REMOTE_REL is relative to /switch/Toontown-Rewritten-NX/ and defaults to
 # the file's name. If LOGSERVER_HOST is set (tools/console.local), it also
 # writes data/logsink.conf so that the console streams its log to
 # tools/logserver.py on the Mac.
@@ -24,7 +24,7 @@ console_load "$root"
 
 declare -a items=("$@")
 if [ ${#items[@]} -eq 0 ]; then
-    for f in build/ttr-nx2.nro build/probe.nro build/probe-memory.nro; do
+    for f in build/Toontown-Rewritten-NX.nro build/probe.nro build/probe-memory.nro; do
         [ -f "$root/$f" ] && items+=("$f")
     done
     [ ${#items[@]} -gt 0 ] || console_die "nothing to deploy: build/probe.nro is missing (make probe)"

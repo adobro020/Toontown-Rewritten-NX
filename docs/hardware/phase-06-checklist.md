@@ -8,7 +8,7 @@ kaiHEN working (firmware 23.0.1, kaiHEN 20261117.1), a controller attached
 the Mac **on the same Wi-Fi** as the console, with OunceShell's FTP reachable
 (`tools/console.local`). **About 500 MB free on the SD card** during each run.
 
-What runs: `ttr-nx2.nro` (**TTR NX2 (unofficial)** in hbmenu) starts Linux as
+What runs: `Toontown-Rewritten-NX.nro` (**Toontown-Rewritten-NX (unofficial)** in hbmenu) starts Linux as
 a library and the launcher adapter (the unmodified Simple TTR Launcher inside)
 against the **fake** TTR API on the Mac, and this time **you** drive it with
 the login screens drawn by the app. You log in with made-up details; the fake
@@ -17,8 +17,8 @@ made-up data (one 200 MB file and a few small ones, into `cache/nx2-test/game/`,
 emptied first); at the end the app hands the screen over and a **stub engine**
 starts in the launcher's place, reports to the log, and the console goes back
 to the HOME menu by itself. Everything goes to
-`sdmc:/switch/ttr-nx2/logs/runtime.log`. Nothing outside
-`sdmc:/switch/ttr-nx2/` is touched; **no request reaches TTR**.
+`sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log`. Nothing outside
+`sdmc:/switch/Toontown-Rewritten-NX/` is touched; **no request reaches TTR**.
 
 Two runs:
 
@@ -39,7 +39,7 @@ a real password into this test build.
 - **Homebrew can brick a console** (kaiHEN's authors say so). This build only
   reads and writes its own folder; running homebrew at all is your risk. A
   console used for homebrew may lose access to Nintendo's online services.
-- **Start the game fresh, and start `ttr-nx2.nro` first** each time.
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first** each time.
 - The build **cannot return to hbmenu** (C9): it ends at the HOME menu.
 - The first upload is about **165 MB** (the root image, the NRO, two small
   files); run B re-uploads only two small files.
@@ -76,7 +76,7 @@ connections if macOS asks. Leave it running.
 ## 4. Run A — the controller only (do not touch the screen)
 
 Close OunceShell and **close the game**; start it again holding R; hbmenu;
-start **TTR NX2 (unofficial)**. Photograph each screen marked 📷 (any phone
+start **Toontown-Rewritten-NX (unofficial)**. Photograph each screen marked 📷 (any phone
 photo; name it by the number, e.g. `A04.jpg`).
 
 | # | Do | You should see |
@@ -121,7 +121,7 @@ minutes, note it, press HOME and close the game.
    ```
 
 3. Close the game, start it fresh holding R, hbmenu (buttons are fine up to
-   here), start **TTR NX2 (unofficial)**. From now on **touch only**:
+   here), start **Toontown-Rewritten-NX (unofficial)**. From now on **touch only**:
 
 | # | Touch | You should see |
 |---|---|---|

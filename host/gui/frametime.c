@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the frame-time counter (frametime.h).
+// Toontown-Rewritten-NX (unofficial) - the frame-time counter (frametime.h).
 #include <stdio.h>
 #include <string.h>
 #include "frametime.h"

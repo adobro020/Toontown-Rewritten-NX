@@ -5,10 +5,10 @@
 # starts at the first poll of input, which here would be the first program's.
 # gl-scene, the second, captures its frame 3: frames are counted per program
 # (the first console run captured only the first program's).
-gl-triangle  /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-triangle
-gl-scene     NX2_GL_CAPTURE=/mnt/data/frames/list-gl-scene NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-scene
-gl-shader    /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-shader
-gl-rtt       /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-rtt
-audio-tone   /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/audio tone
-mini-loop    /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/mini-loop 3
-audio-stream /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/audio stream 3
+gl-triangle  /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-triangle
+gl-scene     NX2_GL_CAPTURE=/mnt/data/frames/list-gl-scene NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-scene
+gl-shader    /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-shader
+gl-rtt       /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-rtt
+audio-tone   /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/audio tone
+mini-loop    /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/mini-loop 3
+audio-stream /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/audio stream 3

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the last-session record and the game log switch
+// Toontown-Rewritten-NX (unofficial) - the last-session record and the game log switch
 // (session.h; Phase 9, ADR 0019).
 //
 // Called from any thread (the pipe reader, guest threads in the GL service,
@@ -424,7 +424,7 @@ static void report_write(void *ctx, const char *data, size_t len)
 
 int session_save_report(const char *log_path, const char *out_path)
 {
-	static const char head[] = "TTR NX2 (unofficial) - report on the previous session\nrecord: ",
+	static const char head[] = "Toontown-Rewritten-NX (unofficial) - report on the previous session\nrecord: ",
 			  mid[] = "--- its log ---\n";
 	long long from, to = log_offset;
 	struct report_out o = { 0 };

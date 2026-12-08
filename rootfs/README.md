@@ -17,7 +17,7 @@ pins give the same image, byte for byte.
 | `check_installed.py` | run in the image: every installed package is in the lock, and the other way round |
 
 In the image: `/opt/python` (CPython 3.12.16 and the wheels),
-`/opt/ttr-nx2/{adapter,tests,launcher}` (guest/adapter, tests/guest/python,
+`/opt/Toontown-Rewritten-NX/{adapter,tests,launcher}` (guest/adapter, tests/guest/python,
 the launcher's source unmodified), `/usr/lib/libnx2host.so` (the bridge),
 `/etc/console.txt` and `/etc/bench.txt` (the Python test lists),
 `/etc/resolv.conf` (the NAT's resolver). Mount points `/proc /sys /dev /tmp

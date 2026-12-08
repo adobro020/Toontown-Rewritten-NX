@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - runtime/ext/netaddr.c (ADR 0028): the install's
+// Toontown-Rewritten-NX (unofficial) - runtime/ext/netaddr.c (ADR 0028): the install's
 // network card address is kept, made when absent or invalid, locally
 // administered and unicast, and different between installs.
 #define _DARWIN_C_SOURCE

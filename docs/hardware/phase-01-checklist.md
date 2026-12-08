@@ -4,7 +4,7 @@ For the console's owner. About 45 minutes in all. You need the console with
 kaiHEN working, its SD card, a controller, the Mac on the same network, and,
 if you have them, a Joy-Con 2, a USB keyboard and a USB mouse.
 
-Every probe writes only under `sdmc:/switch/ttr-nx2/`. Nothing touches the
+Every probe writes only under `sdmc:/switch/Toontown-Rewritten-NX/`. Nothing touches the
 console's system memory (NAND), system settings, saves or other software.
 
 ## Before you start
@@ -35,22 +35,22 @@ console's system memory (NAND), system settings, saves or other software.
    ```
 
    `make deploy` reads the console's address from `tools/console.local`.
-   It uploads `probe.nro` and `probe-memory.nro` to `sdmc:/switch/ttr-nx2/`.
+   It uploads `probe.nro` and `probe-memory.nro` to `sdmc:/switch/Toontown-Rewritten-NX/`.
    If it says the transfer failed, the console is off or asleep or
    OunceShell is not open: fix that and run it again.
 4. Tell me the `real` time it printed.
 
 No FTP? Use the SD card reader: turn the console off, put the card in the
 Mac, copy `build/probe.nro` and `build/probe-memory.nro` into
-`switch/ttr-nx2/` on the card, eject, put the card back. To return logs,
-copy the card's `switch/ttr-nx2/logs/` folder into
+`switch/Toontown-Rewritten-NX/` on the card, eject, put the card back. To return logs,
+copy the card's `switch/Toontown-Rewritten-NX/logs/` folder into
 `build/console-logs/manual-<date>/` on the Mac. It works; it is just slower.
 
 ## 2. Handheld (console not in the dock)
 
 Close OunceShell (+) first: the probe and OunceShell cannot both run.
 
-1. From hbmenu, start **TTR NX2 probe (unofficial)**. The screen shows a
+1. From hbmenu, start **Toontown-Rewritten-NX probe (unofficial)**. The screen shows a
    menu with "handheld mode" in the header.
 2. Press **A** (safe set). It prints each probe; wait for `Safe set: done`
    (about 1–2 minutes). The JIT part creates a 256 MB region: a pause of a
@@ -69,7 +69,7 @@ Close OunceShell (+) first: the probe and OunceShell cannot both run.
    5 s, go back into the game; then press **POWER** once to sleep, wait
    10 s, press POWER again, unlock, go back to the game; then press **A**.
 6. Press **+** to quit to hbmenu.
-7. Start **TTR NX2 memory probe (unofficial)** (`probe-memory.nro`). Press
+7. Start **Toontown-Rewritten-NX memory probe (unofficial)** (`probe-memory.nro`). Press
    **A**. It maps memory in steps, then counts memory records up to 12,000
    (about 2 minutes). Wait for `Memory: done`, press A. **The game closes
    and the HOME menu shows: that is expected** (this build cannot return to
@@ -89,9 +89,9 @@ Each of these is expected to **end the probe program** (the HOME menu may
 say the software closed because of an error). That is the measurement.
 Each needs its own launch:
 
-1. Start **TTR NX2 probe**, press **L**, then **A** (unmapped read). Read
+1. Start **Toontown-Rewritten-NX probe**, press **L**, then **A** (unmapped read). Read
    the warning screen. Hold **ZL and ZR** and press **A**.
-2. When it has ended: start the game holding R, start TTR NX2 probe again.
+2. When it has ended: start the game holding R, start Toontown-Rewritten-NX probe again.
    It says the previous launch ended during a destructive probe and has
    recorded it. Press **+**.
 3. Repeat 1–2 with **L** then **X** (cntvct_el0), and with **L** then **Y**

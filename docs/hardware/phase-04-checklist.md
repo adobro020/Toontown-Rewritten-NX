@@ -5,12 +5,12 @@ working (firmware 23.0.1, kaiHEN 20261117.1, as before), a controller, and
 the Mac **on the same Wi-Fi** as the console, with OunceShell's FTP reachable
 (`tools/console.local`).
 
-What runs: `ttr-nx2.nro` (a test build, not the app) starts Linux as a
+What runs: `Toontown-Rewritten-NX.nro` (a test build, not the app) starts Linux as a
 library, mounts the new `rootfs.ext4` (Debian's glibc, CPython 3.12 and the
 launcher's packages) read-only, mounts `data/`, `game/` and `cache/` of its
 folder, and runs nine Python test programs one after another, writing
-everything to `sdmc:/switch/ttr-nx2/logs/runtime.log`. It touches nothing
-outside `sdmc:/switch/ttr-nx2/`.
+everything to `sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log`. It touches nothing
+outside `sdmc:/switch/Toontown-Rewritten-NX/`.
 
 What it talks to on the network:
 
@@ -30,7 +30,7 @@ What it talks to on the network:
   reads and writes its own folder; the risk of running homebrew at all is
   yours. A console used for homebrew may lose access to Nintendo's online
   services.
-- **Start the game fresh, and start `ttr-nx2.nro` first** (the kernel's record
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first** (the kernel's record
   store is shared with hbmenu and OunceShell).
 - The build **cannot return to hbmenu**: when it is done, + closes the game
   (C9).
@@ -41,7 +41,7 @@ What it talks to on the network:
 
 ## 1. Build (Mac)
 
-1. `make nro`. It ends with two `sha256` lines (`ttr-nx2.nro` and
+1. `make nro`. It ends with two `sha256` lines (`Toontown-Rewritten-NX.nro` and
    `rootfs.ext4`). Note the commit: `git rev-parse --short=12 HEAD`.
 
 ## 2. The fake TTR API (Mac, first terminal)
@@ -76,13 +76,13 @@ What it talks to on the network:
    ```
 
    It uploads the NRO, the root, the fake API's address and CA file, and the
-   test file, all under `sdmc:/switch/ttr-nx2/`.
+   test file, all under `sdmc:/switch/Toontown-Rewritten-NX/`.
 
 ## 4. Handheld run
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the game
    again holding R, so the process is fresh, and go to hbmenu.
-2. Start **TTR NX2 Python tests (unofficial)**. The screen shows the commit
+2. Start **Toontown-Rewritten-NX Python tests (unofficial)**. The screen shows the commit
    and `Running`.
 3. Wait for `tests done: N passed, M failed, of 9`. The bench takes about
    15 s; the console may take a few minutes (the patch test decompresses
@@ -97,7 +97,7 @@ HOME and close the game.
 1. In the first terminal: Ctrl-C stops the fake API. Note its last line
    (`fake TTR API: N requests served`).
 2. Start the game holding R again, hbmenu, **OunceShell** (FTP screen).
-3. On the Mac: `make logs`. It copies `sdmc:/switch/ttr-nx2/logs/` into
+3. On the Mac: `make logs`. It copies `sdmc:/switch/Toontown-Rewritten-NX/logs/` into
    `build/console-logs/<date>/`.
 4. Tell me it is there, with the lines from 4.3 and 5.1 and anything odd. I
    read the whole log and compare it with the bench's run of the same list

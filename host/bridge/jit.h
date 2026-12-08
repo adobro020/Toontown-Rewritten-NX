@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the jit namespace of the bridge (Phase 10, ADR 0025,
+// Toontown-Rewritten-NX (unofficial) - the jit namespace of the bridge (Phase 10, ADR 0025,
 // docs/jit-design.md): staged JIT regions for Box64's recompiler. The rules
 // (epoch, journal, the checks) are here, the same on both hosts; the platform
 // half makes regions and copies bytes into them: kaiHEN's Jit API and
@@ -13,7 +13,7 @@
 #include "../../guest/shims/nx2host.h"
 
 struct jit_platform {
-	uint32_t host;          // 1: bench, 2: Switch 2 (nx2host_jit_info.host)
+	uint32_t host;          // 1: bench, 2: Switch 2, 3: Switch 1 (nx2host_jit_info.host)
 	uint32_t check;         // 1: the guest checks every entry (bench, nx2-like)
 	uint64_t latency_ns;    // a 4 KB publish on this host (informative)
 	// A region of len bytes (a multiple of 64 KB): *s the staging buffer,

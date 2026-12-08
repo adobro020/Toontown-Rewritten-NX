@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - GLX for the guest's libGL.so.1 (also libGLX.so.0 and
+// Toontown-Rewritten-NX (unofficial) - GLX for the guest's libGL.so.1 (also libGLX.so.0 and
 // libOpenGL.so.0: one library, three names; Box64 opens libGL.so.1 for
 // libOpenGL.so.0 and libGLX.so.0 for libGLX.so.0, and the loader finds the
 // same file). ADR 0015.
@@ -90,7 +90,7 @@ static int host_ok(void)
 		pthread_mutex_unlock(&lock);
 		if (have_info && !said) {
 			said = 1;
-			nx2gl_log("libGL (ttr-nx2 GLX shim): %zu GL functions from the host, %zu missing; screen %ux%u",
+			nx2gl_log("libGL (Toontown-Rewritten-NX GLX shim): %zu GL functions from the host, %zu missing; screen %ux%u",
 				  n, missing, info.width, info.height);
 			if (missing)
 				nx2gl_log("libGL: the host has none of: %s", nx2gl_missing_names());
@@ -711,7 +711,7 @@ EXPORT const char *glXQueryExtensionsString(Display *dpy, int screen)
 static const char *glx_string(int name)
 {
 	switch (name) {
-	case GLX_VENDOR: return "ttr-nx2 (unofficial)";
+	case GLX_VENDOR: return "Toontown-Rewritten-NX (unofficial)";
 	case GLX_VERSION: return "1.4";
 	case GLX_EXTENSIONS: return glx_extensions;
 	default: return NULL;

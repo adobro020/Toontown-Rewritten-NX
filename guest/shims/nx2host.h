@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - libnx2host: how a guest program asks the host for
+// Toontown-Rewritten-NX (unofficial) - libnx2host: how a guest program asks the host for
 // what only the host has (Phase 3 skeleton; ui, jit, gl, audio and input are
 // filled in by later phases).
 //

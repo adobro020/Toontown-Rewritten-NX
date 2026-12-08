@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the scripted protocol driver (protodrive.c): the
+// Toontown-Rewritten-NX (unofficial) - the scripted protocol driver (protodrive.c): the
 // host's side of the launcher protocol (docs/protocol.md) following a script,
 // for the console's test build and its rehearsal on the bench.
 #pragma once

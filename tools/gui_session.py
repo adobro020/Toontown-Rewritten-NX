@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the login UI against the real adapter and the fake
+"""Toontown-Rewritten-NX (unofficial): the login UI against the real adapter and the fake
 TTR API, on this machine (Phase 6).
 
 The UI (host/gui/mock: the window, or the headless runner) is the host side
@@ -7,7 +7,7 @@ of the protocol: its stdout goes to the adapter's NX2_HOST_IN, the adapter's
 NX2_HOST_OUT to its stdin. tools/drive.py starts the adapter (any transport)
 and the fake API; this module relays.
 
-    python tools/gui_session.py --ui build/gui-mac/ttr-nx2-gui     (make gui-mac-run)
+    python tools/gui_session.py --ui build/gui-mac/Toontown-Rewritten-NX-gui     (make gui-mac-run)
 
 The relay never writes what crosses it anywhere (the UI's answers to secret
 prompts pass through it): the UI's log and the adapter's are the record.
@@ -84,7 +84,7 @@ def start_ui(cmd: list[str], **kwargs: Any) -> "subprocess.Popen[bytes]":
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--ui", required=True, help="the UI program (ttr-nx2-gui)")
+    ap.add_argument("--ui", required=True, help="the UI program (Toontown-Rewritten-NX-gui)")
     ap.add_argument("--scenario", default="success", help="the fake API's scenario (success, queue, partial, ...)")
     ap.add_argument("--transport", default="local")
     args = ap.parse_args()

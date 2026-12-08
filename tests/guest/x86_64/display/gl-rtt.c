@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 display test (Phase 8): render to texture.
+// Toontown-Rewritten-NX (unofficial) - x86-64 display test (Phase 8): render to texture.
 // A framebuffer object with a 256x256 colour texture and a depth
 // renderbuffer; two overlapping triangles drawn into it with the depth test;
 // the texture's mipmaps made; then the texture drawn on two quads of the

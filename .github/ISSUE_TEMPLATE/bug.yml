@@ -1,5 +1,5 @@
 name: Bug
-description: Something in TTR NX2 behaves wrongly on the Mac, the bench or CI.
+description: Something in Toontown-Rewritten-NX behaves wrongly on the Mac, the bench or CI.
 labels: []
 body:
   - type: markdown

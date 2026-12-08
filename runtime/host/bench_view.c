@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the bench's live view (Phase 9, -V <port>): the
+// Toontown-Rewritten-NX (unofficial) - the bench's live view (Phase 9, -V <port>): the
 // engine's window, as JPEG frames, in a browser page on the Mac, and the
 // browser's keyboard and mouse back into the host's input service.
 //
@@ -94,12 +94,12 @@ void bench_view_frame(const void *rgba, uint32_t w, uint32_t h)
 }
 
 static const char PAGE[] =
-	"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>TTR NX2 (unofficial) - bench view</title>"
+	"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Toontown-Rewritten-NX (unofficial) - bench view</title>"
 	"<style>body{margin:0;background:#202020;color:#ddd;font:13px sans-serif}"
 	"#s{display:block;margin:0 auto;max-width:100vw;max-height:calc(100vh - 24px);cursor:crosshair}"
 	"#b{height:24px;line-height:24px;text-align:center}</style></head><body>"
 	"<img id=\"s\" alt=\"waiting for the first frame\" tabindex=\"0\">"
-	"<div id=\"b\">TTR NX2 (unofficial) bench view: click the picture, then keyboard and mouse go to the "
+	"<div id=\"b\">Toontown-Rewritten-NX (unofficial) bench view: click the picture, then keyboard and mouse go to the "
 	"program. <span id=\"f\"></span></div><script>\n"
 	"const s=document.getElementById('s'),f=document.getElementById('f');let q=Promise.resolve(),n=0,t0=Date.now();\n"
 	"function send(a){q=q.then(()=>fetch('/in?'+a)).catch(()=>{});}\n"

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) hardware probe, Phase 1 (gate G3).
+// Toontown-Rewritten-NX (unofficial) hardware probe, Phase 1 (gate G3).
 //
 // Measures the platform constraints C1-C9 of docs/ARCHITECTURE.md on the
-// owner's console and writes sdmc:/switch/ttr-nx2/logs/probe-report.json
+// owner's console and writes sdmc:/switch/Toontown-Rewritten-NX/logs/probe-report.json
 // (this launch) and logs/probe-results.jsonl (every launch, one line per
 // probe). docs/hardware/phase-01-checklist.md is the procedure.
 //
 // What this program may touch (CLAUDE.md rule 6): files under
-// sdmc:/switch/ttr-nx2/ only, through probe_path(). It reads settings
+// sdmc:/switch/Toontown-Rewritten-NX/ only, through probe_path(). It reads settings
 // (firmware version) and never writes any; it opens no save data and no
 // other title's data.
 //
@@ -197,9 +197,9 @@ static void open_tcp_sink(void)
 static void banner(void)
 {
     say("\x1b[2J\x1b[1;1H");
-    say("TTR NX2 hardware probe (unofficial) - %s build, commit %s\n", VARIANT, PROBE_COMMIT);
+    say("Toontown-Rewritten-NX hardware probe (unofficial) - %s build, commit %s\n", VARIANT, PROBE_COMMIT);
     say("Not affiliated with Nintendo, Disney or the Toontown Rewritten team.\n");
-    say("Writes only under sdmc:/switch/ttr-nx2/. Session %d, %s mode.\n\n", results_session(),
+    say("Writes only under sdmc:/switch/Toontown-Rewritten-NX/. Session %d, %s mode.\n\n", results_session(),
         results_mode());
 }
 
@@ -211,7 +211,7 @@ static void done_message(const char *set)
     results_write_report();
     say("\n%s: done. %d results so far this launch: %d pass, %d fail, %d measured, %d not run.\n",
         set, n, pass, fail, measured, not_run);
-    say("Report: sdmc:/switch/ttr-nx2/logs/probe-report.json\n");
+    say("Report: sdmc:/switch/Toontown-Rewritten-NX/logs/probe-report.json\n");
 }
 
 #ifndef PROBE_GIVEBACK
@@ -312,7 +312,7 @@ int main(int argc, char **argv)
     padInitializeDefault(&pad);
 
     if (probe_dirs() != 0) {
-        say("Cannot create sdmc:/switch/ttr-nx2/: is the SD card in?\nPress + to quit.\n");
+        say("Cannot create sdmc:/switch/Toontown-Rewritten-NX/: is the SD card in?\nPress + to quit.\n");
         wait_buttons(HidNpadButton_Plus, 0);
         screen_off();
 #ifdef PROBE_GIVEBACK

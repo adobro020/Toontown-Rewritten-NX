@@ -22,7 +22,7 @@ from pathlib import Path
 
 VERSION = 1
 SIZE = 100 << 20
-SEED = "ttr-nx2 fixture 1"
+SEED = "Toontown-Rewritten-NX fixture 1"
 
 
 def generate() -> bytes:

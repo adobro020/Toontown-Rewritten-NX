@@ -2,7 +2,7 @@
 
 The owner's console, handheld, firmware 23.0.1, kaiHEN 20261117.1 (as in
 Phase 1), started fresh from hbmenu. Build `734044c7f4d5`
-(`ttr-nx2.nro` 8,687,672 bytes, `rootfs.ext4` 16,778,240 bytes, uploaded with
+(`Toontown-Rewritten-NX.nro` 8,687,672 bytes, `rootfs.ext4` 16,778,240 bytes, uploaded with
 `make deploy` in 3 s). Log: `docs/hardware/runs/20261129-phase03-handheld/runtime.log`
 (2,832 lines, SHA-256 `fb3e0ebf…5136`), pulled with `make logs`; read in full
 and compared with the bench's run of the same list (`make bench`,
@@ -67,7 +67,7 @@ code mappings printed after every program and under the budgets (blocks
    blocks against 7 and 205 before. The process carried on normally. The
    error path of `image_protect()` (data to code: `svcUnmapMemory`, then
    `MapJitCode` refused, then the page is neither) is upstream's code.
-   adobro020/ttr-nx2#15.
+   adobro020/Toontown-Rewritten-NX#15.
 2. **hostfs on the console listed 0 entries** in `/mnt/cache` right after a
    file was written and read back there (the bench lists `.`, `..` and the
    file). The test only counts; whether `opendir` failed or the listing is

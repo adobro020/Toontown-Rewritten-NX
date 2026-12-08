@@ -63,7 +63,7 @@ does and why.
 7. **Standard descriptors**: guest stdout and stderr go to the host log
    through the redaction filter; stdin and two extra descriptors can be backed
    by host-provided pipes (the GUI protocol will use them).
-8. **Console build**: `ttr-nx2.nro` starts the runtime, mounts a minimal
+8. **Console build**: `Toontown-Rewritten-NX.nro` starts the runtime, mounts a minimal
    `rootfs.ext4` (busybox-free: just the test programs and their libraries)
    and the `data/`, `game/`, `cache/` folders through hostfs, runs a test
    list from a text file, and writes results to the log with breadcrumbs.
@@ -97,7 +97,7 @@ gap table, `docs/hardware/phase-03-checklist.md`.
 
 ## Hardware
 
-Deploy `ttr-nx2.nro` and the test `rootfs.ext4`, start from hbmenu, wait for
+Deploy `Toontown-Rewritten-NX.nro` and the test `rootfs.ext4`, start from hbmenu, wait for
 "tests done", pull logs. One run handheld, one docked.
 
 ## If blocked

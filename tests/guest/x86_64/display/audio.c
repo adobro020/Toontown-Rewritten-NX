@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 audio tests (Phase 8), through OpenAL as the
+// Toontown-Rewritten-NX (unofficial) - x86-64 audio tests (Phase 8), through OpenAL as the
 // engine uses it (its 26 imports: buffers, sources, queued streaming): Box64
 // wraps libopenal.so.1 to the guest's OpenAL Soft, which plays through our
 // libasound.so.2 to the host (ADR 0016).

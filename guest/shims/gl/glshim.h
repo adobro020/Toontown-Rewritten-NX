@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the inside of the guest's libGL.so.1 (ADR 0015).
+// Toontown-Rewritten-NX (unofficial) - the inside of the guest's libGL.so.1 (ADR 0015).
 #pragma once
 
 #include <stddef.h>

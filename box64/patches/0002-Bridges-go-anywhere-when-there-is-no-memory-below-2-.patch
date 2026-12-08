@@ -1,12 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Tue, 1 Dec 2026 00:00:01 +0000
 Subject: [PATCH] Bridges go anywhere when there is no memory below 2 GB
 
 Why: bricks of bridges are asked for with MAP_32BIT (0c27b82ff: x86 JIT
 code may near-call a wrapped function). When the host has no free memory
 below 2 GB, box_mmap fails both tries and Box64 carries on with a NULL
-brick ("will probably crash later"), and it did: under TTR NX2's gx the
+brick ("will probably crash later"), and it did: under Toontown-Rewritten-NX's gx the
 guest's memory is one arena far above 4 GB (on Switch 2 its regions are
 placed at random in a 39-bit space), so the first bridge crashed Box64.
 Now the brick is placed anywhere after a failed MAP_32BIT try, and

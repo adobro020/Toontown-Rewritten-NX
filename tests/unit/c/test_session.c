@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the last-session record and the game log switch
+// Toontown-Rewritten-NX (unofficial) - the last-session record and the game log switch
 // (runtime/ext/session.c; Phase 9, ADR 0019): which stages it records and
 // when, what the next start reads from it (a clean end, a silent one, a torn
 // file), which of the guest's lines reach the log, and the report, which

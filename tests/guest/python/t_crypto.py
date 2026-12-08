@@ -23,9 +23,9 @@ from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 
 PARAMS = {"t": 3, "m": 65536, "p": 4}
-KAT_PASSWORD = b"ttr-nx2 known answer"
-KAT_SALT = b"ttr-nx2 kat salt"
-KAT_DIGEST = "88773b7ea94e2a0e9803d259b68968195842e8074e3a0061b2db2ca76294e511"
+KAT_PASSWORD = b"Toontown-Rewritten-NX known answer"
+KAT_SALT = b"Toontown-Rewritten-NX kat salt"
+KAT_DIGEST = "11764d2c0d53e8463686c110c31946f9ff88798a1ea0d12016de1773dbd61403"
 
 
 def kernel_free() -> int:

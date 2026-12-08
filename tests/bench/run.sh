@@ -24,9 +24,12 @@ IMG=$B/test-rootfs.ext4
 LOGS=$B/logs/$MODE
 TIMEOUT=${TIMEOUT:-180}
 case $MODE in
-plain) X= ;;
-nx2like) X=-x ;;
-*) echo "run.sh: plain or nx2like" >&2; exit 2 ;;
+plain) X='' LIKE='' ;;
+nx2like) X=-x LIKE=1 ;;
+# The Switch 1 (ADR 0032): nx2-like, on a Cortex-A57 under qemu-user with the
+# Switch 1's memory and its three cores (tests/bench/gx-a57.sh, docker/bench-nx1).
+nx1like) X="-x -c 3" LIKE=1 GX=$ROOT/tests/bench/gx-a57.sh TIMEOUT=$((TIMEOUT * 4)) ;;
+*) echo "run.sh: plain, nx2like or nx1like" >&2; exit 2 ;;
 esac
 if [ ! -x "$GX" ] || [ ! -e "$IMG" ]; then
 	echo "run.sh: build first (make bench-build)" >&2
@@ -73,7 +76,7 @@ check() {
 	fi
 }
 
-echo "== $MODE: one gx process per test (native arm64, no qemu-user)"
+echo "== $MODE: one gx process per test ($([ "$MODE" = nx1like ] && echo "qemu-user as a Cortex-A57" || echo "native arm64, no qemu-user"))"
 for t in hello threads timers dl; do
 	run "$t" 0 '\] PASS$' "$IMG" "/bin/$t"
 done
@@ -83,7 +86,7 @@ run netcard 0 '\] PASS$' -n "$IMG" /bin/netcard
 run dmiid 0 '\] PASS$' "$IMG" /bin/dmiid
 run x86data 0 '\] PASS$' "$IMG" /bin/x86data
 log=$LOGS/x86data.log
-if [ "$MODE" = nx2like ]; then
+if [ -n "$LIKE" ]; then
 	# Plain mode has one window for everything; only here are they apart.
 	placed=$(sed -n 's/.*\] placed: at \(0x[0-9a-f]*\).*/\1/p' "$log")
 	check x86data "the mapping gx placed is outside the window of images" \
@@ -129,7 +132,7 @@ else
 	run jitcount 0 '\] PASS$' "$IMG" /bin/jitcount 100
 fi
 note "      $(grep -o 'jitcount: [0-9]* of .*' "$LOGS/jitcount.log" | head -1)"
-if [ "$MODE" = nx2like ]; then
+if [ -n "$LIKE" ]; then
 	# RO's records follow the console's kaiHEN (runtime/ext/rolimit.h, ADR
 	# 0027): by default the oldest supported, 512, which the 513th mapping
 	# passes; with HEN protocol 14 (kaiHEN 20261201.1) 3584, so 1,000
@@ -149,8 +152,8 @@ n=$(grep -cv '^[[:space:]]*\(#\|$\)' "$(dirname "$0")/lists/bench.txt")
 run list 0 "tests done: $n passed, 0 failed, of $n" -n -m "$hostdir:/mnt/cache" -L /etc/bench.txt "$IMG"
 rm -rf "$hostdir"
 
-if [ "$MODE" = nx2like ]; then
-	echo "== nx2like: deliberate violations (each must end the run naming its constraint)"
+if [ -n "$LIKE" ]; then
+	echo "== $MODE: deliberate violations (each must end the run naming its constraint)"
 	run v_c1 101 'nx2like: C1 violated' "$IMG" /bin/v_c1
 	run v_c2 102 'nx2like: C2 violated' "$IMG" /bin/v_c2
 	run v_c3 103 'nx2like: C3 violated' "$IMG" /bin/v_c3

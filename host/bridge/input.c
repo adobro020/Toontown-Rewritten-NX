@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the input namespace of the bridge (Phase 8, ADR 0017):
+// Toontown-Rewritten-NX (unofficial) - the input namespace of the bridge (Phase 8, ADR 0017):
 // one queue of events for the X11 shim, fed by the platform's sources (the
 // console's pad, touch screen, Joy-Con 2 mouse, USB keyboard and mouse; the
 // bench's script) through the controller profile.
@@ -71,7 +71,7 @@ static int stick_down[4];
 // (ADR 0017); until then these follow the commonly documented defaults
 // (arrows to move, Control to jump, Delete to throw).
 static const char default_profile[] =
-	"{\"format\": \"ttr-nx2-controls\", \"version\": 1, \"name\": \"default (provisional)\",\n"
+	"{\"format\": \"Toontown-Rewritten-NX-controls\", \"version\": 1, \"name\": \"default (provisional)\",\n"
 	" \"buttons\": {\"A\": \"key:Control_L\", \"B\": \"key:Delete\", \"X\": \"keyboard\", \"Y\": \"key:Return\",\n"
 	"  \"L\": \"key:Prior\", \"R\": \"key:Next\", \"ZL\": \"mouse:3\", \"ZR\": \"mouse:1\",\n"
 	"  \"Plus\": \"key:Escape\", \"Minus\": \"key:Tab\", \"LStick\": \"key:Shift_L\", \"RStick\": \"mouse:2\",\n"
@@ -138,7 +138,7 @@ static int load_profile(const char *text, size_t len)
 		return -1;
 	memset(&p, 0, sizeof(p));
 	root = json_root(doc);
-	if (strcmp(json_str(root, "format", ""), "ttr-nx2-controls") || json_int(root, "version", 0) != 1)
+	if (strcmp(json_str(root, "format", ""), "Toontown-Rewritten-NX-controls") || json_int(root, "version", 0) != 1)
 		goto out;
 	snprintf(p.name, sizeof(p.name), "%s", json_str(root, "name", "unnamed"));
 	buttons = json_get(root, "buttons");

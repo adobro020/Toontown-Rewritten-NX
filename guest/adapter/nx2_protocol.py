@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the guest's end of the launcher protocol, version 1
+"""Toontown-Rewritten-NX (unofficial): the guest's end of the launcher protocol, version 1
 (docs/protocol.md).
 
 Newline-delimited JSON over two descriptors the host gives the guest:

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the X extension libraries the engine opens at run
+// Toontown-Rewritten-NX (unofficial) - the X extension libraries the engine opens at run
 // time (docs/recon/engine-91bff107.md §3: libXcursor, libXi, libXrandr) and
 // the ones Box64's wrappers of those need beside them (libXext, libXrender,
 // libXfixes, libxcb, libXau, libXdmcp: wrapped*.c's NEEDED_LIBS). Built once

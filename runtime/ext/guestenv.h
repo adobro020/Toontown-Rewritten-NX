@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the guest's environment, the same on the bench and
+// Toontown-Rewritten-NX (unofficial) - the guest's environment, the same on the bench and
 // the console (Phase 4, work item 2; ADR 0011).
 //
 // Where things go:

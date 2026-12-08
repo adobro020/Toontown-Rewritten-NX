@@ -6,7 +6,7 @@ Subject: [PATCH] gsys: the guest may not mount hostfs
 Why: hostfs gives the kernel a folder of the host's files, chosen by
 the mount's data. On the console that is the SD card, which also holds
 other titles' data and the system's; this project's app may only touch
-sdmc:/switch/ttr-nx2/ (CLAUDE.md rule 6), and it must be incapable of
+sdmc:/switch/Toontown-Rewritten-NX/ (CLAUDE.md rule 6), and it must be incapable of
 more by construction. The host mounts the folders the guest needs
 (data/, game/, cache/) before the guest starts; a mount of type hostfs
 from the guest is refused with EPERM.

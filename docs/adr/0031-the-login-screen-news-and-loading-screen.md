@@ -39,7 +39,7 @@ second".
   per canvas size and kept. The layout follows the official launcher's: gold frame,
   chalkboard on an easel, a television with knobs and a speaker, a desk
   with the form and a red GO, a light bulb, gears, cables. Nothing is
-  traced or copied; there is no character. "TTR NX2" keeps its
+  traced or copied; there is no character. "Toontown-Rewritten-NX" keeps its
   "unofficial" tag on the screen.
 - **No notice, no starting screen**: the login screen is the first; its
   television says the launcher is starting. What the notice said is in

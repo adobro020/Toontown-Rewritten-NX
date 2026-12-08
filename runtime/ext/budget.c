@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the console's budgets on the bench (see budget.h).
+// Toontown-Rewritten-NX (unofficial) - the console's budgets on the bench (see budget.h).
 //
 // One byte per page of the arena holds the page's host state. The block
 // count is kept as the number of places where two neighbouring pages differ

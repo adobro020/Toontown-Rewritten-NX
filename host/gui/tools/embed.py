@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): writes a C file holding binary files as arrays
+"""Toontown-Rewritten-NX (unofficial): writes a C file holding binary files as arrays
 (the bundled fonts, compiled into the program on the console and the Mac).
 
     embed.py OUT.c NAME=FILE [NAME=FILE ...]

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the guest's eth0 as a TAP device (ADR 0029).
+// Toontown-Rewritten-NX (unofficial) - the guest's eth0 as a TAP device (ADR 0029).
 //
 // gx gave the guest LKL's virtio card: a device with a parent on a virtio
 // bus (/sys/class/net/eth0/device) and a permanent hardware address. Linux

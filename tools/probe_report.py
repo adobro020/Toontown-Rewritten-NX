@@ -107,7 +107,7 @@ def cmd_merge(args: argparse.Namespace) -> int:
             by[pid] = r
     report = {
         "format": 1,
-        "program": "ttr-nx2 probe (unofficial)",
+        "program": "Toontown-Rewritten-NX probe (unofficial)",
         "mode": args.mode,
         "sessions": sorted({r.get("session") for r in by.values() if r.get("session") is not None}),
         "results": {pid: by[pid] for pid in ids if pid in by},

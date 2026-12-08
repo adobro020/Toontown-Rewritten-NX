@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - empties the guest's TMPDIR on the SD card at start
+// Toontown-Rewritten-NX (unofficial) - empties the guest's TMPDIR on the SD card at start
 // (cachetmp.c, issue #21).
 #pragma once
 

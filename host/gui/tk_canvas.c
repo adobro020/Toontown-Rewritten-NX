@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the toolkit's canvas, shapes and themes (tk.h).
+// Toontown-Rewritten-NX (unofficial) - the toolkit's canvas, shapes and themes (tk.h).
 //
 // Integer arithmetic wherever a pixel's value is decided, and the build
 // turns off floating-point contraction (-ffp-contract=off): the same

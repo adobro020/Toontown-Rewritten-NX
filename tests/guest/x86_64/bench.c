@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the CPU benchmark of Phase 7 (docs/perf/box64.md).
+// Toontown-Rewritten-NX (unofficial) - the CPU benchmark of Phase 7 (docs/perf/box64.md).
 // Four fixed workloads, each checked against its known result so a wrong
 // answer is a failure, not a fast score:
 //   crc     table CRC-32 over a 256 KB buffer, x120 (integer, loads, shifts)

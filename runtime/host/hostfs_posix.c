@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the host's half of hostfs on the PC bench.
+// Toontown-Rewritten-NX (unofficial) - the host's half of hostfs on the PC bench.
 //
 // The kernel's half of hostfs (UML's fs/hostfs, built into LKL by
 // runtime/lkl/build.sh) calls the program through lkl_hostfs_ops. On the

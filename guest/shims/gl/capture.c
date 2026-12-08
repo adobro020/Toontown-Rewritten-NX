@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - frame captures of the GL shim (Phase 8): the tests'
+// Toontown-Rewritten-NX (unofficial) - frame captures of the GL shim (Phase 8): the tests'
 // golden-image comparisons on the bench, and the frame capture file the
 // console's checklist pulls from the SD card.
 //

@@ -23,7 +23,7 @@ Box64 now writes its translated ARM64 code into kaiHEN's JIT regions:
 a staging buffer it writes, an execute mapping it never writes, and a
 "publish" call to kaiHEN in between (`docs/jit-design.md`). Up to 4
 regions of 64 MB (cap 16), counted against the 512 code mappings. Nothing
-else changes in what the app may touch: only `sdmc:/switch/ttr-nx2/`.
+else changes in what the app may touch: only `sdmc:/switch/Toontown-Rewritten-NX/`.
 
 You need the console with kaiHEN working (firmware 23.0.1, kaiHEN
 20261117.1, as before), its Joy-Con 2, the Mac on the same Wi-Fi with
@@ -38,21 +38,21 @@ free** on the SD card if the game is not there yet (the upload is about
 - **Do not update the console's firmware** without first checking which
   versions kaiHEN supports.
 - **Homebrew can brick a console** (kaiHEN's authors say so). This build
-  only reads and writes its own folder (`sdmc:/switch/ttr-nx2/`); the risk
+  only reads and writes its own folder (`sdmc:/switch/Toontown-Rewritten-NX/`); the risk
   of running homebrew at all is yours. A console used for homebrew may lose
   access to Nintendo's online services.
 - **Logging in to TTR from homebrew** (session 2) uses your real account on
   TTR's real servers, as the launcher on a PC does. The project is
   unofficial and not affiliated with the Toontown Rewritten team; the
   account is yours and so is that choice.
-- **Start the game fresh, and start `ttr-nx2.nro` first** (the kernel's
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first** (the kernel's
   record store is shared with hbmenu and OunceShell).
 - The build **cannot return to hbmenu**: when it is done, + closes the game
   (C9).
 
 ## 1. Build (Mac, once for both sessions)
 
-1. `make nro`. It ends with two `sha256` lines (`ttr-nx2.nro` and
+1. `make nro`. It ends with two `sha256` lines (`Toontown-Rewritten-NX.nro` and
    `rootfs.ext4`). Note the commit: `git rev-parse --short=12 HEAD`.
 
 ## Session 1. The x86-64 tests and the benchmark
@@ -88,7 +88,7 @@ connections if macOS asks. Leave it running until 1.4.
 ### 1.3 Handheld run
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the
-   game again holding R, hbmenu, **TTR NX2 (unofficial)**.
+   game again holding R, hbmenu, **Toontown-Rewritten-NX (unofficial)**.
 2. Wait for **"The launcher has stopped (tests done: N passed, M failed,
    of 17)."** The bench runs the list in about 30 s; on the console expect
    one to three minutes (in Phase 7 the benchmark alone took 51 s; with the
@@ -109,7 +109,7 @@ menu without the sentence), note the time: the log's last `STAGE` or
 3. On the Mac: `make logs`. It copies `logs/` into
    `build/console-logs/<date>/`.
 4. With OunceShell still open: delete
-   `sdmc:/switch/ttr-nx2/data/nx2-test/list.txt` and `echo.txt` (or let
+   `sdmc:/switch/Toontown-Rewritten-NX/data/nx2-test/list.txt` and `echo.txt` (or let
    session 2's `make deploy-play` replace `list.txt` with `play`).
 
 ### What the log is checked for

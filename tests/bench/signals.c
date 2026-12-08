@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - sigaction, sigprocmask and sigaltstack give back
+// Toontown-Rewritten-NX (unofficial) - sigaction, sigprocmask and sigaltstack give back
 // what was set, as Linux does, although gx never delivers a signal (C9).
 // gx used to answer 0 and write nothing: the caller then read its own
 // uninitialised buffer as "the old action". Box64 hands that buffer to the

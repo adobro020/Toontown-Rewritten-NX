@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: self-modifying code (Phase 10,
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: self-modifying code (Phase 10,
 // docs/jit-design.md §7). Box64's recompiler cannot write-protect pages on
 // the console (a write fault ends the process, C1), so code in anonymous
 // writable memory is checked on every entry instead. What must work:

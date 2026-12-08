@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the jit namespace of the bridge (jit.h; Phase 10,
+// Toontown-Rewritten-NX (unofficial) - the jit namespace of the bridge (jit.h; Phase 10,
 // ADR 0025, docs/jit-design.md §5 and §11).
 //
 // The protocol, as the host keeps it:

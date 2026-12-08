@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the host half of the hostcall bridge: a registry of
+// Toontown-Rewritten-NX (unofficial) - the host half of the hostcall bridge: a registry of
 // (namespace, function) handlers behind one host function the guest calls,
 // nx2_bridge_call() (guest/shims/nx2host.h has the interface and the ABI).
 // The same file serves the PC bench and the console.

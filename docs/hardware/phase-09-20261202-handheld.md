@@ -11,7 +11,7 @@ owner's decision): these are the first runs with a login.
 
 - **Build:** `974a963a8a29` plus uncommitted docs (the log says
   `974a963a8a29-dirty`), the tree of PR #40 with "Keep the game's log" on by
-  default. `ttr-nx2.nro` SHA-256 `6daf145b…`; `rootfs.ext4` `da53d496…`.
+  default. `Toontown-Rewritten-NX.nro` SHA-256 `6daf145b…`; `rootfs.ext4` `da53d496…`.
 - **Upload:** `make deploy-play`, 216,428,605 bytes in 20 s.
 - **Logs:** pulled with `make logs`; `tools/scan-logs.sh` (the key scan)
   found nothing in either pull. The owner's own `--ask` scan was not run, so
@@ -71,7 +71,7 @@ Every 10 s, after the budgets, each part flushed before the next:
 
 ## Run 3, with the logging build (`e2d661dd87dc` + PR #41's changes)
 
-`ttr-nx2.nro` `3a3eb217…`; uploaded with `make deploy-play`
+`Toontown-Rewritten-NX.nro` `3a3eb217…`; uploaded with `make deploy-play`
 (216,432,701 bytes in 20 s); one login, accepted at 59.9 s; the update
 screen at 60.66 s; the last progress line at **61.74 s, about 21 MB**. The
 key scan found nothing; the log is not committed (the owner's `--ask` scan
@@ -108,7 +108,7 @@ The heartbeat (`runtime/host/nx.c`), every 10 s, after the parts above:
   storage thread, audio, input, the watchdog, the probe), how many ms on
   each core, its priority and core. A thread that used 5 s or more of the
   10 is also shown **where it is** (its pc, lr and up to ten callers, as
-  offsets in `build/nx/ttr-nx2.elf` for `addr2line`, or in a guest image).
+  offsets in `build/nx/Toontown-Rewritten-NX.elf` for `addr2line`, or in a guest image).
 - The kernel's memory report is asked on a thread of its own (`probe`):
   the heartbeat says `the kernel answered in N ms`, or `the kernel has not
   answered for N ms`. After 15 s without an answer, every thread is shown
@@ -118,7 +118,7 @@ The heartbeat (`runtime/host/nx.c`), every 10 s, after the parts above:
 
 **A lead, not a finding:** Chromium NX gives the kernel's threads every core
 (`free_cores()` in its `host_nx.c`) after a start that "hung now and then"
-with all of them tied to one core. TTR NX2 leaves them where `nx_host.c`
+with all of them tied to one core. Toontown-Rewritten-NX leaves them where `nx_host.c`
 makes them, core -2 at 0x2C, the core and priority of the login UI's thread,
 and Horizon does not time-slice 0x2C. The Phase 6 console run with the UI
 downloaded one 200 MB file without a stop; the real download is 21 files,
@@ -137,7 +137,7 @@ against it, four at a time.
 2. Console: hbmenu, OunceShell (FTP screen). Mac, terminal 2: `make
    deploy-gui` (the NRO, the image, the fake's address and CA, and
    `list.txt` saying `gui`).
-3. Close OunceShell and the game; start the game holding R, hbmenu, TTR NX2.
+3. Close OunceShell and the game; start the game holding R, hbmenu, Toontown-Rewritten-NX.
 4. Log in with any name and password (the fake accepts the first try).
 5. Watch the update screen. If it stops, wait **two minutes** (the heartbeat
    needs 15 s to call the kernel stuck, then writes where every thread is),

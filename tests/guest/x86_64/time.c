@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: time sources. clock_gettime of the
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: time sources. clock_gettime of the
 // clocks the engine and glibc use, gettimeofday, time(), and rdtsc/rdtscp,
 // which Box64 emulates (from the host's clock in this build: the console
 // kills a process that reads cntvct_el0, C4). Each must move forward, agree

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the UI toolkit: a software canvas, text, widgets
+// Toontown-Rewritten-NX (unofficial) - the UI toolkit: a software canvas, text, widgets
 // with focus navigation and touch, progress bars, a QR code, themes.
 //
 // Everything is drawn by this code into a 32-bit framebuffer that the

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): look through logs for a secret before sharing them
+"""Toontown-Rewritten-NX (unofficial): look through logs for a secret before sharing them
 (Phase 9; tools/scan-logs.sh is the command the checklists name).
 
     tools/scan-logs.sh [--ask] <file or folder> ...

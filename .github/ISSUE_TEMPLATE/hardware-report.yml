@@ -1,5 +1,5 @@
 name: Hardware report
-description: Results from running a TTR NX2 build on a Switch 2 under kaiHEN.
+description: Results from running a Toontown-Rewritten-NX build on a Switch 2 under kaiHEN.
 labels: ["hardware-needed"]
 body:
   - type: markdown

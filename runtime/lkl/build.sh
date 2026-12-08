@@ -94,7 +94,7 @@ done
 # dmi.c builds one naming gx as the system, and the kernel's DMI scan and
 # dmi-id driver read it as on any computer (/sys/class/dmi/id).
 if ! grep -q "^config DMI$" "$TREE/arch/lkl/Kconfig"; then
-	printf '\nconfig DMI\n\tbool "SMBIOS table built into LKL (TTR NX2)"\n\tdefault y\n\tselect DMI_SCAN_MACHINE_NON_EFI_FALLBACK\n' >>"$TREE/arch/lkl/Kconfig"
+	printf '\nconfig DMI\n\tbool "SMBIOS table built into LKL (Toontown-Rewritten-NX)"\n\tdefault y\n\tselect DMI_SCAN_MACHINE_NON_EFI_FALLBACK\n' >>"$TREE/arch/lkl/Kconfig"
 	dirty=1
 fi
 if ! grep -q "CONFIG_DMI) += dmi.o" "$TREE/arch/lkl/kernel/Makefile"; then

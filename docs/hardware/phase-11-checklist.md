@@ -17,7 +17,7 @@ of the session is measured in the log.
 - Turn the console on **ten minutes before** step 2, so it is warm for the
   frame-rate numbers (the phase's rule, so runs compare).
 - The usual: homebrew can brick a console (kaiHEN's authors say so; this
-  build reads and writes only `sdmc:/switch/ttr-nx2/`); a console used for
+  build reads and writes only `sdmc:/switch/Toontown-Rewritten-NX/`); a console used for
   homebrew may lose Nintendo's online services; logging in uses your real
   TTR account, your choice. Do not update the console's firmware without
   checking kaiHEN's supported versions.
@@ -32,7 +32,7 @@ and I run `make deploy-play`. Then close Sphaira and **close the game**
 
 ## 2. Play test (about 20 minutes)
 
-Start Toy Story: Retro Roundup! holding **R**, start **TTR NX2
+Start Toy Story: Retro Roundup! holding **R**, start **Toontown-Rewritten-NX
 (unofficial)**. The first screen is the new login screen (ADR 0031): check,
 and note, each of these:
 
@@ -87,9 +87,9 @@ off.
 
 If the game is not running, start it and log in again. In the game,
 press **HOME**, then **close the game** (Toy Story: Retro Roundup!) while
-TTR NX2 runs: the app is killed with no chance to tidy up.
+Toontown-Rewritten-NX runs: the app is killed with no chance to tidy up.
 
-Start it again holding R, **TTR NX2 (unofficial)**: the first screen
+Start it again holding R, **Toontown-Rewritten-NX (unofficial)**: the first screen
 should be **The last session**, saying it ended early, with **Save a
 report**. Press it, wait for the line saying where the report went, press
 **Continue**, then quit with **+** on the Play screen.

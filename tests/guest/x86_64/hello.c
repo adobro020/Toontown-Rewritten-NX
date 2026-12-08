@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: the smallest program, built dynamic
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: the smallest program, built dynamic
 // (x64-hello) and static (x64-hello-static). Box64 wraps the dynamic one's
 // libc to the guest's aarch64 glibc; the static one carries its own x86-64
 // libc, so every libc call is emulated and its syscalls go through Box64's

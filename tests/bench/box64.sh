@@ -43,10 +43,14 @@ PROFILE=${PROFILE:-recompiler}
 DYNAREC_TEST=${DYNAREC_TEST:-0}
 LOGS=$ROOT/build/bench/logs/box64-$MODE
 TIMEOUT=${TIMEOUT:-300}
+CORES=6
 case $MODE in
-plain) X= ;;
-nx2like) X=-x ;;
-*) echo "box64.sh: plain or nx2like" >&2; exit 2 ;;
+plain) X='' LIKE='' ;;
+nx2like) X=-x LIKE=1 ;;
+# The Switch 1 (ADR 0032): nx2-like, on a Cortex-A57 under qemu-user with the
+# Switch 1's memory and its three cores (tests/bench/gx-a57.sh, docker/bench-nx1).
+nx1like) X=-x LIKE=1 GX=$ROOT/tests/bench/gx-a57.sh CORES=3 TIMEOUT=$((TIMEOUT * 4)) ;;
+*) echo "box64.sh: plain, nx2like or nx1like" >&2; exit 2 ;;
 esac
 case $PROFILE in
 recompiler) ;;
@@ -87,7 +91,7 @@ gx() {   # gx <log> <gx-bench arguments...>
 	local log=$1
 	shift
 	# shellcheck disable=SC2086,SC2094
-	timeout "$TIMEOUT" "$GX" $X -n -c 6 -m "$data:/mnt/data" -m "$cache:/mnt/cache" -m "$game:/mnt/game" \
+	timeout "$TIMEOUT" "$GX" $X -n -c "$CORES" -m "$data:/mnt/data" -m "$cache:/mnt/cache" -m "$game:/mnt/game" \
 		-l "$log" "$@" >>"$log" 2>&1
 }
 
@@ -128,8 +132,8 @@ STRESS=${STRESS:-0}
 if [ "$STRESS" -gt 0 ]; then
 	echo "== box64 $MODE: jitstress for $STRESS s"
 	log=$LOGS/x64-jitstress-long.log
-	TIMEOUT=$((STRESS + 300)) gx "$log" "$IMG" /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/jitstress "$STRESS" \
-		/opt/ttr-nx2/tests/x86_64/libx64plugin.so
+	TIMEOUT=$((STRESS + 300)) gx "$log" "$IMG" /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/jitstress "$STRESS" \
+		/opt/Toontown-Rewritten-NX/tests/x86_64/libx64plugin.so
 	code=$?
 	if [ "$code" = 0 ] && grep -q '\] PASS$' "$log" && ! grep -q '\] FAIL' "$log"; then
 		passed=$((passed + 1))
@@ -305,7 +309,7 @@ if [ "$PROFILE" = recompiler ]; then
 fi
 
 # The console's constraints, from the host's counters at each program's end.
-if [ "$MODE" = nx2like ]; then
+if [ -n "$LIKE" ]; then
 	bad=$(grep -h 'gx: constraints ' "$LOGS"/*.log | grep -vc 'writable and executable 0, code among data 0, shared memory 0')
 	runs=$(grep -lh 'gx: constraints ' "$LOGS"/*.log | wc -l)
 	if [ "$bad" = 0 ] && [ "$runs" -gt 0 ]; then

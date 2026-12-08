@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - what the Phase 8 x86-64 display tests share: an X
+// Toontown-Rewritten-NX (unofficial) - what the Phase 8 x86-64 display tests share: an X
 // display, one window, a GLX context made the way Panda3D's glxGraphicsPipe
 // makes it (FBConfig, glXCreateContextAttribsARB found with
 // glXGetProcAddress), and GL functions past 1.1 found by name, as the engine

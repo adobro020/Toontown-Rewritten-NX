@@ -20,7 +20,7 @@ import nx2test
 import requests
 
 URL = "https://www.toontownrewritten.com/api/population"
-AGENT = "ttr-nx2-guest-test/0.4 (unofficial homebrew; one request per test run)"
+AGENT = "Toontown-Rewritten-NX-guest-test/0.4 (unofficial homebrew; one request per test run)"
 
 
 def main() -> int:

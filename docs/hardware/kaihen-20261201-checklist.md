@@ -8,7 +8,7 @@ release RO keeps up to 3,584 JIT mappings for one program instead of 512.
 The app asks kaiHEN which release is running and logs the limit it found.
 These runs check that on your console: first Phase 1's probe, then a
 count of real code mappings through gx. Nothing here logs in anywhere,
-and nothing touches anything outside `sdmc:/switch/ttr-nx2/` apart from
+and nothing touches anything outside `sdmc:/switch/Toontown-Rewritten-NX/` apart from
 the kaiHEN update itself, which you do the way kaiHEN's own instructions
 say.
 
@@ -27,7 +27,7 @@ say.
   build has run since the console's last restart, **restart the console
   before starting 20261201.1** (its LayeredFS installs once per boot).
 - Leave kaiHEN's new settings file (`sdmc:/kaihen/config/kaihen.ini`) as it
-  comes. TTR NX2 needs none of the new features (mods, the cheat-plugin
+  comes. Toontown-Rewritten-NX needs none of the new features (mods, the cheat-plugin
   memory service, `[modules] attach`). Keep them off.
 
 ## 1. Update kaiHEN on the SD card
@@ -68,7 +68,7 @@ say.
 
 1. Close Sphaira. **Close the game** (HOME, then close) and start it
    again holding R, so the process is fresh.
-2. From hbmenu, start **TTR NX2 probe (unofficial)**. Press **A** (safe
+2. From hbmenu, start **Toontown-Rewritten-NX probe (unofficial)**. Press **A** (safe
    set) and wait for `Safe set: done` (1–2 minutes). The JIT part creates
    a 256 MB region and then small regions until the console refuses one.
    A pause of several seconds is normal.
@@ -90,10 +90,10 @@ why section 4 measures it the way the app uses it.
    make deploy-jitlimit
    ```
 
-   This uploads `ttr-nx2.nro` and `rootfs.ext4` of this build and
+   This uploads `Toontown-Rewritten-NX.nro` and `rootfs.ext4` of this build and
    `data/nx2-test/list.txt` saying `jitlimit`.
 2. Close Sphaira and **close the game**. Start the game again holding R,
-   and start **TTR NX2 (unofficial)** first, before any other homebrew:
+   and start **Toontown-Rewritten-NX (unofficial)** first, before any other homebrew:
    kernel memory records are shared by everything run in the same game
    process.
 3. The screen shows the test list running one test, `jitcount`. It maps
@@ -123,7 +123,7 @@ make deploy-play
 ```
 
 This writes `list.txt` saying `play` again, so the app starts the login
-and the game as before. Or delete `sdmc:/switch/ttr-nx2/data/nx2-test/list.txt`
+and the game as before. Or delete `sdmc:/switch/Toontown-Rewritten-NX/data/nx2-test/list.txt`
 with Sphaira's file browser.
 
 ## 6. What to send back

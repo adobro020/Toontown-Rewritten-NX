@@ -43,7 +43,7 @@ def pytest_report_header(config: Any) -> str:
 @pytest.fixture(scope="session")
 def stub(tmp_path_factory: pytest.TempPathFactory) -> Path | None:
     """The stub engine for this machine (local); the guest has its own
-    (/opt/ttr-nx2/tests/stub-engine, rootfs/build.sh)."""
+    (/opt/Toontown-Rewritten-NX/tests/stub-engine, rootfs/build.sh)."""
     if TRANSPORT != "local":
         return None
     out = tmp_path_factory.mktemp("stub") / "stub-engine"

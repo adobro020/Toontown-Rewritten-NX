@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 display test (Phase 8): GLSL. The engine's
+// Toontown-Rewritten-NX (unofficial) - x86-64 display test (Phase 8): GLSL. The engine's
 // shading-language version is not known yet (docs/recon/engine-91bff107.md
 // §5: its GL strings could not be logged); Panda3D writes #version 120
 // shaders for a compatibility context and #version 150/330 ones for newer

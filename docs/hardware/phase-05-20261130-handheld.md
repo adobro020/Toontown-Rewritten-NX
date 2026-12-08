@@ -6,7 +6,7 @@ including the 200 MB fixture downloaded to the SD card with its hashes
 checked. The Phase 5 hardware criterion is met.
 
 The owner's console, handheld, firmware 23.0.1, kaiHEN 20261117.1, started
-fresh from hbmenu. Build `b37e3cbf2ffd` (`ttr-nx2.nro` SHA-256 `bc5e1dfd…76c2`,
+fresh from hbmenu. Build `b37e3cbf2ffd` (`Toontown-Rewritten-NX.nro` SHA-256 `bc5e1dfd…76c2`,
 `rootfs.ext4` `89b84e10…fdb80`, the image `make bench` and `make
 test-nx2like` passed with), uploaded with `make deploy-adapter` (165,991,968
 bytes in 14 s). Fake API on the Mac's Wi-Fi address (`make adapter-console`,

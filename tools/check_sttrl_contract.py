@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the upstream drift check. Verifies that every name
+"""Toontown-Rewritten-NX (unofficial): the upstream drift check. Verifies that every name
 the launcher adapter substitutes or calls (guest/adapter/nx2_contract.py)
 is in the Simple TTR Launcher source with the expected signature, and that
 every prompt text the adapter maps is still asked where it says.

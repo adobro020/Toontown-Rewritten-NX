@@ -1,7 +1,7 @@
 # gitleaks configuration: the default rules plus the TTR play cookie
 # (CLAUDE.md rule 4). tools/guardrails/check.py applies the same pattern
 # without gitleaks, so either one alone rejects a cookie.
-title = "ttr-nx2"
+title = "Toontown-Rewritten-NX"
 
 [extend]
 useDefault = true

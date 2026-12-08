@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - libnx2host.so, the guest half of the hostcall
+// Toontown-Rewritten-NX (unofficial) - libnx2host.so, the guest half of the hostcall
 // bridge (nx2host.h). The host half is host/bridge/registry.c.
 //
 // The host function is reached the way Chromium NX's guest libraries reach

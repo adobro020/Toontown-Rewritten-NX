@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 display test (Phase 8): a coloured triangle
+// Toontown-Rewritten-NX (unofficial) - x86-64 display test (Phase 8): a coloured triangle
 // with fixed-function calls the engine imports (client arrays, matrices,
 // glDrawArrays), in a context asked for as GL 2.1. Checks that the context is
 // a compatibility one (Budgets item 4) and that the extension string lost the

@@ -11,7 +11,7 @@ card was asked to write and which write or flush has not come back;
 nat_report() says the bytes each way and each open connection's buffer
 and window; the thread report also shows threads that have waited
 seconds in one syscall, with how long; the kernel memory report adds
-Dirty and Writeback. TTR NX2's heartbeat calls them (runtime/host/nx.c).
+Dirty and Writeback. Toontown-Rewritten-NX's heartbeat calls them (runtime/host/nx.c).
 ---
  gx/gsys.c      | 15 ++++++++---
  gx/gx.h        |  6 +++++

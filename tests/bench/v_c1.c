@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// TTR NX2 (unofficial) - deliberate violation of C1 (a fault ends the process
+// Toontown-Rewritten-NX (unofficial) - deliberate violation of C1 (a fault ends the process
 // without a word on the console): a read of an unmapped address. The
 // nx2-like bench must end the run naming C1. Never run on the console.
 #include <stdio.h>

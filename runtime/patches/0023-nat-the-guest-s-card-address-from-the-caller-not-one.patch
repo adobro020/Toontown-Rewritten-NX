@@ -6,9 +6,9 @@ Subject: [PATCH] nat: the guest's card address from the caller, not one
 
 Why: every gx guest's network card had the same permanent address,
 52:54:00:12:34:56 (QEMU's default), and programs read it as the machine's
-card (SIOCETHTOOL, ETHTOOL_GPERMADDR): every console running TTR NX2
+card (SIOCETHTOOL, ETHTOOL_GPERMADDR): every console running Toontown-Rewritten-NX
 looked like the same device, and an emulator's. nat_create now takes the
-address the host chose (TTR NX2: one per install, locally administered,
+address the host chose (Toontown-Rewritten-NX: one per install, locally administered,
 ADR 0028) and addresses the guest's frames to it; a caller passing all
 zeros gets the old default back, so other callers are unchanged.
 ---

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the scripted protocol driver (protodrive.h).
+// Toontown-Rewritten-NX (unofficial) - the scripted protocol driver (protodrive.h).
 //
 // The same script language as tools/drive.py, so one script runs on the Mac,
 // in the bench's driver and here (the console has no driver of its own: its

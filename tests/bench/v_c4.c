@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// TTR NX2 (unofficial) - deliberate violation of C4 (reading cntvct_el0 ends
+// Toontown-Rewritten-NX (unofficial) - deliberate violation of C4 (reading cntvct_el0 ends
 // the process): code the program writes itself, with W^X done right (mapped
 // read/execute, made writable, written, made read/execute again), that reads
 // the virtual counter. gx's loader rewrites such reads only in what it loads;

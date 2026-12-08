@@ -1,11 +1,11 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Thu, 3 Dec 2026 00:00:00 +0000
 Subject: [PATCH] RDTSC: the software counter in NX2JIT builds; cntpct_el0
  where code reads one
 
 Why: on the Switch 2 a read of the virtual counter (cntvct_el0) traps and
-ends the process (TTR NX2 constraint C4). The physical counter is readable
+ends the process (Toontown-Rewritten-NX constraint C4). The physical counter is readable
 there, but not at EL0 on every Linux host (the PC bench's VM traps it), and
 generated code is published by the host, which refuses any range that
 reads cntvct_el0. Built with the recompiler, computeRDTSC() would pick the
@@ -32,7 +32,7 @@ index ccb8830..d8172ef 100644
      box64_rdtsc_shift = 0;
 -    #if defined(ARM64) || defined(RV64) || defined(LA64)
 +    #if defined(NX2JIT)
-+    // TTR NX2: the software counter (clock_gettime), as interpreter builds
++    // Toontown-Rewritten-NX: the software counter (clock_gettime), as interpreter builds
 +    // have. The virtual counter ends the process on the Switch 2 (C4) and
 +    // the physical one cannot be read at EL0 on every Linux host (the PC
 +    // bench's), so generated code and ReadTSC() read neither.

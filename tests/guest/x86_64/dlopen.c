@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: dlopen of an x86-64 library. Box64
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: dlopen of an x86-64 library. Box64
 // loads libx64plugin.so itself (it is no library it wraps), runs its
 // constructor, resolves symbols through the wrapped dlsym, calls into it
 // and lets it call back; then a library Box64 does wrap (libm), by name;
@@ -14,7 +14,7 @@ static int twice(int v) { return 2 * v; }
 
 int main(int argc, char **argv)
 {
-	const char *path = argc > 1 ? argv[1] : "/opt/ttr-nx2/tests/x86_64/libx64plugin.so";
+	const char *path = argc > 1 ? argv[1] : "/opt/Toontown-Rewritten-NX/tests/x86_64/libx64plugin.so";
 	void *h = dlopen(path, RTLD_NOW | RTLD_LOCAL);
 	CHECK(h != NULL, "dlopen(%s): %s", path, dlerror());
 	if (!h)

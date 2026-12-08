@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Thu, 3 Dec 2026 00:00:00 +0000
 Subject: [PATCH] Dynarec: look a block up again under the lock; zombie ring
  fixes
@@ -11,16 +11,16 @@ upstream does. LinkNextInvalid() took the block from the jump table before
 taking the lock, and DBGetBlock() between internalDBGetBlock() and its own
 lock: when two threads failed the same block at once, the second worked on
 a block the first had already freed, whose memory could by then hold
-another block (TTR NX2's jitstress test: a crash in InvalidDynablock on a
+another block (Toontown-Rewritten-NX's jitstress test: a crash in InvalidDynablock on a
 garbage dynablock_t). Both now check, under the lock, that the jump table
 still leads to the same block, and start over if not. The deferred-free
 ring is made larger (2048) in NX2JIT builds for the same reason: a freed
 block's memory is reused, and republished, only after that many later
 frees, the window for a thread still running in it (docs/jit-design.md
-section 6 in TTR NX2). FlushZombieDynablocks() (at exit) now skips the
+section 6 in Toontown-Rewritten-NX). FlushZombieDynablocks() (at exit) now skips the
 ring's NULL entries, as DeferFreeDynablockMap() already did: an entry is
 NULL when its chunk was freed first (DeferFreeDynablockClearRange), and
-the exit then read through a NULL dynablock_t (TTR NX2's smc test, which
+the exit then read through a NULL dynablock_t (Toontown-Rewritten-NX's smc test, which
 frees code buffers, faulted at exit, address 8).
 
 Upstream: yes for the re-check (the race exists upstream, rarely hit) and
@@ -90,7 +90,7 @@ index a814361..c7831d7 100644
      uintptr_t           max_db_size;    // the biggest (in x86_64 instructions bytes) built dynablock
      rbtree_t*             db_sizes;
 +#ifdef NX2JIT
-+// TTR NX2: code in writable memory is checked on entry instead of
++// Toontown-Rewritten-NX: code in writable memory is checked on entry instead of
 +// write-protected (no fault can be caught), so rewritten code frees blocks
 +// far more often; a freed block's memory is reused, and republished, only
 +// after this many later frees, the window for a thread still inside it.

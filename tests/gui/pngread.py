@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): reads the 8-bit RGB PNGs the UI's mock writes
+"""Toontown-Rewritten-NX (unofficial): reads the 8-bit RGB PNGs the UI's mock writes
 (host/gui/tk_png.c) with nothing but zlib, for the golden-image tests."""
 from __future__ import annotations
 

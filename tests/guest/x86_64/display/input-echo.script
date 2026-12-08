@@ -1,4 +1,4 @@
-# TTR NX2 (unofficial) - the bench's input script for input-echo
+# Toontown-Rewritten-NX (unofficial) - the bench's input script for input-echo
 # (runtime/host/bench_av.c, -K): <ms from the program's first poll> <event>.
 # input-echo.expect lists what the program must receive, in order.
 200 key a down

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the console's staged JIT for Box64's recompiler
+// Toontown-Rewritten-NX (unofficial) - the console's staged JIT for Box64's recompiler
 // (Phase 10, ADR 0025, docs/jit-design.md), the platform half of
 // host/bridge/jit.c, over libounce's Jit API with kaiHEN's provider
 // (-lkaihen) and kaihenJitPublishRanges.
@@ -23,14 +23,30 @@
 //    3584 for this program of one 4096-entry table (rolimit.h, nx.c's
 //    ro_learn_limit(), ADR 0027). Each region is one record either way.
 // Not run anywhere yet: the Phase 10 console checklist is its first run.
+//
+// The Switch 1 (built without __SWITCH2__, ADR 0032): libnx's Jit API over
+// code memory (svcCreateCodeMemory, svcControlCodeMemory: Atmosphere's
+// Homebrew loader allows both), which maps the region twice at once, read
+// and write and read and execute, with no RO in between. The protocol is
+// kept as kaiHEN's: a staging buffer of its own on the heap that the guest
+// writes, and a publish that copies the ranges through the writable alias,
+// cleans them out of the data cache and invalidates them for this thread's
+// instruction fetch. So a byte the guest stages is not live before it is
+// published, on either console, and the guest's code is the same.
+// Relied on: libnx v4.x nx/source/kernel/jit.c (devkitPro's image, pinned
+// in docker/ounce-devkit). Not run on a console: Mac and bench tests only.
+#include <malloc.h>
 #include <stdlib.h>
 #include <string.h>
 #include <switch.h>
+#ifdef __SWITCH2__
 #include <kaihen.h>
+#endif
 #include "jit.h"
 #include "log.h"
 #include "nx_jit.h"
 
+#ifdef __SWITCH2__
 static int nx_create(uint64_t len, void **s, void **x, void **cookie)
 {
 	Jit *j = calloc(1, sizeof(*j));
@@ -84,6 +100,67 @@ static int nx_publish(void *cookie, void *s, void *x, const struct nx2host_jit_r
 	return 0;
 }
 
+#else
+struct nx1_region {
+	Jit j;
+	void *staging;   // ours: what the guest writes (S)
+};
+
+static int nx_create(uint64_t len, void **s, void **x, void **cookie)
+{
+	struct nx1_region *r = calloc(1, sizeof(*r));
+	Result rc;
+
+	if (!r)
+		return -1;
+	r->staging = memalign(0x1000, len);
+	if (!r->staging) {
+		log_printf("nx1jit: no staging buffer of %lu MB\n", (unsigned long)(len >> 20));
+		free(r);
+		return -1;
+	}
+	memset(r->staging, 0, len);
+	rc = jitCreate(&r->j, len);
+	if (R_FAILED(rc)) {
+		log_printf("nx1jit: jitCreate(%lu MB) failed: %#x\n", (unsigned long)(len >> 20), rc);
+		free(r->staging);
+		free(r);
+		return -1;
+	}
+	if (jitGetRwAddr(&r->j) == jitGetRxAddr(&r->j)) {
+		// The other kind of libnx Jit: one mapping whose protection is
+		// flipped, writable and executable by turns (C1). Refused.
+		log_printf("nx1jit: jitCreate gave no code memory (one mapping, flipped); refused\n");
+		jitClose(&r->j);
+		free(r->staging);
+		free(r);
+		return -1;
+	}
+	// Both aliases are live from here: the executable one holds zeroes
+	// until something is published.
+	memset(jitGetRwAddr(&r->j), 0, len);
+	armDCacheFlush(jitGetRwAddr(&r->j), len);
+	armICacheInvalidate(jitGetRxAddr(&r->j), len);
+	*s = r->staging;
+	*x = jitGetRxAddr(&r->j);
+	*cookie = r;
+	return 0;
+}
+
+static int nx_publish(void *cookie, void *s, void *x, const struct nx2host_jit_range *r, uint32_t n)
+{
+	struct nx1_region *g = cookie;
+	uint8_t *rw = jitGetRwAddr(&g->j);
+
+	for (uint32_t i = 0; i < n; i++) {
+		memcpy(rw + r[i].offset, (uint8_t *)s + r[i].offset, r[i].bytes);
+		armDCacheFlush(rw + r[i].offset, r[i].bytes);
+		armICacheInvalidate((uint8_t *)x + r[i].offset, r[i].bytes);
+	}
+	return 0;
+}
+#endif
+
 static void nx_invalidate(void *x, uint64_t len)
 {
 	armICacheInvalidate(x, len);
@@ -94,14 +171,27 @@ static void nx_destroy(void *cookie, void *s, void *x, uint64_t len)
 	(void)s;
 	(void)x;
 	(void)len;
+#ifdef __SWITCH2__
 	jitClose(cookie);
 	free(cookie);
+#else
+	struct nx1_region *r = cookie;
+
+	jitClose(&r->j);
+	free(r->staging);
+	free(r);
+#endif
 }
 
 static const struct jit_platform platform = {
+#ifdef __SWITCH2__
 	.host = 2,
-	.check = 0,
 	.latency_ns = 24000,   // Phase 1: a 4 KB range publish
+#else
+	.host = 3,             // the Switch 1
+	.latency_ns = 2000,    // a copy and the caches: no service call (not measured)
+#endif
+	.check = 0,
 	.create = nx_create,
 	.publish = nx_publish,
 	.invalidate = nx_invalidate,

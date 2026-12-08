@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the drawn login screen (ui_art.h, ADR 0031).
+// Toontown-Rewritten-NX (unofficial) - the drawn login screen (ui_art.h, ADR 0031).
 //
 // Shapes are outlines of lines and quadratic curves, rasterised with smooth
 // edges by stb_truetype's own rasteriser (the one that draws the text), then

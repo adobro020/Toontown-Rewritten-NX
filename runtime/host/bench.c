@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the gx host layer and entry point for the PC bench:
+// Toontown-Rewritten-NX (unofficial) - the gx host layer and entry point for the PC bench:
 // aarch64 Linux, natively in docker/bench-arm64 on Apple silicon (no
 // qemu-user: the container is arm64 and the guest's code runs as it is).
 //
@@ -102,7 +102,14 @@ static unsigned long nx2_max_code = RO_JIT_LEGACY;
 #define NX2_MAX_CODE nx2_max_code
 #define KERNEL_MEM "256M"
 
+// The Switch 1's (ADR 0032), with GX_CONSOLE=1 in nx2-like mode
+// (tests/bench/gx-a57.sh): one pool of the heap for the guest's data and
+// images, at most what newlib's malloc gives at once (runtime/host/nx.c,
+// POOL_MAX), and "short" below a quarter of it, as nx.c says.
+#define NX1_POOL ((2048UL - 16) << 20)
+
 static int nx2like;
+static int console_1;   // GX_CONSOLE=1: the Switch 1's memory
 static uint64_t start_ns;
 
 // ---------- logging ----------
@@ -121,7 +128,7 @@ static uint64_t ms_since_start(void)
 }
 
 // -R: the last-session record and ui.json in the folder mounted on
-// /mnt/data, as the console keeps them in sdmc:/switch/ttr-nx2/data (ADR
+// /mnt/data, as the console keeps them in sdmc:/switch/Toontown-Rewritten-NX/data (ADR
 // 0019). Without -R the game log is on and no record is written: the bench's
 // other runs keep every line, as before Phase 9.
 static char record_path[512], ui_path[512];
@@ -425,6 +432,11 @@ static int console_refuses(void *addr, size_t len, int prot, int committing)
 			   (unsigned long)(len >> 10), (unsigned long)((NX2_IMAGE_POOL - b.images) >> 10));
 		return 1;
 	}
+	if (console_1 && (w == BUDGET_DATA || w == BUDGET_IMAGES) && b.data + b.images + len > NX1_POOL) {
+		log_printf("gx: out of guest memory: %lu KB asked, %lu MB left of the Switch 1's pool (C5)\n",
+			   (unsigned long)(len >> 10), (unsigned long)((NX1_POOL - b.data - b.images) >> 20));
+		return 1;
+	}
 	if (w == BUDGET_DATA && b.data + len > NX2_GUEST_DATA) {
 		log_printf("gx: out of guest memory: %lu KB asked, %lu MB left (C5)\n", (unsigned long)(len >> 10),
 			   (unsigned long)((NX2_GUEST_DATA - b.data) >> 20));
@@ -476,6 +488,8 @@ int host_memory_low(void)
 	if (!nx2like)
 		return low && *low == '1';
 	budget_get(&b);
+	if (console_1)
+		return b.data + b.images > NX1_POOL / 4 * 3;
 	return b.data + NX2_PHYSICAL_LOW > NX2_GUEST_DATA || b.images > NX2_IMAGE_POOL / 8 * 7;
 }
 
@@ -959,7 +973,7 @@ static int net_add(void)
 	char path[1024] = "";
 	enum netaddr_from from;
 
-	// As the console keeps it in sdmc:/switch/ttr-nx2/data: the folder
+	// As the console keeps it in sdmc:/switch/Toontown-Rewritten-NX/data: the folder
 	// mounted on /mnt/data, else an address for this run.
 	for (int i = 0; i < mount_count; i++)
 		if (!strcmp(mounts[i].guest, "/mnt/data"))
@@ -1111,6 +1125,7 @@ int main(int argc, char **argv)
 	start_ns = clock_since_start();
 	memcpy(guest_env, guestenv_default, sizeof(char *) * GUESTENV_COUNT);
 	nx2like = getenv("GX_NX2LIKE") && *getenv("GX_NX2LIKE") == '1';
+	console_1 = getenv("GX_CONSOLE") && !strcmp(getenv("GX_CONSOLE"), "1");
 	for (; arg < argc && argv[arg][0] == '-'; arg++) {
 		if (!strcmp(argv[arg], "-t"))
 			gx_trace = 1;
@@ -1165,8 +1180,11 @@ int main(int argc, char **argv)
 		fprintf(stderr, "gx: cannot open the log %s\n", log_path ? log_path : "/dev/stderr");
 		return 1;
 	}
-	log_printf("gx-bench: %s, native aarch64 (no qemu-user), LKL %s, kernel memory %s\n",
-		   nx2like ? "nx2-like mode" : "plain mode", "d0f76a7", KERNEL_MEM);
+	log_printf("gx-bench: %s, %s, LKL %s, kernel memory %s\n",
+		   nx2like ? (console_1 ? "nx2-like mode with the Switch 1's memory (nx1-like)" : "nx2-like mode")
+			   : "plain mode",
+		   console_1 ? "under qemu-user as a Cortex-A57 (tests/bench/gx-a57.sh)" : "native aarch64 (no qemu-user)",
+		   "d0f76a7", KERNEL_MEM);
 	if (nx2like) {
 		// The console's code: counter reads rewritten, no memory writable
 		// and executable (ADR 0010).

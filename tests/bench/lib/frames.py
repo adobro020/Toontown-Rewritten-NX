@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# TTR NX2 (unofficial) - compares a captured frame (the GL shim's PNG,
+# Toontown-Rewritten-NX (unofficial) - compares a captured frame (the GL shim's PNG,
 # guest/shims/gl/capture.c) with its golden image (Phase 8). No imaging
 # library: the bench container has python3 and zlib only.
 #

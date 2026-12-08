@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the guest interpreter's runtime policy.
+"""Toontown-Rewritten-NX (unofficial): the guest interpreter's runtime policy.
 
 Installed at every interpreter start by ``sitecustomize`` (rootfs/build.sh
 puts it in the image's site-packages). One rule for now:

@@ -10,7 +10,7 @@ expect text "passwords, tokens and the play cookie removed"
 expect widget "Save a report" enabled
 snap last-session
 tap "Save a report"
-expect text "Report saved: /switch/ttr-nx2/logs/report-1.txt"
+expect text "Report saved: /switch/Toontown-Rewritten-NX/logs/report-1.txt"
 expect widget "Save a report" disabled
 snap last-session-saved
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}

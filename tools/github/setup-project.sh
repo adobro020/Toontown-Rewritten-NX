@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Configures the GitHub project for TTR NX2. Every step is outward-facing, so
+# Configures the GitHub project for Toontown-Rewritten-NX. Every step is outward-facing, so
 # each runs only when named on the command line, after the human approved it
 # (CLAUDE.md rule 10):
 #   tools/github/setup-project.sh create      repo (public; VISIBILITY=private) + push
 #   tools/github/setup-project.sh labels      phase-NN, gate, hardware-needed, ...
 #   tools/github/setup-project.sh milestones  one per phase
 #   tools/github/setup-project.sh protect     protect main, require CI
-# REPO defaults to <your login>/ttr-nx2.
+# REPO defaults to <your login>/Toontown-Rewritten-NX.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
-repo=${REPO:-"$(gh api user --jq .login)/ttr-nx2"}
+repo=${REPO:-"$(gh api user --jq .login)/Toontown-Rewritten-NX"}
 
 phases=(
     "00:workspace and repo"
@@ -81,7 +81,7 @@ protect() {
       "guardrails, lint, unit tests, doctor",
       "build hello.nro (devkit container)",
       "build probe.nro (devkit container)",
-      "gx bench, nx2-like and ttr-nx2.nro (arm64)"
+      "gx bench, nx2-like and Toontown-Rewritten-NX.nro (arm64)"
     ]
   },
   "enforce_admins": false,

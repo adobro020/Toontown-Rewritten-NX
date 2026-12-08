@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI: protocol, input and lifecycle (ui.h).
+// Toontown-Rewritten-NX (unofficial) - the login UI: protocol, input and lifecycle (ui.h).
 // Screens are chosen by the protocol's structured fields (type, kind,
 // purpose, outcome), never by the wording of a status line (docs/ui.md).
 //
@@ -39,7 +39,7 @@ static void set_screen(ui *u, ui_screen s)
     u->dirty = 1;
 }
 
-// ---- ui.json (sdmc:/switch/ttr-nx2/data/ui.json; rule 6) ----------------------
+// ---- ui.json (sdmc:/switch/Toontown-Rewritten-NX/data/ui.json; rule 6) ----------------------
 static void settings_path(ui *u, char *out, size_t cap, const char *suffix)
 {
     snprintf(out, cap, "%s/ui.json%s", u->data_dir, suffix);

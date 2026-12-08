@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: file I/O on the game/ folder (the SD
-// card's sdmc:/switch/ttr-nx2/game/, mounted at /mnt/game by the host; a
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: file I/O on the game/ folder (the SD
+// card's sdmc:/switch/Toontown-Rewritten-NX/game/, mounted at /mnt/game by the host; a
 // host folder on the bench). The engine reads its multifiles there with
 // read and lseek (Phase 2: 292,000 of each to the title screen) and writes
 // settings.json and its logs. Writes a 4 MB file, reads it back in pieces

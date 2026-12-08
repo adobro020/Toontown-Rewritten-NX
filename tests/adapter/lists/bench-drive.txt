@@ -1,3 +1,3 @@
 # The bench's rehearsal of the console's list (console.txt), with the same C
 # driver (tests/bench/adapter.sh: an 8 MB big file instead of 200 MB).
-adapter-flow @/mnt/data/nx2-test/adapter-flow.script NX2_ENGINE_EXEC=/opt/ttr-nx2/tests/stub-engine NX2_GAME=/mnt/cache/nx2-test/game /opt/python/bin/python3.12 /opt/ttr-nx2/adapter/nx2_launcher.py --test-redirect /mnt/data/nx2-test/redirect.json
+adapter-flow @/mnt/data/nx2-test/adapter-flow.script NX2_ENGINE_EXEC=/opt/Toontown-Rewritten-NX/tests/stub-engine NX2_GAME=/mnt/cache/nx2-test/game /opt/python/bin/python3.12 /opt/Toontown-Rewritten-NX/adapter/nx2_launcher.py --test-redirect /mnt/data/nx2-test/redirect.json

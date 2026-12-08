@@ -6,7 +6,7 @@ had 8 of 9, the failure in the test's server on the Mac; the second stopped
 at start (the arena, below). Each was fixed with a test first.
 
 The owner's console, handheld, firmware 23.0.1, kaiHEN 20261117.1, started
-fresh from hbmenu. Build `5e49e1df8046` (`ttr-nx2.nro` SHA-256 `2d1bf707…1136`,
+fresh from hbmenu. Build `5e49e1df8046` (`Toontown-Rewritten-NX.nro` SHA-256 `2d1bf707…1136`,
 `rootfs.ext4` `6ec4f24f…3ee0`, the image `make bench` and `make test-nx2like`
 passed with), uploaded with `make deploy-python` (216,135,272 bytes in 21 s)
 with the fake API's config and CA and the 50 MB fixture. Fake API on the
@@ -111,7 +111,7 @@ now (14 before: the page table of the whole window is walked). New NRO
 
 ## Third attempt: 9 of 9
 
-Build `da00f68669b5` (`ttr-nx2.nro` `298393c6…dce3`, 512 GB arena; only the
+Build `da00f68669b5` (`Toontown-Rewritten-NX.nro` `298393c6…dce3`, 512 GB arena; only the
 NRO uploaded, 8,691,768 bytes), the same `rootfs.ext4` (`6ec4f24f…`), the
 fake API with the backlog fix (`858ec84`), live TTR request off. Log
 `runs/20261129-phase04-handheld/runtime-run3.log` (380 lines, SHA-256

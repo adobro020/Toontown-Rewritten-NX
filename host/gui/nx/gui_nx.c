@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI on the console (gui_nx.h, ADR 0013).
+// Toontown-Rewritten-NX (unofficial) - the login UI on the console (gui_nx.h, ADR 0013).
 //
 // The toolkit draws every frame into a framebuffer in memory; this file
 // shows it as one texture on a full-screen quad with GLES 3 through
@@ -563,7 +563,7 @@ static void gui_main(void *arg)
     char data_dir[512];
     snprintf(data_dir, sizeof(data_dir), "%s/data", conf->app_dir);
     ui_config cfg = { .width = fb_w, .height = fb_h, .dark = dark_setting(), .data_dir = data_dir,
-                      .version = conf->version, .project_url = "https://github.com/adobro020/ttr-nx2",
+                      .version = conf->version, .project_url = "https://github.com/adobro020/Toontown-Rewritten-NX",
                       .last_session = conf->last_session };
     u = ui_create(&host, &cfg);
     if (!u) {

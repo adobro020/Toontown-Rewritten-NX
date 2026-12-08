@@ -26,7 +26,7 @@ headers for `jit.h`, `svc.h`, `virtmem.h`; `ounce-examples`; Chromium NX
 ## Work
 
 1. **Logging library** (`host/platform/log.*`): line-buffered file log under
-   `sdmc:/switch/ttr-nx2/logs/`, flushed after every line; a `stage_begin` /
+   `sdmc:/switch/Toontown-Rewritten-NX/logs/`, flushed after every line; a `stage_begin` /
    `stage_end` pair that writes a marker before and after risky steps; an
    optional TCP sink to the Mac; a redaction filter that every sink passes
    through (unit-tested on macOS now, used from Phase 5 on).

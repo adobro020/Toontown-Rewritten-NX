@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - how many live JIT mappings kaiHEN's RO records for
+// Toontown-Rewritten-NX (unofficial) - how many live JIT mappings kaiHEN's RO records for
 // this program (C2), from what HEN says about itself at run time
 // (docs/upstream-notes.md, "kaiHEN 20261201.1"; ADR 0027).
 //

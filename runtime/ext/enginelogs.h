@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the engine's logs/ folder in memory (enginelogs.c;
+// Toontown-Rewritten-NX (unofficial) - the engine's logs/ folder in memory (enginelogs.c;
 // Phase 9, ADR 0018).
 #pragma once
 

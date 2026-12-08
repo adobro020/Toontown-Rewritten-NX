@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the bench's display, audio and input (Phase 8): the
+// Toontown-Rewritten-NX (unofficial) - the bench's display, audio and input (Phase 8): the
 // machine half of the host's GL, audio and input services (host/bridge/av.h)
 // for gx-bench.
 //

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: C++ exceptions and std::thread, with
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: C++ exceptions and std::thread, with
 // the x86-64 libstdc++ and libgcc_s Box64 emulates (its bundled copies, in
 // /usr/lib/box64-x86_64-linux-gnu): the unwinder reads the program's
 // .eh_frame and walks emulated frames. Exceptions thrown through several

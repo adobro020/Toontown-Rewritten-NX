@@ -26,7 +26,7 @@ the owner's console.
 
 ## Options
 
-1. **A table naming this project**: maker `TTR NX2 (unofficial)`, model
+1. **A table naming this project**: maker `Toontown-Rewritten-NX (unofficial)`, model
    `gx`, firmware the same. True (gx runs the guest, as QEMU's firmware says
    `QEMU`), and it tells TTR's servers this project is in use.
 2. **Generic runtime names**: maker `LKL`, model `gx`. True, says nothing
@@ -47,8 +47,8 @@ How:
   `runtime/lkl/dmi/`: `asm/dmi.h` maps the scan's 64 KB from `0xF0000` to a
   window in LKL's memory; `arch/lkl/kernel/dmi.c` builds, at
   `core_initcall` (before `dmi-id`), an SMBIOS 3.0 entry point and table:
-  type 0 (firmware: vendor `TTR NX2 (unofficial)`, version `gx`), type 1
-  (system: manufacturer `TTR NX2 (unofficial)`, product `gx`, UUID all
+  type 0 (firmware: vendor `Toontown-Rewritten-NX (unofficial)`, version `gx`), type 1
+  (system: manufacturer `Toontown-Rewritten-NX (unofficial)`, product `gx`, UUID all
   zero), type 127.
 - No identifier: no serial number, no UUID (the kernel reads all zero as
   none, so `product_uuid` does not exist), no board, no chassis, no memory

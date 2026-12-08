@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the engine's logs/ folder in memory (Phase 9,
+// Toontown-Rewritten-NX (unofficial) - the engine's logs/ folder in memory (Phase 9,
 // ADR 0018, STATUS question 9).
 //
 // TTREngine writes its log to logs/ beside itself, and on logging in that

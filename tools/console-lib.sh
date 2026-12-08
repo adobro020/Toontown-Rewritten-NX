@@ -15,10 +15,10 @@
 # (/sdmc:/ for the SD card, beside the system's own: /bis_system:/, ...).
 # CONSOLE_SD_ROOT says which: empty, or exactly /sdmc:. Nothing else is
 # accepted, so no transfer can reach another storage. Every remote path is
-# built by remote_path(), which keeps it under <SD card>/switch/ttr-nx2/
+# built by remote_path(), which keeps it under <SD card>/switch/Toontown-Rewritten-NX/
 # (CLAUDE.md rule 6).
 
-REMOTE_ROOT=/switch/ttr-nx2
+REMOTE_ROOT=/switch/Toontown-Rewritten-NX
 
 console_die() {
     echo "$(basename "$0"): $*" >&2
@@ -54,12 +54,12 @@ console_load() {
         console_die "PORT must be 1-65535, got '$CONSOLE_PORT'"
     fi
     case "${CONSOLE_SD_ROOT:-}" in
-    '' | /sdmc:) REMOTE_ROOT=${CONSOLE_SD_ROOT:-}/switch/ttr-nx2 ;;
+    '' | /sdmc:) REMOTE_ROOT=${CONSOLE_SD_ROOT:-}/switch/Toontown-Rewritten-NX ;;
     *) console_die "CONSOLE_SD_ROOT must be empty or /sdmc:, got '$CONSOLE_SD_ROOT'" ;;
     esac
 }
 
-# remote_path REL: REL under /switch/ttr-nx2, or exit. No "..", no absolute
+# remote_path REL: REL under /switch/Toontown-Rewritten-NX, or exit. No "..", no absolute
 # paths, only plain file-name characters.
 remote_path() {
     local rel=$1

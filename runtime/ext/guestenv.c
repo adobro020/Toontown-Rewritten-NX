@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the guest's environment (guestenv.h).
+// Toontown-Rewritten-NX (unofficial) - the guest's environment (guestenv.h).
 #include <stddef.h>
 #include <string.h>
 #include "guestenv.h"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Checks that this machine can build and test TTR NX2. One line per
+# Checks that this machine can build and test Toontown-Rewritten-NX. One line per
 # requirement; exits non-zero if any requirement fails. Warnings do not fail.
 #   tools/doctor.sh          developer Mac (or Linux workstation)
 #   tools/doctor.sh --ci     GitHub Actions: skips workstation-only tools

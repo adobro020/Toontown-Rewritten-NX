@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) probe - results, the report files, and the one
+// Toontown-Rewritten-NX (unofficial) probe - results, the report files, and the one
 // directory on the SD card this program may touch (CLAUDE.md rule 6).
 #pragma once
 
@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PROBE_ROOT "sdmc:/switch/ttr-nx2"
+#define PROBE_ROOT "sdmc:/switch/Toontown-Rewritten-NX"
 // The commit the probe was built from (host/probe/Makefile; no build date,
 // so the same commit gives the same bytes).
 #ifndef PROBE_COMMIT

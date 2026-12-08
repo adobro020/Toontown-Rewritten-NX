@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) probe - results and report files. See report.h.
+// Toontown-Rewritten-NX (unofficial) probe - results and report files. See report.h.
 #include "report.h"
 
 #include <errno.h>
@@ -365,7 +365,7 @@ void results_write_report(void)
     log_redactor_init(&filter, results_out, f);
     char head[256];
     snprintf(head, sizeof(head),
-             "{\"format\":1,\"program\":\"ttr-nx2 probe (unofficial)\",\"commit\":\"%s\","
+             "{\"format\":1,\"program\":\"Toontown-Rewritten-NX probe (unofficial)\",\"commit\":\"%s\","
              "\"session\":%d,\"variant\":\"%s\",\"mode\":\"%s\",\"results\":",
              PROBE_COMMIT, session, variant_name, mode_name);
     log_redactor_feed(&filter, head, strlen(head));

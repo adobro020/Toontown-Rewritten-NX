@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the console's display, audio and input (nx_av.c).
+// Toontown-Rewritten-NX (unofficial) - the console's display, audio and input (nx_av.c).
 #pragma once
 
 #include <stdint.h>

@@ -1,12 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Thu, 3 Dec 2026 00:00:00 +0000
 Subject: [PATCH] Dynarec: the thread protocol of the staged JIT
 
 Why: a staged-JIT publish makes the new bytes current for the publishing
 thread only; any other thread must invalidate its own instruction cache
 before it enters them (kaiHEN's JIT.md; docs/jit-design.md section 5 in
-TTR NX2). The host counts publishes in a global epoch; each thread keeps
+Toontown-Rewritten-NX). The host counts publishes in a global epoch; each thread keeps
 the epoch it synced to (x64emu_t.nx2_epoch). Where a thread enters
 generated code from C (EmuRun before native_prolog, LinkNext and
 LinkNextInvalid before arm64_next branches) it syncs. Between blocks,
@@ -144,7 +144,7 @@ index 8b57be5..2e2458b 100644
  }
 +
 +#ifdef NX2JIT
-+// TTR NX2, staged JIT (docs/jit-design.md section 5). Between loading a
++// Toontown-Rewritten-NX, staged JIT (docs/jit-design.md section 5). Between loading a
 +// target from the jump table (x2, with acquire) and branching to it, with the
 +// x86 address in x1: if this thread has not synced to the global publish
 +// epoch, go through the linker (arm64_next -> LinkNext), which syncs and
@@ -219,7 +219,7 @@ index 5800f16..2ca796b 100644
  extern int running32bits;
  #ifdef DYNAREC
 +#ifdef NX2JIT
-+// TTR NX2, staged JIT: arm64_next branches to what the linker returns, so
++// Toontown-Rewritten-NX, staged JIT: arm64_next branches to what the linker returns, so
 +// the linker brings this thread up to date with every publish first (the
 +// guard in generated code sends a thread that is behind here).
 +void* LinkNext_(x64emu_t* emu, uintptr_t addr, void* x2, uintptr_t* x3);

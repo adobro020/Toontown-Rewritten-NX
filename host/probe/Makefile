@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# TTR NX2 (unofficial) hardware probe (Phase 1), built in the
+# Toontown-Rewritten-NX (unofficial) hardware probe (Phase 1), built in the
 # docker/ounce-devkit container by `make probe` at the top level.
 # Derived from ouncebrew/ounce-examples templates/application/Makefile
 # (public domain mark), pinned in docs/upstream-notes.md. Changes: TARGET and
@@ -52,19 +52,19 @@ include $(DEVKITPRO)/libounce/switch2_rules
 VARIANT		?=	main
 ifeq ($(VARIANT),memory)
 TARGET		:=	probe-memory
-APP_TITLE	:=	TTR NX2 memory probe (unofficial)
+APP_TITLE	:=	Toontown-Rewritten-NX memory probe (unofficial)
 BUILD		:=	build-memory
 DEFINES		:=	-DPROBE_GIVEBACK
 else
 TARGET		:=	probe
-APP_TITLE	:=	TTR NX2 probe (unofficial)
+APP_TITLE	:=	Toontown-Rewritten-NX probe (unofficial)
 BUILD		:=	build
 DEFINES		:=
 endif
 # The commit, from the top-level Makefile (the container has no git).
 COMMIT		?=	unknown
 DEFINES		+=	-DPROBE_COMMIT=\"$(COMMIT)\"
-APP_AUTHOR	:=	TTR NX2 contributors
+APP_AUTHOR	:=	Toontown-Rewritten-NX contributors
 APP_VERSION	:=	0.1.0
 SOURCES		:=	source ../platform
 DATA		:=	data

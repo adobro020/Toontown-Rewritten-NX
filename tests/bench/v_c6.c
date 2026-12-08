@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// TTR NX2 (unofficial) - deliberate violation of C6 (the kernel stops serving
+// Toontown-Rewritten-NX (unofficial) - deliberate violation of C6 (the kernel stops serving
 // the process at about ten thousand memory blocks): 4 KB pieces mapped one
 // after the other, then every other one given back, which leaves a gap
 // between each two. The nx2-like bench must end the run naming C6.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) probe - the three destructive probes, opt-in, one per
+// Toontown-Rewritten-NX (unofficial) probe - the three destructive probes, opt-in, one per
 // launch, each behind its own confirmation:
 //   - read an unmapped address (C1: a fault ends the process);
 //   - mrs x0, cntvct_el0 (C4: the virtual counter read kills the process);
@@ -170,7 +170,7 @@ static bool confirm(const char *title, const char *what, const char *expect)
     say("\x1b[2J\x1b[1;1H");
     say("DESTRUCTIVE PROBE: %s\n\n%s\n\nExpected: %s\n\n", title, what, expect);
     say("This should only end this program. It writes nothing outside\n"
-        "sdmc:/switch/ttr-nx2/. If the screen freezes, press HOME and close the\n"
+        "sdmc:/switch/Toontown-Rewritten-NX/. If the screen freezes, press HOME and close the\n"
         "game; if HOME does not answer, hold POWER for 12 seconds.\n\n");
     say("To run it: hold ZL and ZR, then press A.   B: back.\n");
     for (;;) {

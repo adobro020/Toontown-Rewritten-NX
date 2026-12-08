@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the network the launcher needs, layer by layer
+// Toontown-Rewritten-NX (unofficial) - the network the launcher needs, layer by layer
 // through LKL and gx's NAT: a DNS lookup (getaddrinfo), then a TCP connect to
 // port 443. Nothing is sent: a polite client (rule 5). The host name is not
 // TTR's (no traffic to TTR's servers from tests).

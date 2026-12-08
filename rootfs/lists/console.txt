@@ -1,4 +1,4 @@
-# The console's list (Phase 9): the game. Run by ttr-nx2.nro from
+# The console's list (Phase 9): the game. Run by Toontown-Rewritten-NX.nro from
 # /etc/console.txt of rootfs.ext4 (runtime/ext/runlist.c), also installed as
 # /etc/console-play.txt so that data/nx2-test/list.txt saying "play" picks it
 # over an earlier phase's choice (make deploy-play writes that).
@@ -6,7 +6,7 @@
 # "@ui": the login UI (host/gui) is the host side of the protocol; the
 # person at the console logs in to TTR's real login API with the controller
 # or touch (no test redirect). The launcher's patcher installs the game in
-# /mnt/game (sdmc:/switch/ttr-nx2/game); the handoff execs Box64 with
+# /mnt/game (sdmc:/switch/Toontown-Rewritten-NX/game); the handoff execs Box64 with
 # TTREngine there, in the interpreter's place (docs/protocol.md, "The game
 # start"). "play": the game, not a test: its exit code alone is its verdict.
-play @ui NX2_ENGINE_EXEC=/usr/bin/box64 NX2_GAME=/mnt/game /opt/python/bin/python3.12 /opt/ttr-nx2/adapter/nx2_launcher.py
+play @ui NX2_ENGINE_EXEC=/usr/bin/box64 NX2_GAME=/mnt/game /opt/python/bin/python3.12 /opt/Toontown-Rewritten-NX/adapter/nx2_launcher.py

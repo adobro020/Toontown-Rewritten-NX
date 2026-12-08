@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): which build this adapter is.
+"""Toontown-Rewritten-NX (unofficial): which build this adapter is.
 
 "debug" in the source tree and in the test images; tools/stage_adapter.py
 writes "release" into a release image's copy and leaves nx2_testhooks.py

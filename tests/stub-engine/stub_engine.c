@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the stub engine: what the launcher adapter's
+// Toontown-Rewritten-NX (unofficial) - the stub engine: what the launcher adapter's
 // handoff starts in tests instead of Box64 + TTREngine (Phase 5).
 //
 //   stub-engine <engine path>

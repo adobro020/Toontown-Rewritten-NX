@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: what ptrace(PTRACE_TRACEME) returns
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: what ptrace(PTRACE_TRACEME) returns
 // to an x86-64 program through Box64 and gx (STATUS open question 6:
 // TTREngine calls it once at start and exits if it fails). Informational:
 // it passes whatever the answer, and says it. Both the libc call and the

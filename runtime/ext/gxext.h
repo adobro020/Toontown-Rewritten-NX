@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - what this project adds to gx, beyond the patch
+// Toontown-Rewritten-NX (unofficial) - what this project adds to gx, beyond the patch
 // series: execve (gexec.c), the budgets the console imposes (budget.c), and
 // the host functions they need. Each host layer (runtime/host/bench.c, the
 // console's) implements the host_* functions declared here.

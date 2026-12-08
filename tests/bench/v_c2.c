@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
-// TTR NX2 (unofficial) - deliberate violation of C2 (never writable and
+// Toontown-Rewritten-NX (unofficial) - deliberate violation of C2 (never writable and
 // executable): an anonymous mapping asked for with PROT_WRITE | PROT_EXEC.
 // The nx2-like bench must end the run naming C2.
 #include <stdio.h>

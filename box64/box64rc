@@ -1,4 +1,4 @@
-# TTR NX2 (unofficial) - Box64's settings in the guest's root, installed as
+# Toontown-Rewritten-NX (unofficial) - Box64's settings in the guest's root, installed as
 # /etc/box64.box64rc (Box64 reads it by default: third_party/box64/docs/
 # USAGE.md, "Configuration files"; it takes precedence over the
 # environment). Phase 7: the interpreter build on gx (docs/box64-notes.md);

@@ -1,4 +1,4 @@
-# TTR NX2 — research findings and architecture
+# Toontown-Rewritten-NX — research findings and architecture
 
 Researched 2026-11-24 from primary sources (repository READMEs, docs and source
 files). Section 7 lists them. Anything marked **ASSUMPTION** was not verified
@@ -167,7 +167,7 @@ takeover through leaked log files, so the cookie must never be logged.
 ## 3. Chosen architecture
 
 ```
-ttr-nx2.nro — one Horizon process (a game's process under kaiHEN, stock kernel)
+Toontown-Rewritten-NX.nro — one Horizon process (a game's process under kaiHEN, stock kernel)
 │
 ├─ host/                native code, libounce + OunceVK + libkaihen
 │  ├─ gui/              graphical login UI, software keyboard, pad and touch

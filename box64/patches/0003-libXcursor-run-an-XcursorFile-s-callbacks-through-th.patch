@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Wed, 2 Dec 2026 00:00:00 +0000
 Subject: [PATCH] libXcursor: run an XcursorFile's callbacks through the
  emulator
@@ -11,7 +11,7 @@ then called x86_64 code as native code and crashed. Panda3D loads its
 cursor this way (x11GraphicsWindow reads the cursor file from its virtual
 file system through XcursorXcFileLoadImages), so TTREngine, the game TTR
 NX2 runs, died as soon as it set its pointer; a small x86_64 test program
-doing the same (TTR NX2's tests/guest/x86_64/display/cursor.c) did too.
+doing the same (Toontown-Rewritten-NX's tests/guest/x86_64/display/cursor.c) did too.
 The wrapper now gives the library a native XcursorFile whose callbacks run
 the program's through RunFunctionFmt, each with the program's own
 XcursorFile (so its closure is the one it set).

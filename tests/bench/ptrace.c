@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - what gx answers to ptrace(PTRACE_TRACEME), which
+// Toontown-Rewritten-NX (unofficial) - what gx answers to ptrace(PTRACE_TRACEME), which
 // TTREngine calls once at start and exits if it fails (STATUS open question
 // 6). Informational: it passes whatever the answer, and says it.
 #include <errno.h>

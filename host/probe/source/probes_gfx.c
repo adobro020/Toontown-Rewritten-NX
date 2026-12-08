@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) probe - graphics: EGL configurations, which OpenGL
+// Toontown-Rewritten-NX (unofficial) probe - graphics: EGL configurations, which OpenGL
 // contexts OunceVK (Zink over NVK, per Chromium NX's source) gives, their
 // strings and limits, a fixed-function triangle in a compatibility context,
 // and the Vulkan device. Architecture decision 7 (desktop GL or gl4es) is
@@ -285,7 +285,7 @@ static void vulkan_info(void)
     jb_obj(&v);
     stage_begin("gfx.vulkan");
     VkApplicationInfo app = { .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
-                              .pApplicationName = "ttr-nx2 probe (unofficial)",
+                              .pApplicationName = "Toontown-Rewritten-NX probe (unofficial)",
                               .apiVersion = VK_API_VERSION_1_3 };
     VkInstanceCreateInfo ci = { .sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO,
                                 .pApplicationInfo = &app };

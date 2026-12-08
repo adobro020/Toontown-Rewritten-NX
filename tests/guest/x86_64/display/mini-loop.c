@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 "mini game loop" (Phase 8): per frame, the
+// Toontown-Rewritten-NX (unofficial) - x86-64 "mini game loop" (Phase 8): per frame, the
 // window's events are read, a field of 64 spinning lit cubes is drawn with
 // client arrays and matrices (the engine's fixed-function path), and the
 // frame is swapped. Reports, for Phase 10's baseline and the PR's review

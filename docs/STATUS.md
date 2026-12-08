@@ -19,39 +19,40 @@ Last updated: 2026-12-07 (Phase 11 side task, ADR 0031: the login screen drawn a
 
 | Phase | Title | State | Notes |
 |---|---|---|---|
-| 0 | Workspace, toolchain and repository | **done** (2026-11-24) | merged in adobro020/ttr-nx2#1; see below |
+| 0 | Workspace, toolchain and repository | **done** (2026-11-24) | merged in adobro020/Toontown-Rewritten-NX#1; see below |
 | 1 | Hardware probes (G3) | **done** (2026-11-29, handheld; docked and destructive skipped by the owner) | see below; `docs/hardware/probe-summary.md` |
 | 2 | Reference baselines (G1, G2) | **done** (human runs 2026-11-24) | see below; memory samples of the logged-in runs not taken |
 | 3 | gx runtime | **done** (2026-11-29; handheld run passed, docked skipped by the owner) | see below; `docs/runtime-notes.md`; `docs/hardware/phase-03-20261129-handheld.md` |
 | 4 | Python guest (G4) | **done** (2026-11-30; console 9 of 9, handheld) | see below; `docs/perf/python.md`; ADR 0011; `docs/hardware/phase-04-20261129-handheld.md` |
 | 5 | Launcher adapter | **done** (2026-11-30; console 1 of 1, handheld) | see below; `docs/protocol.md`; ADR 0012; `docs/hardware/phase-05-20261130-handheld.md` |
 | 6 | Native login UI | **done** (2026-11-30; console run A passed, handheld, signed off; touch-only, sleep/wake and photos not run by the owner's decisions) | see below; `docs/ui.md`; ADR 0013; `docs/hardware/phase-06-checklist.md` |
-| 7 | Box64 interpreter (G5) | **done** (2026-12-01; console 15 of 15, handheld; merged in adobro020/ttr-nx2#28) | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-20261201-handheld.md` |
+| 7 | Box64 interpreter (G5) | **done** (2026-12-01; console 15 of 15, handheld; merged in adobro020/Toontown-Rewritten-NX#28) | see below; `docs/box64-notes.md`; `docs/perf/box64.md`; ADR 0014; `docs/hardware/phase-07-20261201-handheld.md` |
 | 8 | Display, audio, input | **done** (2026-12-02; bench, two handheld console runs; the five-minute sound check skipped by the owner's decision) | see below; `docs/display-audio-input.md`; `docs/controls.md`; ADRs 0015-0017; `docs/hardware/phase-08-checklist.md` |
 | 9 | First boot | **bench done; console: the download fixed and passed with the fake API (run 5b); the real login and the engine on the console skipped by the owner's decision (2026-12-03), left to Phase 10's engine run** | see below; ADRs 0018-0023; `docs/perf/engine.md`; `docs/hardware/phase-09-bench-run.md`, `docs/hardware/phase-09-checklist.md` |
 | 10 | Staged-JIT dynarec (G6) | **done: G6 passed on the console (2026-12-03, 36× the interpreter); the engine's console session skipped by the owner (to Phase 11)** | see below; ADR 0025; `docs/jit-design.md`, `docs/perf/box64.md`, `docs/perf/engine.md`, `docs/hardware/phase-10-20261203-handheld.md` |
-| 11 | Playable (G7) | **in progress**: the engine's panic at its first download fixed (gx patch 0022: sigaction and friends now give back the old values), **confirmed on the console 2026-12-05 (run 5, build `4327ebc4bbf2`)**; code 122 (the game server refuses the play cookie) remains: the logged-in bench run refuses it too, the reference run (Linux, stock Box64) is accepted (2026-12-07), so it comes from our runtime; neither the console's limits (plain mode, refused) nor Box64's recompiler (interpreter only, refused) is the cause, and the Linux reference run with our Box64 and gx's environment is accepted, with the engine's time sync working too (2026-12-07): what is left is what gx and LKL answer the engine; an offline comparison (2026-12-07) found the identity answers that differ: the network card (gx shows a physical-looking `virtio_net` card with QEMU's default address `52:54:00:12:34:56`, a constant the same for every user, where the accepted container shows a virtual card with no permanent address) and DMI (absent under gx); the machine id is absent on both sides, so not the cause; the owner chose to change the card's address (ADR 0028, accepted 2026-12-07: one random, locally assigned address per install, built; **its logged-in bench run refused**, code 122, 2026-12-07); the owner's fallback, ADR 0029: `eth0` a TAP device, a software card with no parent and no permanent address, as the container's veth, built and checked on the bench (test `netcard`); **its logged-in bench run refused too** (2026-12-07): the card is not the cause. Next, the owner's choice: gx gives the engine a firmware identity naming the runtime, maker `TTR NX2 (unofficial)`, model `gx`, no identifier (ADR 0030), built and checked on the bench (test `dmiid`); **its logged-in bench run is accepted (2026-12-07): the toon selection screen, no code 122.** The missing firmware identity was the cause. **On the console too (run 6, 2026-12-07, handheld): toon selection, Daisy Gardens' playground, a clean exit.** First frame rates at 720p: toon selection 46 fps, the playground 19.7 fps on average (target 30: not met), handoff to first frame 32 s, 0 audio underruns. Next: the handheld checklist (`docs/hardware/phase-11-checklist.md`: play test, a one-hour soak by the owner's decision, sleep, Wi-Fi loss, forced kill); frame-rate work set aside by the owner (2026-12-07) | `docs/hardware/phase-11-20261203-handheld.md` |
+| 11 | Playable (G7) | **in progress**: the engine's panic at its first download fixed (gx patch 0022: sigaction and friends now give back the old values), **confirmed on the console 2026-12-05 (run 5, build `4327ebc4bbf2`)**; code 122 (the game server refuses the play cookie) remains: the logged-in bench run refuses it too, the reference run (Linux, stock Box64) is accepted (2026-12-07), so it comes from our runtime; neither the console's limits (plain mode, refused) nor Box64's recompiler (interpreter only, refused) is the cause, and the Linux reference run with our Box64 and gx's environment is accepted, with the engine's time sync working too (2026-12-07): what is left is what gx and LKL answer the engine; an offline comparison (2026-12-07) found the identity answers that differ: the network card (gx shows a physical-looking `virtio_net` card with QEMU's default address `52:54:00:12:34:56`, a constant the same for every user, where the accepted container shows a virtual card with no permanent address) and DMI (absent under gx); the machine id is absent on both sides, so not the cause; the owner chose to change the card's address (ADR 0028, accepted 2026-12-07: one random, locally assigned address per install, built; **its logged-in bench run refused**, code 122, 2026-12-07); the owner's fallback, ADR 0029: `eth0` a TAP device, a software card with no parent and no permanent address, as the container's veth, built and checked on the bench (test `netcard`); **its logged-in bench run refused too** (2026-12-07): the card is not the cause. Next, the owner's choice: gx gives the engine a firmware identity naming the runtime, maker `Toontown-Rewritten-NX (unofficial)`, model `gx`, no identifier (ADR 0030), built and checked on the bench (test `dmiid`); **its logged-in bench run is accepted (2026-12-07): the toon selection screen, no code 122.** The missing firmware identity was the cause. **On the console too (run 6, 2026-12-07, handheld): toon selection, Daisy Gardens' playground, a clean exit.** First frame rates at 720p: toon selection 46 fps, the playground 19.7 fps on average (target 30: not met), handoff to first frame 32 s, 0 audio underruns. Next: the handheld checklist (`docs/hardware/phase-11-checklist.md`: play test, a one-hour soak by the owner's decision, sleep, Wi-Fi loss, forced kill); frame-rate work set aside by the owner (2026-12-07) | `docs/hardware/phase-11-20261203-handheld.md` |
 | 12 | Release (G8) | not started | |
+| — | Rename and a Switch 1 build | **built; Switch 1 not run on a console (the owner's decision, 2026-12-07)** | The project is `Toontown-Rewritten-NX` in every file (the SD folder `sdmc:/switch/Toontown-Rewritten-NX/`, the guest's `/opt/Toontown-Rewritten-NX/`, the NRO, the NACP title, the DMI maker of ADR 0030; the GitHub repository's name unchanged); the name left the login screen's top left (2026-12-07). Two NROs (ADR 0032): `make nro` (Switch 2, as before) and `make nro1` (Switch 1 under Atmosphère: libnx, Mesa, Chromium NX's Switch 1 memory model, libnx code memory for the staged JIT), same `rootfs.ext4`. Checked: `tools/check_a57.py` (no instruction an A57 lacks in the program or LKL) and `make test-nx1like` (the bench suites under `qemu-aarch64 -cpu cortex-a57`, the Switch 1's memory, 3 cores) |
 
 ### Phase 0 acceptance
 
 | Criterion | State | Evidence |
 |---|---|---|
-| `make doctor` exits 0 on this Mac | **done** | exit 0, "all requirements met, 1 warning(s)" (disk); output in adobro020/ttr-nx2#1 |
+| `make doctor` exits 0 on this Mac | **done** | exit 0, "all requirements met, 1 warning(s)" (disk); output in adobro020/Toontown-Rewritten-NX#1 |
 | fresh `git clone --recurse-submodules` + `make hello` → `build/hello.nro` with `NRO0` at 0x10 | **done locally** | clone of this repository (submodules fetched from GitHub) into `build/fresh-clone`, devkit image rebuilt with `--no-cache`; `00000010: 4e52 4f30 0000 0000 0030 0400 0000 0000  NRO0.....0......`; NRO SHA-256 `bac21a921412427f6f331e4551315094399fa28efe6ca873ef1638fdabb8b2ad`, identical to the first build |
-| Same build passes in GitHub Actions | **done** | PR #1 run https://github.com/adobro020/ttr-nx2/actions/runs/45339233652 (both jobs pass; `hello-nro` artifact uploaded); `main` after merge: https://github.com/adobro020/ttr-nx2/actions/runs/45340795984 (success) |
-| Dummy `TTREngine` commit rejected by hook and CI | **done** | hook, on a local throwaway branch (deleted): `FAIL game-file: TTREngine`. CI: draft adobro020/ttr-nx2#2 (committed with `--no-verify`), job https://github.com/adobro020/ttr-nx2/actions/runs/45341621350/job/138266366932 failed at "Guard rails (tree at HEAD)": `guardrails: FAIL game-file: TTREngine (index) matches a TTR game file pattern`. PR closed unmerged, branch deleted |
-| `TTR_PLAYCOOKIE=<value>` line rejected by hook and CI | **done** | hook: `FAIL play-cookie: demo-cookie.env:1`. CI: draft adobro020/ttr-nx2#3 (`--no-verify`), job https://github.com/adobro020/ttr-nx2/actions/runs/45341619156/job/138266359494 failed at "Guard rails (tree at HEAD)": `guardrails: FAIL play-cookie: demo-cookie.env:1 (index) assigns a value to TTR_PLAYCOOKIE` (value not printed). PR closed unmerged, branch deleted. The dummy value stays visible in the closed PR's history; it was never a real cookie |
+| Same build passes in GitHub Actions | **done** | PR #1 run https://github.com/adobro020/Toontown-Rewritten-NX/actions/runs/45339233652 (both jobs pass; `hello-nro` artifact uploaded); `main` after merge: https://github.com/adobro020/Toontown-Rewritten-NX/actions/runs/45340795984 (success) |
+| Dummy `TTREngine` commit rejected by hook and CI | **done** | hook, on a local throwaway branch (deleted): `FAIL game-file: TTREngine`. CI: draft adobro020/Toontown-Rewritten-NX#2 (committed with `--no-verify`), job https://github.com/adobro020/Toontown-Rewritten-NX/actions/runs/45341621350/job/138266366932 failed at "Guard rails (tree at HEAD)": `guardrails: FAIL game-file: TTREngine (index) matches a TTR game file pattern`. PR closed unmerged, branch deleted |
+| `TTR_PLAYCOOKIE=<value>` line rejected by hook and CI | **done** | hook: `FAIL play-cookie: demo-cookie.env:1`. CI: draft adobro020/Toontown-Rewritten-NX#3 (`--no-verify`), job https://github.com/adobro020/Toontown-Rewritten-NX/actions/runs/45341619156/job/138266359494 failed at "Guard rails (tree at HEAD)": `guardrails: FAIL play-cookie: demo-cookie.env:1 (index) assigns a value to TTR_PLAYCOOKIE` (value not printed). PR closed unmerged, branch deleted. The dummy value stays visible in the closed PR's history; it was never a real cookie |
 | `docs/upstream-notes.md` lists hash + licence for every upstream; matches `git submodule status` | **done** | `af80b26…` launcher (4.0), `2f130fa…` box64 (v0.4.4), `8652bc7…` chromium-nx (v0.2.0) in both |
 | `docs/dev-setup-macos.md` names every installed tool and version | **done** | |
-| Repository is private (`gh repo view --json visibility`) | superseded | the human decided on 2026-11-24 to make it public (G8). https://github.com/adobro020/ttr-nx2 → `{"defaultBranchRef":{"name":"main"},"visibility":"PUBLIC"}`; labels and 13 milestones created |
+| Repository is private (`gh repo view --json visibility`) | superseded | the human decided on 2026-11-24 to make it public (G8). https://github.com/adobro020/Toontown-Rewritten-NX → `{"defaultBranchRef":{"name":"main"},"visibility":"PUBLIC"}`; labels and 13 milestones created |
 
 Branch protection on `main` (2026-11-24, at the human's request; the third
 job added 2026-11-29): all three CI jobs required ("guardrails, lint, unit
 tests, doctor", "build hello.nro (devkit container)", "build probe.nro
 (devkit container)"), branch must be up to date, force-pushes and deletion blocked,
 admins can override (`enforce_admins` off). Read back with
-`gh api repos/adobro020/ttr-nx2/branches/main/protection`. If a CI job is
+`gh api repos/adobro020/Toontown-Rewritten-NX/branches/main/protection`. If a CI job is
 renamed or a required job added, update `tools/github/setup-project.sh
 protect` and re-run it in the same PR.
 
@@ -63,7 +64,7 @@ No hardware is needed for Phase 0. Optional smoke test: copy
 | Criterion | State | Evidence |
 |---|---|---|
 | Redaction filter unit tests pass on macOS (`make test`), including values split across two writes | **done** | `make test`: `63 passed` (tests/unit + tests/launcher). `tests/unit/test_log_c.py` builds `tests/unit/c/test_log.c` + `host/platform/log.c` with `-Wall -Wextra -Werror` and ASan/UBSan: `test_log: 124540 checks, 0 failures` on macOS clang and on Debian 12 gcc 12.2 (bench container). Every case is fed whole, in two writes split at every byte, byte by byte and in random pieces; lines longer than the 1 KB line buffer with the secret across the piece edge; `log_flush` mid-line passes nothing on |
-| `make deploy IP=…` then `make logs IP=…` under 60 s for a 5 MB NRO (human-timed) | **done** (timed with `time` on the Mac, at the owner's request) | `make deploy`: 17,932,682 bytes in 2.3 s; `make logs`: 0.6 s (OunceShell FTP, 2026-11-29). Tools tested against a fake `lftp` (`tests/unit/test_deploy_tools.py`: only `/switch/ttr-nx2/` paths, `..` refused, password never in argv, `console.local` read but never executed, port defaults to 21, no remote deletes). Note: `probe.nro` is 16.8 MB (OunceVK linked in), so the timed upload is larger than the criterion's 5 MB |
+| `make deploy IP=…` then `make logs IP=…` under 60 s for a 5 MB NRO (human-timed) | **done** (timed with `time` on the Mac, at the owner's request) | `make deploy`: 17,932,682 bytes in 2.3 s; `make logs`: 0.6 s (OunceShell FTP, 2026-11-29). Tools tested against a fake `lftp` (`tests/unit/test_deploy_tools.py`: only `/switch/Toontown-Rewritten-NX/` paths, `..` refused, password never in argv, `console.local` read but never executed, port defaults to 21, no remote deletes). Note: `probe.nro` is 16.8 MB (OunceVK linked in), so the timed upload is larger than the criterion's 5 MB |
 | `probe-report.json` for handheld and docked; every probe has a verdict; no "not run" without reason | **handheld: done; docked: skipped by the owner's decision (2026-11-29)** | `docs/hardware/probe-20261129-handheld.json`: 39 of 42 probes with a verdict (sessions 1, 2, 4; raw logs in `docs/hardware/runs/`); `tools/probe_report.py check --modes handheld` lists only the 3 destructive probes as missing. Every `not_run` has a reason (Joy-Con mouse: device found, no movement in the samples though the owner slid it; USB keyboard and mouse: none attached). Docked not run: what G3 asks (memory, JIT, GL availability, sockets, keyboard applet) comes from the loader, kaiHEN and the driver, not the mode. What docked could still change (TV output size, GL on it, audio over HDMI, the keyboard and pad off the console) is left to Phase 8/11 |
 | Each destructive probe's outcome recorded; for each that killed the process the last log line names the stage | **skipped by the owner's decision (2026-11-29)** | C1 and C4 rest on Chromium NX's evidence; for C2 the loader hints no code-mapping syscall. The mechanism is in place: marker + `STAGE … begin` synced before the step; `marker_conclude()` records `last_log_line` and `last_line_names_stage` at the next start |
 | Generated code through the JIT API returned 42 on the main thread and a second thread | **done** | sessions 1 and 2: `returned_first`/`returned_last` 42 in 1, 16, 64, 256 MB regions; `jit.second_thread`: main 42, second thread 42, after republish 43; `jit.region_*mb`, `jit.second_thread` (second thread waits, invalidates its own range, then calls; then a range republish to 43) |
@@ -133,7 +134,7 @@ arm64 container (no qemu-user).
 | x86-64 data test: identical checksums before and after mapping | **done** | `placed`, `fixed` (in a reservation) and `mprotect` mappings: `file 298f410743e60f97, mapped 298f410743e60f97: identical`; in nx2-like the placed one is outside the image window; no veneer pool opened (gmem patch 0002) |
 | `execve`: A (3 threads, 256 MB) execs B, which sees the variable and 1 thread; 100 rounds; committed memory within 1 MB | **done** | `B round 100: NX2_TEST_COOKIE present, 1 thread`; `after 100 rounds: 10444 KB committed, 10444 KB in round 1, difference 0 KB` (plain and nx2-like); A's threads wait in a futex, `nanosleep` and `read`; no environment value in the log |
 | Network on the bench: DNS and an HTTPS-port TCP connect through LKL and the NAT | **done** | `netconnect`: `dns: example.com is …`, `tcp: connected to …:443` (nothing sent); upstream `net` (UDP DNS + HTTP) passes too |
-| CI runs bench and nx2-like on an arm64 runner; link the run | **done** | job `gx bench, nx2-like and ttr-nx2.nro (arm64)` (`ubuntu-24.04-arm`) green at `734044c`: https://github.com/adobro020/ttr-nx2/actions/runs/46316006081 (bench, nx2-like, `make nro`). Two fixes it needed: `build/` made by the user before the root LKL container; the host pipe's last line passed on before exit (a race seen only on the runner) |
+| CI runs bench and nx2-like on an arm64 runner; link the run | **done** | job `gx bench, nx2-like and Toontown-Rewritten-NX.nro (arm64)` (`ubuntu-24.04-arm`) green at `734044c`: https://github.com/adobro020/Toontown-Rewritten-NX/actions/runs/46316006081 (bench, nx2-like, `make nro`). Two fixes it needed: `build/` made by the user before the root LKL container; the host pipe's last line passed on before exit (a race seen only on the runner) |
 | Hardware: console log shows the tests passing, peak blocks and code mappings under budget | **done** (handheld, 2026-11-29, build `734044c7f4d5`) | `tests done: 11 passed, 0 failed, of 11` in one process; hello, threads, timers, netconnect (DNS + TCP 443), dl, x86data (`identical` ×3), execve (`difference 0 KB` after 100 rounds) all pass; kernel blocks at most 1,216 of 8,000, code mappings at most 8 outside `jitcount`. Log `docs/hardware/runs/20261129-phase03-handheld/runtime.log`; verdict and findings `docs/hardware/phase-03-20261129-handheld.md` |
 
 Built and checked here (2026-11-29): `make lint` (shellcheck covers the new
@@ -203,7 +204,7 @@ Found and fixed on the way (bench tests first; `docs/runtime-notes.md` §8):
 
 Built and checked here (2026-11-30): `make lint`, `make test` (72 passed,
 launcher submodule clean), `make guardrails` (ok, no leaks), `make
-series-check` (12 patches), `make nro` (`build/nx/ttr-nx2.nro` with the new
+series-check` (12 patches), `make nro` (`build/nx/Toontown-Rewritten-NX.nro` with the new
 root). Not run anywhere: the console host with this root.
 
 Deviations from the phase prompt, with reasons:
@@ -275,7 +276,7 @@ Deviations from the phase prompt, with reasons:
 
 Branch `phase-06/native-login-ui` (from `origin/main` `c05e079`; not pushed).
 Code commit `4362c11`. Console build from it (`make nro`, clean tree):
-`ttr-nx2.nro` SHA-256 `e6c4e1b3…c902` (25 MB: OunceVK's GL stack is linked
+`Toontown-Rewritten-NX.nro` SHA-256 `e6c4e1b3…c902` (25 MB: OunceVK's GL stack is linked
 in now; Phase 5's was 9 MB), `rootfs.ext4` `bf3a3829…4fe8`, the image both
 bench runs below used. `make test`: 146 passed (tests/gui 6, tests/adapter
 34). Bench (`make bench`, `make test-nx2like`): plain 15 + python 10 +
@@ -349,7 +350,7 @@ Deviations from the phase prompt, with reasons:
 ### Phase 7 acceptance
 
 Branch `phase-07/box64-interpreter` (from `origin/main` `af82a9a`), merged
-in adobro020/ttr-nx2#28 as `0d8d07b` (2026-12-01, all five checks green). Box64 v0.4.4 + `box64/patches/` (2 patches), banner
+in adobro020/Toontown-Rewritten-NX#28 as `0d8d07b` (2026-12-01, all five checks green). Box64 v0.4.4 + `box64/patches/` (2 patches), banner
 `Box64 v0.4.4 5b67616`; gx series 15 patches (13-15 new). Root image
 `rootfs.ext4` SHA-256 `e9eeb74b19fe2255d0923fd83616dd242bc8eb97ed4e235842a436b95a7af037`
 (178 MiB), the same in two consecutive builds (`make box64-perf`, then
@@ -371,7 +372,7 @@ Built and checked here: `make lint` (shellcheck of the new scripts, Python
 compile); unit tests (`tests/unit`: 74 passed, the list selector's C test
 among them); `make test` (147 passed, launcher submodule clean);
 `make guardrails` (ok). Console build: `make nro` at `589c9b4` (tree with
-the docs uncommitted, so its banner says `-dirty`): `ttr-nx2.nro`
+the docs uncommitted, so its banner says `-dirty`): `Toontown-Rewritten-NX.nro`
 `7ecdbb96…52ab8` (25 MB), `rootfs.ext4` `e9eeb74b…7af037`; `nx.c`'s list
 choice compiles with devkitA64. Not run anywhere: the console host's new
 code (the list choice on the card, the result on the UI's stop screen):
@@ -438,7 +439,7 @@ controller profile, display modes; default bindings provisional).
 Built and checked here (2026-12-01): `make lint`; `make test` (148 passed:
 the new C unit tests of the input and audio services among them; launcher
 clean); `make guardrails`; `make shim-coverage`; `make nro` (our files
-`-Werror` with devkitA64; `ttr-nx2.nro` 25.6 MB, `e2026748…`, built from
+`-Werror` with devkitA64; `Toontown-Rewritten-NX.nro` 25.6 MB, `e2026748…`, built from
 the tree before its commit, so its banner says `-dirty`; `rootfs.ext4`
 `1938dd13…`). Not run anywhere:
 the console's half (`nx_av.c`: EGL on the window, audout, HID, Nmouse,
@@ -501,7 +502,7 @@ folders PASS, `1 passed`. `make test-nx2like`: `nx2like: 20 passed`;
 `1 passed`. `make test`: `162 passed`, leak scan 0 found, the launcher
 clean. `make lint`, `make guardrails` (no leaks), `make series-check`
 (gx `series: 17 patches apply cleanly`; Box64 `series: 3 patches apply cleanly to v0.4.4`). `make nro`:
-`ttr-nx2.nro` `9dd50874…`, `rootfs.ext4` `da53d496…` (built from the tree
+`Toontown-Rewritten-NX.nro` `9dd50874…`, `rootfs.ext4` `da53d496…` (built from the tree
 before its commit, so the banner says `-dirty`). Not run anywhere: the
 console's half of this phase (`nx.c`'s session hooks, the last-session
 screen on the console, the engine on Horizon), which the checklist runs.
@@ -666,7 +667,7 @@ firmware change.
    about 320 KB used in a fresh process, nearly all after a JIT-heavy
    program). gx's cap (8,500 *mapped* blocks) does not count gaps: count
    all blocks, cap at 8,000, and keep guest mappings contiguous. Start
-   `ttr-nx2.nro` first after launching the game.
+   `Toontown-Rewritten-NX.nro` first after launching the game.
 3. **JIT regions: few and large.** 256 MB regions work (create 13 ms, full
    publish 94 ms, about 0.37 ms per MB); publish by range (0.024 ms for
    4 KB, 0.55 ms for 1 MB). At most about 270 small regions at scattered
@@ -801,7 +802,7 @@ firmware change.
     request, `tools/github/setup-project.sh protect` was re-run after PR #7
     merged: "build probe.nro (devkit container)" is now required on `main`
     with the other two jobs. Read back with `gh api
-    repos/adobro020/ttr-nx2/branches/main/protection`: all three contexts,
+    repos/adobro020/Toontown-Rewritten-NX/branches/main/protection`: all three contexts,
     `strict` true, force-pushes and deletion blocked, `enforce_admins` off.
 12. **The memory-record probe may stop the console answering (new,
     Phase 1).** `probe-memory.nro` maps up to 12,000 pieces to find where
@@ -843,7 +844,7 @@ firmware change.
     the samples are read (the delta form, flags).
 17. **Gap issues (decided, 2026-11-29: filed).** From the syscall gap table
     (`docs/runtime-notes.md` §7): G-1 Box64's RWX memory refused on the
-    console (C2), adobro020/ttr-nx2#10; G-2 Box64's `sh -c lscpu` (C7), #11;
+    console (C2), adobro020/Toontown-Rewritten-NX#10; G-2 Box64's `sh -c lscpu` (C7), #11;
     G-3 guest `mount` options read a whole page, #12; G-4 x86-64 file
     `MAP_FIXED` in a small reservation lands in the image window, #13; G-5
     `#!` scripts in `execve`, #14.
@@ -853,17 +854,17 @@ firmware change.
     run alone. What runs here (memory, RO, kernel blocks, sockets) does not
     depend on the mode.
 19. **Required check for the new CI job (decided, 2026-11-29: required).**
-    "gx bench, nx2-like and ttr-nx2.nro (arm64)" is required on `main`
+    "gx bench, nx2-like and Toontown-Rewritten-NX.nro (arm64)" is required on `main`
     since its first green run (`tools/github/setup-project.sh protect` re-run
     at the owner's request; read back: four required checks, strict, no
     force-push or deletion, admins not enforced).
 20. **Disk (Phase 3).** 42 GiB free on the Mac at the end of Phase 3; the
-    `ttr-nx2-lkl` Docker volume holds the kernel trees (6.1 GB: two worktrees,
+    `Toontown-Rewritten-NX-lkl` Docker volume holds the kernel trees (6.1 GB: two worktrees,
     shallow fetch) inside the Colima disk.
 21. **Findings of the Phase 3 console run (decided, 2026-11-29: filed).**
     From `docs/hardware/phase-03-20261129-handheld.md`: (1) after RO refuses
     a code mapping, gx's error path leaves one mapping and its page behind
-    (`unmap … failed (0xd401)`), adobro020/ttr-nx2#15; (2) hostfs on the
+    (`unmap … failed (0xd401)`), adobro020/Toontown-Rewritten-NX#15; (2) hostfs on the
     console listed 0 entries in `/mnt/cache` where the bench lists 3 (needed
     by the launcher's patcher in Phase 5), #16; (3) 20 KB stays committed
     after each `gmem_reset()` on the console (constant, not a leak across
@@ -874,7 +875,7 @@ firmware change.
     deleted from the card; nothing needs them later.
 23. **Follow-ups found in Phase 4 (decided, 2026-11-30: filed).** (a) gx's
     NAT drops a second DNS answer on one socket (worked around with
-    `single-request`; the fix is upstream's), adobro020/ttr-nx2#19; (b) a model
+    `single-request`; the fix is upstream's), adobro020/Toontown-Rewritten-NX#19; (b) a model
     of Horizon's fs calls so `hostfs_nx.c` runs on the bench, #20; (c) empty
     `cache/tmp` at start (Phase 5), #21; (d) licence texts of the libraries
     linked into CPython, before a release, #22; (e) the log filter redacts a
@@ -885,7 +886,7 @@ firmware change.
 24. **Phase 5 console run (done, 2026-11-30).** 1 of 1, handheld. You may
     delete `cache/nx2-test/` (about 200 MB of made-up data) and
     `data/nx2-test/` from the card; nothing needs them later.
-25. **Phase 5 PR (open).** adobro020/ttr-nx2#24, closes #21 and #23;
+25. **Phase 5 PR (open).** adobro020/Toontown-Rewritten-NX#24, closes #21 and #23;
     merging is your call. Found on the console: bz2 of incompressible data
     at 4.5 MiB/s (the game's files compress; Phase 4's 7.1 MiB/s stands for
     them), and the download pool of 4 is untested with a full install's
@@ -900,11 +901,11 @@ firmware change.
     (a) Changing the master password: an adapter command that verifies the
     old one, decrypts in memory and re-encrypts with upstream's `Encrypt`,
     writing launcher.json once (ADR 0012 forbids upstream's route through
-    clear text), adobro020/ttr-nx2#26 (moot since ADR 0026: no master
+    clear text), adobro020/Toontown-Rewritten-NX#26 (moot since ADR 0026: no master
     password). (b) The touch range is settled
     (1280×720, run A); no issue needed. (c) The update screen's counting,
     found in run A, is fixed after the run and not yet run on the console:
-    a check in Phase 9's first install, adobro020/ttr-nx2#27.
+    a check in Phase 9's first install, adobro020/Toontown-Rewritten-NX#27.
 28. **Phase 7 console run (done, 2026-12-01, handheld).** 15 of 15, score
     88.2. Delete `data/nx2-test/list.txt` and `echo.txt` from the card if
     not done yet (the app runs the x86-64 list while `list.txt` is there).
@@ -917,7 +918,7 @@ firmware change.
 29. **Follow-ups found in Phase 7 (decided, 2026-12-02: filed).** (a) The engine's
     bundled `libopenal.so.1` needs an x86-64 `libatomic.so.1`, which Box64
     does not ship: Phase 9 adds Debian's amd64 `libatomic1` or a wrapper,
-    adobro020/ttr-nx2#29. (b) Box64's bundled x86-64 `libstdc++`/`libgcc_s`
+    adobro020/Toontown-Rewritten-NX#29. (b) Box64's bundled x86-64 `libstdc++`/`libgcc_s`
     are GPL binaries: a release must offer GCC 14's source or take Debian's
     amd64 packages (whose source Debian keeps) instead; Phase 12, #30.
     (c) gx ignores `mmap` hints (Linux uses a free hinted range): harmless
@@ -934,7 +935,7 @@ firmware change.
     game on the Mac; until then the built-in profile is marked provisional
     (`docs/controls.md`, ADR 0017).
 31. **Follow-ups found in Phase 8 (decided, 2026-12-02: filed).** Filed at
-    your approval: the pointer, adobro020/ttr-nx2#35; relative mode, #36;
+    your approval: the pointer, adobro020/Toontown-Rewritten-NX#35; relative mode, #36;
     the Panda3D rehearsal, #37; the one-click fix to confirm on the console,
     #38. The five-minute sound check: skipped by your decision. Originally: (a) Draw the
     pointer: no X server draws a cursor and the shim does not (Phase 9,
@@ -949,7 +950,7 @@ firmware change.
     (`docker/ounce-devkit`; libounce and OunceVK unchanged). RO in that
     release keeps up to 3,584 JIT mappings for us instead of 512; the app
     reads HEN's protocol version at start and keeps 512 on anything older,
-    so a console still on 20261117.1 works as before. Nothing in TTR NX2
+    so a console still on 20261117.1 works as before. Nothing in Toontown-Rewritten-NX
     needs the update today (the engine uses at most 28 mappings). When you
     choose to update: `docs/hardware/kaihen-20261201-checklist.md`
     (restart the console first if another kaiHEN build ran since boot; do
@@ -974,3 +975,21 @@ firmware change.
     and the README. The UI's memory is now held while the game loads, until
     the game opens its window: Phase 11's memory numbers need a new console
     run.
+35. **The rename and the Switch 1 build (2026-12-07; ADR 0032).** Done by
+    the owner's request. Open for the owner:
+    - **The SD card.** The app now lives in `sdmc:/switch/Toontown-Rewritten-NX/`.
+      Rename the console's `sdmc:/switch/ttr-nx2/` to that name before the
+      next run to keep the saved account, `net-address` and `ui.json`.
+    - **The GitHub repository** was renamed to `adobro020/Toontown-Rewritten-NX`
+      at the owner's request (2026-12-08); GitHub redirects the old name.
+    - **ADR 0030's maker string changed** with the name (`Toontown-Rewritten-NX
+      (unofficial)`): the engine sees a different DMI maker than in run 6.
+      A logged-in run on the console would confirm code 122 stays away.
+    - **The Switch 1 build has never run on a Switch 1.** Its checks are
+      the A57 instruction scan and the bench under qemu as an A57; Mesa's GL,
+      the heap in an application's place, and the frame rate are unknown.
+    - **Docker:** the images were retagged `toontown-rewritten-nx/...` and the
+      volumes copied (`Toontown-Rewritten-NX-lkl`, `-p9game`); the old
+      `ttr-nx2/...` images and `ttr-nx2-*` volumes are still there (about
+      12 GB) for the owner to delete. Colima's mount list now names the
+      folder with its exact case (a lowercase entry mounted nothing).

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI's headless test runner (Mac mock
+// Toontown-Rewritten-NX (unofficial) - the login UI's headless test runner (Mac mock
 // build and CI; ADR 0013, docs/ui.md "Tests").
 //
 //   gui-scenario --out DIR --log FILE SCENARIO.scn...
@@ -186,7 +186,7 @@ static int host_save_report(void *ctx, char *where, size_t cap)
     log_printf("mock: save report (%s)\n", R.report_fails ? "fails" : "ok");
     if (R.report_fails)
         return -1;
-    snprintf(where, cap, "/switch/ttr-nx2/logs/report-%d.txt", R.reports);
+    snprintf(where, cap, "/switch/Toontown-Rewritten-NX/logs/report-%d.txt", R.reports);
     return 0;
 }
 static int host_log_line(void *ctx, uint64_t *seq, char *out, size_t cap)
@@ -265,7 +265,7 @@ static void ensure_ui(void)
     };
     ui_config cfg = {
         .width = R.w, .height = R.h, .dark = R.dark, .data_dir = R.data_dir,
-        .version = "0.6.0 (mock)", .project_url = "https://github.com/adobro020/ttr-nx2",
+        .version = "0.6.0 (mock)", .project_url = "https://github.com/adobro020/Toontown-Rewritten-NX",
         .last_session = R.last_session[0] ? R.last_session : NULL,
     };
 

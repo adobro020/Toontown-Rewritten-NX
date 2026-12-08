@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - text for the toolkit (tk.h): the bundled fonts
+// Toontown-Rewritten-NX (unofficial) - text for the toolkit (tk.h): the bundled fonts
 // (Atkinson Hyperlegible, SIL OFL 1.1, host/gui/assets/fonts/) rasterised by
 // stb_truetype (public domain / MIT, host/gui/third_party/stb/, compiled in
 // tk_stb.c), glyphs cached per font, size and code point.

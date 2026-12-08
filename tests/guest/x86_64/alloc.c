@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: the memory allocator under stress.
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: the memory allocator under stress.
 // 100,000 operations of malloc, calloc, realloc and free on up to 4,096
 // live blocks from 1 byte to 1 MB (the large ones are mmap'd by glibc),
 // each block filled with a pattern from its own seed and checked before it

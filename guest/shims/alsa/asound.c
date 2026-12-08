@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - libasound.so.2 for the guest (Phase 8, ADR 0016):
+// Toontown-Rewritten-NX (unofficial) - libasound.so.2 for the guest (Phase 8, ADR 0016):
 // the sound card is the host's (the bridge's audio namespace). After Chromium
 // NX gx/guest/asound.c at 8652bc7 (GPL-2.0; THIRD_PARTY.md), widened to what
 // OpenAL Soft 1.19.1's ALSA backend loads (Alc/backends/alsa.c: every
@@ -656,7 +656,7 @@ EXPORT void snd_pcm_info_free(struct info *i) { free(i); }
 EXPORT void snd_pcm_info_set_device(struct info *i, unsigned v) { (void)i; (void)v; }
 EXPORT void snd_pcm_info_set_subdevice(struct info *i, unsigned v) { (void)i; (void)v; }
 EXPORT void snd_pcm_info_set_stream(struct info *i, int v) { (void)i; (void)v; }
-EXPORT const char *snd_pcm_info_get_name(const struct info *i) { (void)i; return "ttr-nx2 host"; }
+EXPORT const char *snd_pcm_info_get_name(const struct info *i) { (void)i; return "Toontown-Rewritten-NX host"; }
 
 EXPORT int snd_ctl_open(void **ctl, const char *name, int mode)
 {
@@ -670,7 +670,7 @@ EXPORT int snd_ctl_close(void *ctl) { (void)ctl; return 0; }
 EXPORT int snd_ctl_card_info_malloc(struct info **out) { return snd_pcm_info_malloc(out); }
 EXPORT void snd_ctl_card_info_free(struct info *i) { free(i); }
 EXPORT int snd_ctl_card_info(void *ctl, struct info *i) { (void)ctl; (void)i; return -ENODEV; }
-EXPORT const char *snd_ctl_card_info_get_name(const struct info *i) { (void)i; return "ttr-nx2 host"; }
+EXPORT const char *snd_ctl_card_info_get_name(const struct info *i) { (void)i; return "Toontown-Rewritten-NX host"; }
 EXPORT const char *snd_ctl_card_info_get_id(const struct info *i) { (void)i; return "host"; }
 EXPORT int snd_ctl_pcm_next_device(void *ctl, int *dev) { (void)ctl; *dev = -1; return 0; }
 EXPORT int snd_ctl_pcm_info(void *ctl, struct info *i) { (void)ctl; (void)i; return -ENODEV; }

@@ -1,12 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Thu, 3 Dec 2026 00:00:00 +0000
 Subject: [PATCH] Dynarec: code memory from the JIT regions, X code pointers,
  publish per block
 
 Why: under kaiHEN no memory is writable and executable; executable bytes
 are published from a staging buffer S into a separate execute mapping X
-(docs/jit-design.md section 3-4 in TTR NX2). The dynarec allocator keeps
+(docs/jit-design.md section 3-4 in Toontown-Rewritten-NX). The dynarec allocator keeps
 working in S unchanged (allocator headers, back-pointers, code, table64,
 jmpnext, dynablock_t and its arrays), its chunks now coming from the
 regions (nx2jit_chunk_alloc) instead of mmap(RWX). Each block (FillBlock64,

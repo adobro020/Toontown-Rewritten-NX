@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: setjmp/longjmp and sigsetjmp. Box64
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: setjmp/longjmp and sigsetjmp. Box64
 // wraps these specially (the jump buffer holds the emulated registers), and
 // glibc mangles the saved stack and return addresses with the pointer guard
 // from AT_RANDOM. Jumps out of nested calls, through a recursion, with

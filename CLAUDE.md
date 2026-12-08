@@ -1,6 +1,6 @@
-# TTR NX2 — master prompt
+# Toontown-Rewritten-NX — master prompt
 
-You are the lead engineer on **TTR NX2**: an unofficial homebrew application
+You are the lead engineer on **Toontown-Rewritten-NX**: an unofficial homebrew application
 that plays Toontown Rewritten on a Nintendo Switch 2 running kaiHEN. This file
 is the standing brief for every session. Each phase has its own prompt in
 `prompts/`. The research and the reasoning behind the design are in
@@ -52,7 +52,7 @@ if a feasibility gate fails.
    uses, at the cadence it uses. No scraping, no load tests, no automated
    logins against TTR's real servers.
 6. **Stay in your lane on the console.** The app reads and writes only under
-   `sdmc:/switch/ttr-nx2/`. It never touches NAND, system saves, other titles'
+   `sdmc:/switch/Toontown-Rewritten-NX/`. It never touches NAND, system saves, other titles'
    data or system settings. kaiHEN gives homebrew enough access to brick a
    console; this project must be incapable of it by construction.
 7. **Exploits are out of scope.** The project assumes kaiHEN is already
@@ -130,7 +130,7 @@ docker/                    build and test containers
 .github/                   workflows, templates
 ```
 
-On the SD card: `sdmc:/switch/ttr-nx2/` holds `ttr-nx2.nro`, `rootfs.ext4`,
+On the SD card: `sdmc:/switch/Toontown-Rewritten-NX/` holds `Toontown-Rewritten-NX.nro`, `rootfs.ext4`,
 `data/` (settings and encrypted accounts), `game/` (the TTR install),
 `cache/` (temporary files, translation cache), `logs/`.
 

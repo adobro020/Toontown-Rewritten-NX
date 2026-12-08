@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - an x86-64 program in TTREngine's place (Phase 9):
+// Toontown-Rewritten-NX (unofficial) - an x86-64 program in TTREngine's place (Phase 9):
 // what the fake TTR API's fixture serves as TTREngine in the full-path
 // tests (tests/bench/engine.sh), so the whole start runs without game files
 // (rule 1: CI has none): the launcher's patcher writes it to the install

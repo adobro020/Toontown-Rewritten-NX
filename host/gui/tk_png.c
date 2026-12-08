@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - PNG output of the canvas for the Mac mock build's
+// Toontown-Rewritten-NX (unofficial) - PNG output of the canvas for the Mac mock build's
 // screenshots and golden images (stb_image_write, public domain / MIT,
 // host/gui/third_party/stb/). Not in the console build.
 #include <stdlib.h>

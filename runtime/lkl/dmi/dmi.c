@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * TTR NX2 (unofficial): LKL's SMBIOS table (ADR 0030).
+ * Toontown-Rewritten-NX (unofficial): LKL's SMBIOS table (ADR 0030).
  *
  * A virtual machine's firmware names the hypervisor as the system's maker
  * (QEMU's says "QEMU"). gx is what runs the guest here, so the table says
- * so: maker "TTR NX2 (unofficial)", model "gx", firmware the same. It holds
+ * so: maker "Toontown-Rewritten-NX (unofficial)", model "gx", firmware the same. It holds
  * no identifier: no serial number, an all-zero UUID (which the kernel reads
  * as "none"), no board, no chassis, no memory devices. The kernel's own
  * drivers turn it into /sys/class/dmi/id, as on any computer.
@@ -14,7 +14,7 @@
 #include <linux/string.h>
 #include <asm/dmi.h>
 
-#define MAKER "TTR NX2 (unofficial)"
+#define MAKER "Toontown-Rewritten-NX (unofficial)"
 #define MODEL "gx"
 
 char lkl_smbios[LKL_SMBIOS_SIZE] __aligned(16);
