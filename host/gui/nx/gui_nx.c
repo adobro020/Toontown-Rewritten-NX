@@ -563,7 +563,7 @@ static void gui_main(void *arg)
     char data_dir[512];
     snprintf(data_dir, sizeof(data_dir), "%s/data", conf->app_dir);
     ui_config cfg = { .width = fb_w, .height = fb_h, .dark = dark_setting(), .data_dir = data_dir,
-                      .version = conf->version, .project_url = "https://github.com/adobro020/ttr-nx2",
+                      .version = conf->version, .project_url = "https://github.com/adobro020/Toontown-Rewritten-NX",
                       .last_session = conf->last_session };
     u = ui_create(&host, &cfg);
     if (!u) {

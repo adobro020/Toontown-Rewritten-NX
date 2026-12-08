@@ -67,7 +67,7 @@ code mappings printed after every program and under the budgets (blocks
    blocks against 7 and 205 before. The process carried on normally. The
    error path of `image_protect()` (data to code: `svcUnmapMemory`, then
    `MapJitCode` refused, then the page is neither) is upstream's code.
-   adobro020/ttr-nx2#15.
+   adobro020/Toontown-Rewritten-NX#15.
 2. **hostfs on the console listed 0 entries** in `/mnt/cache` right after a
    file was written and read back there (the bench lists `.`, `..` and the
    file). The test only counts; whether `opendir` failed or the listing is

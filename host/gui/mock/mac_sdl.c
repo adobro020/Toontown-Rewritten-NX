@@ -259,7 +259,7 @@ int main(int argc, char **argv)
     ui_host host = { .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
                      .storage_start = host_storage_start, .storage_poll = host_storage_poll, .now_ns = host_now };
     ui_config cfg = { .width = fb_w, .height = fb_h, .dark = dark, .data_dir = data,
-                      .version = "0.6.0 (Mac mock)", .project_url = "https://github.com/adobro020/ttr-nx2" };
+                      .version = "0.6.0 (Mac mock)", .project_url = "https://github.com/adobro020/Toontown-Rewritten-NX" };
     the_ui = ui_create(&host, &cfg);
     if (!the_ui)
         return 1;

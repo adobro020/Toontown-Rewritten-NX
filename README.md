@@ -84,7 +84,7 @@ tell it is running under this project.
 On an Apple-silicon Mac, follow [`docs/dev-setup-macos.md`](docs/dev-setup-macos.md), then:
 
 ```bash
-git clone --recurse-submodules <this repository>
+git clone --recurse-submodules https://github.com/adobro020/Toontown-Rewritten-NX.git
 cd Toontown-Rewritten-NX
 make doctor
 make hello

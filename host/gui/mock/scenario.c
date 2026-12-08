@@ -265,7 +265,7 @@ static void ensure_ui(void)
     };
     ui_config cfg = {
         .width = R.w, .height = R.h, .dark = R.dark, .data_dir = R.data_dir,
-        .version = "0.6.0 (mock)", .project_url = "https://github.com/adobro020/ttr-nx2",
+        .version = "0.6.0 (mock)", .project_url = "https://github.com/adobro020/Toontown-Rewritten-NX",
         .last_session = R.last_session[0] ? R.last_session : NULL,
     };
 

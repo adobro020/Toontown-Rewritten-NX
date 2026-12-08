@@ -48,7 +48,7 @@ press B
 expect screen settings
 tap "About this app"
 expect screen about
-expect text "https://github.com/adobro020/ttr-nx2"
+expect text "https://github.com/adobro020/Toontown-Rewritten-NX"
 snap about
 press B
 expect screen settings
