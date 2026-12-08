@@ -179,6 +179,13 @@ def ntp_resolvable() -> bool:
         return False
 
 
+def dmi_visible() -> bool:
+    """Whether any firmware identity file can be read, as the engine reads
+    them (sys_vendor, bios_vendor, product_name, product_uuid)."""
+    return any(Path("/sys/class/dmi/id", name).exists()
+               for name in ("sys_vendor", "bios_vendor", "product_name", "product_uuid"))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--mode", choices=["dynarec", "interp"], default="dynarec")
@@ -191,6 +198,10 @@ def main() -> int:
     parser.add_argument("--ntp", action="store_true",
                         help="the container has the image's /etc/services (make human-run "
                              "NTP=on), so the engine's time sync can resolve \"ntp\" as under gx")
+    parser.add_argument("--no-dmi", action="store_true",
+                        help="the container's firmware identity hidden, as under gx, where "
+                             "LKL has none (make human-run DMI=off mounts an empty folder "
+                             "on /sys/class/dmi/id)")
     parser.add_argument("--strace", action="store_true",
                         help="run the engine under strace -f -c (syscall counts only)")
     args = parser.parse_args()
@@ -207,8 +218,13 @@ def main() -> int:
         return 2
 
     variant = args.mode + ("" if args.box64 == "stock" else "-ourbox64") + \
-        ("" if args.env == "stock" else "-nx2env") + ("-ntp" if args.ntp else "")
+        ("" if args.env == "stock" else "-nx2env") + ("-ntp" if args.ntp else "") + \
+        ("-nodmi" if args.no_dmi else "")
     out = ROOT / "build" / "human-run" / variant
+    if args.no_dmi and dmi_visible():
+        print("human-run: --no-dmi, but this container still shows DMI "
+              "(make human-run DMI=off mounts an empty folder over it)", file=sys.stderr)
+        return 2
     if args.ntp and not ntp_resolvable():
         print("human-run: --ntp, but this container cannot resolve the ntp service "
               "(make human-run NTP=on mounts the image's /etc/services)", file=sys.stderr)
