@@ -16,10 +16,19 @@
 //    __builtin___clear_cache on X for this thread. In nx2-like mode the
 //    call takes the console's time (Phase 1: 0.024 ms for 4 KB, about
 //    0.37 ms per MB), unless GX_JIT_LATENCY=0.
+//  - Under qemu-user (the nx1-like mode, tests/bench/gx-a57.sh sets
+//    GX_QEMU_TB_FLUSH=1): qemu keeps its translations of guest code until
+//    it sees that code's page written, and it neither watches the second
+//    view nor acts on cache maintenance (ic ivau), so code published into
+//    reused space ran from stale translations. Each publish then makes the
+//    pages of X it covered writable for a moment, which is how qemu learns
+//    to drop them; execute permission is never taken away, so no other
+//    thread faults. Not done anywhere else: hardware needs only the caches.
 //  - Each region is one of RO's records (512, or 3584 with kaiHEN
 //    20261201.1: rolimit.h), shared with gx's code mappings: counted in
 //    the bench's budget (budget_jit_regions()).
 #define _GNU_SOURCE
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
@@ -99,6 +108,8 @@ static void wait_ns(uint64_t ns)
 		__asm__ volatile("yield");
 }
 
+static int qemu_tb_flush;   // GX_QEMU_TB_FLUSH=1: under qemu-user (see the top)
+
 static int bench_publish(void *cookie, void *s, void *x, const struct nx2host_jit_range *rg, uint32_t n)
 {
 	struct bench_region *r = cookie;
@@ -111,6 +122,17 @@ static int bench_publish(void *cookie, void *s, void *x, const struct nx2host_ji
 	// RO cleaned the data cache; the publisher's instruction cache only.
 	for (uint32_t i = 0; i < n; i++)
 		__builtin___clear_cache((char *)x + rg[i].offset, (char *)x + rg[i].offset + rg[i].bytes);
+	if (qemu_tb_flush) {
+		long page = sysconf(_SC_PAGESIZE);
+
+		for (uint32_t i = 0; i < n; i++) {
+			uintptr_t a = ((uintptr_t)x + rg[i].offset) & ~(uintptr_t)(page - 1);
+			uintptr_t b = ((uintptr_t)x + rg[i].offset + rg[i].bytes + page - 1) & ~(uintptr_t)(page - 1);
+
+			mprotect((void *)a, b - a, PROT_READ | PROT_WRITE | PROT_EXEC);
+			mprotect((void *)a, b - a, PROT_READ | PROT_EXEC);
+		}
+	}
 	if (latency)
 		wait_ns(PUBLISH_NS + (bytes > 4096 ? (bytes - 4096) * PUBLISH_NS_PER_MB / (1 << 20) : 0));
 	return 0;
@@ -156,6 +178,7 @@ void bench_jit_start(int nx2like_mode, void (*on_violation)(void))
 	nx2like = nx2like_mode;
 	fail = on_violation;
 	latency = nx2like && !(l && *l == '0');
+	qemu_tb_flush = getenv("GX_QEMU_TB_FLUSH") && *getenv("GX_QEMU_TB_FLUSH") == '1';
 	platform.check = nx2like;
 	platform.latency_ns = PUBLISH_NS;
 	jit_service_init(&platform);

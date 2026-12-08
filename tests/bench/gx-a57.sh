@@ -14,4 +14,7 @@ ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 command -v qemu-aarch64 >/dev/null ||
 	{ echo "gx-a57: no qemu-aarch64 (run in docker/bench-nx1: make test-nx1like)" >&2; exit 2; }
 export GX_CONSOLE=1
+# qemu drops its translations of code published through the JIT's second
+# view only when told (runtime/host/bench_jit.c).
+export GX_QEMU_TB_FLUSH=1
 exec qemu-aarch64 -cpu cortex-a57 "$ROOT/build/bench/gx-bench" "$@"
