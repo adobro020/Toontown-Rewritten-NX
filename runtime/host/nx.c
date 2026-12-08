@@ -1181,9 +1181,23 @@ static int set_protection(size_t p, size_t n, int prot)
 					armICacheInvalidate((void *)addr, len);
 			}
 		} else if (!exec) {
-			rc = svcSetMemoryPermission((void *)addr, len, perm);
+			/* Data stays read and write, whatever the guest asks: as
+			 * the Switch 2 keeps its images' data (image_protect()).
+			 * Every change of part of a code-memory mapping cuts it in
+			 * records the kernel never merges again (gmem.c, DATA_UNIT),
+			 * even when the protection comes back, and allocators make
+			 * memory inaccessible and accessible again all the time:
+			 * the game ran out of the kernel's records loading the
+			 * playground (8,000, with 1.3 GB of memory free;
+			 * docs/hardware/switch1-20261208-handheld.md, ADR 0033).
+			 * Nothing is lost: a fault ends the process without a word
+			 * (C1) and signals are not delivered (C9), so a read-only
+			 * page caught nothing; Box64 write-protects nothing (ADR
+			 * 0025); gx keeps the guest's protection in its own table. */
+			if ((flags_at(p) & PG_PERM) != P_RW)
+				rc = svcSetMemoryPermission((void *)addr, len, Perm_Rw);
 			if (R_SUCCEEDED(rc))
-				set_flags(p, run, PG_MAPPED | PG_DATA | code);
+				set_flags(p, run, PG_MAPPED | PG_DATA | P_RW);
 		} else {
 			/* Data to code: only a fresh mapping is code again. What was
 			 * written goes to memory first, and the instruction cache
