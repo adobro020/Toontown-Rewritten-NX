@@ -107,6 +107,13 @@ Either can be used alone; `MODE=interp` works with both. The output goes to
 `build/human-run/<mode>-ourbox64-nx2env/` (or the part used). Terminal
 prints the engine's variable names (never their values).
 
+`NTP=on` adds the image's `/etc/services` (netbase) to the container, so
+the engine's own time sync can resolve the `ntp` service as it does under
+gx (without it: `failed to resolve NTP pool: [Errno -8] Servname not
+supported`). It needs `build/rootfs/rootfs.ext4` (`make rootfs`). The
+time-sync split: `make human-run BOX64=ours ENGINE_ENV=nx2 NTP=on`; the
+engine's log should then say `successfully synced`.
+
 What the result means: toon selection with both options on means neither
 our Box64 nor the environment is the cause; what is left is what gx and LKL
 answer the engine (Phase 11 run notes). Code 122 means one of the two is the
@@ -114,7 +121,7 @@ cause: one more login with each option alone tells which.
 
 ## What to keep and send back
 
-Each run writes to `build/human-run/<mode>/` (with the Phase 11 options, `<mode>-ourbox64-nx2env/` or the part used; git-ignored, never committed):
+Each run writes to `build/human-run/<mode>/` (with the Phase 11 options, `<mode>-ourbox64-nx2env-ntp/` or the parts used; git-ignored, never committed):
 
 | File | What it is |
 |---|---|
