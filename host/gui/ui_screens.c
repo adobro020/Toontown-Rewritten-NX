@@ -6,33 +6,16 @@
 // reaches is always what is on show.
 //
 // Sizes are written for 1920x1080 and scaled (S()); body text is 32 px and
-// nothing is smaller than 28 px at 1080p. Original design (rule 8): plain
-// shapes, the bundled font, no artwork.
+// nothing is smaller than 28 px at 1080p, except on the drawn home and
+// loading screens (ADR 0031), whose television and board are as small as the
+// launcher window they follow. Plain shapes and the bundled font elsewhere.
 #include <stdio.h>
 #include <string.h>
+#include "ui_art.h"
 #include "ui_internal.h"
 
 #define S(v) tk_s(&u->style, (v))
 #define T (u->style.theme)
-
-const char *const ui_notice_text =
-    "TTR NX2 is an unofficial app made by volunteers. It is not made, approved or supported by "
-    "Nintendo, Disney or the Toontown Rewritten team.\n"
-    "\n"
-    "What it keeps on the SD card, in /switch/ttr-nx2/: its settings, the game files it downloads, "
-    "and logs that never contain passwords or codes. If you choose to save accounts, their passwords "
-    "are kept there too, in a scrambled file. It is not locked with a password: anyone who has the "
-    "SD card, or any homebrew app, could read them. Save accounts only if you accept that.\n"
-    "\n"
-    "Your console: this app runs as homebrew. Homebrew can damage a console's software, and a "
-    "console used for homebrew may lose access to Nintendo's online services. Use this app only if "
-    "you accept that risk.\n"
-    "\n"
-    "Your game account: the Toontown Rewritten team may not support playing on unofficial "
-    "platforms. What happens to your account is your responsibility.\n"
-    "\n"
-    "Passwords and codes you type are sent only to the game's login service. They are never shown "
-    "on screen or written to a log.";
 
 const char *const ui_licences_text =
     "TTR NX2 (unofficial): GPL-2.0-only.\n"
@@ -164,9 +147,7 @@ static const char *type_button(const ui *u)
 const char *ui_screen_title(const ui *u)
 {
     switch (u->screen) {
-    case SCR_NOTICE: return "Before you start";
     case SCR_LAST_SESSION: return "The last session";
-    case SCR_STARTING: return "Starting the launcher";
     case SCR_HOME: return "Play";
     case SCR_PROMPT:
     case SCR_CHOICE:
@@ -399,62 +380,352 @@ static int list(ui *u, int x, int y, int w, int count, row_fn fn, int first_flag
 }
 
 // ---- screens --------------------------------------------------------------------------
-static void notice(ui *u, tk_canvas *c)
-{
-    int by = buttons_y(u);
 
-    scroll_text(u, c, S(MARGIN), S(TOP), content_w(u), by - S(40) - S(TOP), ui_notice_text);
-    tk_add(&u->tk, ID_ACCEPT, TKW_BUTTON, S(MARGIN), by, S(520), S(96), TKF_PRIMARY | TKF_DEFAULT, "I understand",
-           NULL);
-    tk_add(&u->tk, ID_QUIT, TKW_BUTTON, S(MARGIN) + S(520) + S(40), by, S(320), S(96), 0, "Quit", NULL);
+// ---- the drawn home and loading screens (ADR 0031) ------------------------------------
+// Design units (1920x1080) for the art (ui_art.c), S() for the toolkit.
+#define WHITE tk_rgb(0xff, 0xff, 0xff)
+#define TV_GREEN tk_rgb(0x8d, 0xff, 0x7a)
+#define TV_DIM tk_rgb(0x5c, 0xb0, 0x50)
+#define TV_AMBER tk_rgb(0xff, 0xd8, 0x5c)
+#define TV_RED tk_rgb(0xff, 0x86, 0x74)
+#define CHALK tk_rgb(0xf4, 0xf8, 0xf0)
+#define CHALK_DIM tk_rgb(0xc4, 0xdc, 0xcb)
+#define BULLETS "\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2\xe2\x80\xa2"
+
+static int is_focused(const ui *u, int id) { return u->tk.focus == id; }
+
+// A focus ring around a box (design units).
+static void ring_box(ui *u, int x, int y, int w, int h, int r)
+{
+    art_rrect(x - 11, y - 11, w + 22, h + 22, r + 11, 0);
+    art_rrect(x - 4, y - 4, w + 8, h + 8, r + 4, 1);
+    art_solid(T->focus);
 }
 
-static void starting(ui *u, tk_canvas *c)
+static void ring_disc(ui *u, int cx, int cy, int r)
 {
-    int by = buttons_y(u);
-    const char *t = u->hello ? "The launcher is loading its modules." : "Starting Python and the launcher.";
-
-    tk_text(c, TK_REGULAR, S(TK_PX_BODY), S(MARGIN), S(TOP), t, (int)strlen(t), T->text);
-    status_panel(u, c, S(MARGIN), S(TOP) + S(72), content_w(u), by - S(120) - S(TOP) - S(72), 0);
-    spinner_row(u, c, by - S(84));
-    tk_add(&u->tk, ID_QUIT, TKW_BUTTON, S(MARGIN), by, S(320), S(96), 0, "Quit", NULL);
+    art_ellipse(cx, cy, r + 11, r + 11, 0);
+    art_ellipse(cx, cy, r + 4, r + 4, 1);
+    art_solid(T->focus);
 }
 
-static void account_row(ui *u, int i, char *label, size_t cap, char *detail, size_t dcap, int *id)
+// The round buttons top left: X quits, - opens the settings.
+static void disc_button(ui *u, tk_canvas *c, int id, int cx, int cy, int quit, int flags)
 {
-    snprintf(label, cap, "Play as %s", u->accounts[i].name);
-    snprintf(detail, dcap, "Saved account %d", u->accounts[i].number);
-    *id = ID_ACCOUNT + u->accounts[i].number;
-}
+    const int r = 40;
+    int glyph[4];
 
-static void home(ui *u, tk_canvas *c)
-{
-    int x = S(MARGIN), y = S(TOP), lw = S(1100), rx = x + lw + S(64), rw = u->w - S(MARGIN) - rx;
-    int px = S(TK_PX_SMALL), ready = u->ready ? 0 : TKF_DISABLED;
-
-    if (u->stored_accounts && u->naccounts > 0) {
-        const char *h = "Saved accounts";
-        tk_text(c, TK_BOLD, px, x, y, h, (int)strlen(h), T->muted);
-        list(u, x, y + S(56), lw, u->naccounts, account_row, TKF_DEFAULT | ready);
-        // Rows of a list that is not ready yet: the flag is set on the first
-        // only, so disable them all here.
-        if (ready)
-            for (int i = 0; i < u->tk.n; i++)
-                if (u->tk.w[i].id >= ID_ACCOUNT && u->tk.w[i].id < ID_ACCOUNT + 1000)
-                    u->tk.w[i].flags |= TKF_DISABLED;
+    tk_add(&u->tk, id, TKW_BUTTON, S(cx - r - 8), S(cy - r - 8), S(2 * r + 16), S(2 * r + 16), TKF_CUSTOM | flags,
+           quit ? "Quit" : "Settings", NULL);
+    if (!c)
+        return;
+    if (is_focused(u, id))
+        ring_disc(u, cx, cy, r);
+    art_ellipse(cx, cy + 3, r + 4, r + 4, 0);
+    art_solid(quit ? tk_rgb(0x14, 0x2c, 0x66) : tk_rgb(0x6e, 0x2c, 0x06));
+    art_ellipse(cx, cy, r, r, 0);
+    if (quit)
+        art_fill(tk_rgb(0x7c, 0xbc, 0xff), tk_rgb(0x24, 0x62, 0xd2), cy - r, cy + r, 255);
+    else
+        art_fill(tk_rgb(0xff, 0xb4, 0x5c), tk_rgb(0xe0, 0x5c, 0x14), cy - r, cy + r, 255);
+    art_ellipse(cx, cy - r / 2, r * 2 / 3, r / 3, 0);
+    art_fill(WHITE, WHITE, 0, 0, 70);
+    if (quit) {
+        int a[4] = { cx - 14, cy - 14, cx + 14, cy + 14 }, b[4] = { cx + 14, cy - 14, cx - 14, cy + 14 };
+        art_stroke(a, 2, 11);
+        art_stroke(b, 2, 11);
     } else {
-        const char *h = u->stored_accounts ? "No saved accounts yet" : "Log in each time";
-        tk_text(c, TK_BOLD, px, x, y, h, (int)strlen(h), T->muted);
-        tk_add(&u->tk, ID_LOGIN, TKW_ROW, x, y + S(56), lw, S(96), TKF_DEFAULT | ready, "Log in",
-               u->stored_accounts ? "Add an account first" : "Type a username and password");
+        glyph[0] = cx - 16, glyph[1] = cy, glyph[2] = cx + 16, glyph[3] = cy;
+        art_stroke(glyph, 2, 11);
     }
-    tk_add(&u->tk, ID_ADD, TKW_BUTTON, rx, y + S(56), rw, S(96), ready, "Add account", NULL);
-    tk_add(&u->tk, ID_SETTINGS, TKW_BUTTON, rx, y + S(56) + S(112), rw, S(96), 0, "Settings", NULL);
-    tk_add(&u->tk, ID_QUIT, TKW_BUTTON, rx, y + S(56) + S(224), rw, S(96), 0, "Quit", NULL);
-    if (u->note[0])
-        tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, buttons_y(u), content_w(u), S(96) + S(40), u->note, T->text);
-    else if (!u->ready)
-        spinner_row(u, c, buttons_y(u));
+    art_solid(tk_rgb(0xf4, 0xf8, 0xff));
+}
+
+static void title_bar(ui *u, tk_canvas *c, int loading)
+{
+    int dis = loading ? TKF_DISABLED : 0;
+
+    disc_button(u, c, ID_QUIT, 112, 98, 1, loading ? TKF_DISABLED : 0);
+    disc_button(u, c, ID_SETTINGS, 214, 98, 0, dis | (u->command[0] || u->nsteps ? TKF_DISABLED : 0));
+    if (!c)
+        return;
+    const char *name = "TTR NX2";
+    int px = S(36), tw = tk_text_width(TK_BOLD, px, name, (int)strlen(name));
+    tk_text(c, TK_BOLD, px, S(286), S(76), name, (int)strlen(name), tk_rgb(0xff, 0xea, 0xa8));
+    pill(u, c, S(286) + tw + S(16), S(78), "unofficial", tk_rgb(0x55, 0x4a, 0x6c), WHITE);
+    if (u->test_redirect)
+        pill(u, c, S(286), S(130), "Test server", T->warn, T->bg);
+    if (u->show_frame && u->frame_text[0])
+        tk_text(c, TK_REGULAR, S(24), S(560), S(84), u->frame_text, (int)strlen(u->frame_text), WHITE);
+}
+
+// The board: the game's latest news, scrolled with the D-pad or a drag.
+static void news_board(ui *u, tk_canvas *c)
+{
+    int x = S(ART_BOARD_X), y = S(ART_BOARD_Y), w = S(ART_BOARD_W), h = S(ART_BOARD_H);
+    const char *title = u->have_news ? u->news_title : "News";
+    const char *body = u->have_news ? u->news_body : "The game's latest news shows here once its website answers.";
+    int tpx = S(40), mpx = S(24), bpx = S(28);
+    int tlh = tk_line_height(TK_BOLD, tpx);
+    tk_line lines[6];
+    int nl = tk_wrap(TK_BOLD, tpx, title, w, lines, 6);
+    int mh = u->have_news && u->news_meta[0] ? tk_paragraph_height(TK_REGULAR, mpx, w, u->news_meta) + S(10) : 0;
+    int total = nl * tlh + S(14) + mh + tk_paragraph_height(TK_REGULAR, bpx, w, body) + S(16);
+    int max = total > h ? total - h : 0, *off = &u->scroll[SCR_HOME], flags = TKF_CUSTOM;
+
+    u->scroll_max[u->screen] = max;
+    u->scroll_max[SCR_HOME] = max;
+    if (*off > max)
+        *off = max;
+    if (*off > 0)
+        flags |= TKF_MORE_UP;
+    if (*off < max)
+        flags |= TKF_MORE_DOWN;
+    if (max > 0)
+        tk_add(&u->tk, ID_SCROLL, TKW_SCROLL, x, y, w, h, flags, "News", NULL);
+    if (!c)
+        return;
+    const char *note = "NEWS";
+    tk_text(c, TK_BOLD, S(26), S(124), S(764), note, (int)strlen(note), tk_rgb(0xb2, 0x3c, 0x22));
+    if (is_focused(u, ID_SCROLL) && max > 0)
+        ring_box(u, ART_BOARD_X - 12, ART_BOARD_Y - 12, ART_BOARD_W + 24, ART_BOARD_H + 24, 8);
+    tk_clip(c, x - S(6), y, w + S(12), h);
+    int yy = y - *off;
+    for (int i = 0; i < nl; i++) {
+        int lw = tk_text_width(TK_BOLD, tpx, title + lines[i].start, lines[i].len);
+        tk_text(c, TK_BOLD, tpx, x, yy, title + lines[i].start, lines[i].len, CHALK);
+        if (u->have_news)
+            tk_fill(c, x, yy + tlh - S(5), lw, S(3), CHALK);
+        yy += tlh;
+    }
+    yy += S(14);
+    if (mh) {
+        tk_paragraph(c, TK_REGULAR, mpx, x, yy, w, 0, u->news_meta, CHALK_DIM);
+        yy += mh;
+    }
+    tk_paragraph(c, TK_REGULAR, bpx, x, yy, w, 0, body, u->have_news ? CHALK : CHALK_DIM);
+    tk_unclip(c);
+    if (max > 0) {
+        int bh = h * h / total, by = y + (h - bh) * *off / max;
+        tk_round_rect(c, x + w + S(14), by, S(6), bh, S(3), CHALK_DIM);
+    }
+}
+
+typedef struct {
+    const char *text;
+    uint32_t color;
+} tv_line;
+
+// Lines on the television, newest at the bottom, wrapped, as many as fit.
+static void tv_text(ui *u, tk_canvas *c, int x, int y, int w, int h, const tv_line *src, int n)
+{
+    int px = S(26), lh = tk_line_height(TK_REGULAR, px), yy = y + h;
+
+    tk_clip(c, x, y, w, h);
+    for (int i = n - 1; i >= 0 && yy > y; i--) {
+        tk_line l[4];
+        int k = tk_wrap(TK_REGULAR, px, src[i].text, w, l, 4);
+        for (int j = k - 1; j >= 0 && yy > y; j--) {
+            yy -= lh;
+            tk_text(c, TK_REGULAR, px, x, yy, src[i].text + l[j].start, l[j].len, src[i].color);
+        }
+    }
+    tk_unclip(c);
+}
+
+// A log line that reports a failure: drawn red on the loading screen.
+static int loading_bad(const char *line)
+{
+    static const char *const marks[] = { "rror", "fail", "Fail", "FAIL", "Traceback", "Exception", "fault" };
+
+    for (size_t i = 0; i < sizeof(marks) / sizeof(marks[0]); i++)
+        if (strstr(line, marks[i]))
+            return 1;
+    return 0;
+}
+
+static void tv_screen(ui *u, tk_canvas *c, int loading)
+{
+    int x = S(ART_TV_X), y = S(ART_TV_Y), w = S(ART_TV_W), h = S(ART_TV_H);
+    tv_line lines[UI_LOG + UI_STATUS + 2];
+    char state[200], a[48];
+    int n = 0, bar = 0;
+    long long done = 0, total = 0;
+
+    if (!c)
+        return;
+    if (loading) {
+        for (int i = 0; i < u->nlog; i++)
+            lines[n++] = (tv_line){ u->log[i], !strncmp(u->log[i], "Box64:", 6) ? TV_AMBER
+                                               : loading_bad(u->log[i]) ? TV_RED : TV_GREEN };
+    } else {
+        for (int i = 0; i < u->nstatus; i++) {
+            const ui_status *st = &u->status[i];
+            lines[n++] = (tv_line){ st->text, !strcmp(st->severity, "error") ? TV_RED
+                                              : !strcmp(st->severity, "warn") ? TV_AMBER : TV_GREEN };
+        }
+        state[0] = 0;
+        if (u->gone)
+            snprintf(state, sizeof(state), "The launcher has stopped.");
+        else if (!u->ready && !u->command[0])
+            snprintf(state, sizeof(state), u->hello ? "Loading the launcher..."
+                                                    : "Starting the launcher...");
+        else if (u->command[0] && u->queue_pos >= 0)
+            snprintf(state, sizeof(state), "In the queue: %ld ahead of you", u->queue_pos);
+        else if (u->command[0] && u->stage[0]) {
+            int got = 0;
+            for (int i = 0; i < u->nfiles; i++)
+                if (!u->files[i].unpack) {
+                    done += u->files[i].done;
+                    total += u->files[i].total;
+                    got += u->files[i].finished;
+                }
+            ui_format_bytes((long long)u->speed, a, sizeof(a));
+            if (u->plan_files > 0)
+                snprintf(state, sizeof(state), "Updating: %d of %d files%s%s%s", got, u->plan_files,
+                         u->speed > 0 ? ", " : "", u->speed > 0 ? a : "", u->speed > 0 ? "/s" : "");
+            else
+                snprintf(state, sizeof(state), "Updating: %s", u->file);
+            bar = total > 0;
+        } else if (!u->command[0] && !u->nsteps)
+            snprintf(state, sizeof(state), "Ready.");
+        if (state[0])
+            lines[n++] = (tv_line){ state, TV_DIM };
+    }
+    int reserve = bar ? S(28) : 0, sp = ui_spinner_shown(u) || (loading && !u->game_ended) ? S(34) : 0;
+    tv_text(u, c, x, y, w - sp, h - reserve, lines, n);
+    if (bar) {
+        tk_fill(c, x, y + h - S(16), w, S(16), TV_DIM);
+        tk_fill(c, x + S(2), y + h - S(14), w - S(4), S(12), tk_rgb(0x0c, 0x20, 0x0b));
+        tk_fill(c, x + S(2), y + h - S(14), (int)((long long)(w - S(4)) * done / total), S(12), TV_GREEN);
+    }
+    if (sp) {
+        // The spinner, in the glass's own green.
+        int r = S(12), cx = x + w - r, cy = y + S(4) + r;
+        for (int k = 0; k < 8; k++) {
+            static const int dx[8] = { 0, 7, 10, 7, 0, -7, -10, -7 }, dy[8] = { -10, -7, 0, 7, 10, 7, 0, -7 };
+            int on = k == u->spinner_phase;
+            tk_disc(c, cx + dx[k] * r / 10, cy + dy[k] * r / 10, S(3), on ? TV_GREEN : TV_DIM);
+        }
+    }
+}
+
+// A field of the form: a dark box with its text, or its name greyed.
+static void field(ui *u, tk_canvas *c, int id, int x, int y, int w, int h, const char *text, const char *empty,
+                  int flags, const char *label)
+{
+    tk_add(&u->tk, id, TKW_BUTTON, S(x), S(y), S(w), S(h), TKF_CUSTOM | flags, label, NULL);
+    if (!c)
+        return;
+    if (is_focused(u, id) && !(flags & TKF_DISABLED))
+        ring_box(u, x, y, w, h, 10);
+    art_rrect(x, y, w, h, 10, 0);
+    art_solid(tk_rgb(0x70, 0x74, 0x7e));
+    art_rrect(x + 3, y + 3, w - 6, h - 6, 8, 0);
+    art_solid(tk_rgb(0x15, 0x16, 0x1a));
+    int px = S(34), lh = tk_line_height(TK_REGULAR, px);
+    tk_clip(c, S(x + 6), S(y), S(w - 12), S(h));
+    if (text[0])
+        tk_text(c, TK_REGULAR, px, S(x + 22), S(y) + (S(h) - lh) / 2, text, (int)strlen(text), WHITE);
+    else
+        tk_text(c, TK_REGULAR, px, S(x + 22), S(y) + (S(h) - lh) / 2, empty, (int)strlen(empty),
+                tk_rgb(0x8c, 0x90, 0x9a));
+    tk_unclip(c);
+}
+
+static void form(ui *u, tk_canvas *c, int loading)
+{
+    int busy = loading || u->command[0] || u->nsteps;
+    int dis = busy ? TKF_DISABLED : 0;
+    int complete = u->f_user[0] && u->pass_state != PASS_NONE;
+    char dots[64];
+
+    // The password: dots only (rule 4), as many as typed, eight for a saved one.
+    dots[0] = 0;
+    if (u->pass_state == PASS_SAVED) {
+        snprintf(dots, sizeof(dots), "%s", BULLETS);
+    } else if (u->pass_state == PASS_TYPED) {
+        size_t n = strlen(u->f_pass);
+        for (size_t i = 0; i < n && i < 16; i++)
+            memcpy(dots + 3 * i, "\xe2\x80\xa2", 4);
+    }
+    field(u, c, ID_USER, 1080, 684, u->naccounts ? 400 : 470, 80, u->f_user, "Username",
+          dis | (!complete && !u->f_user[0] ? TKF_DEFAULT : 0), "Username");
+    if (u->naccounts) {
+        tk_add(&u->tk, ID_USER_NEXT, TKW_BUTTON, S(1484), S(684), S(66), S(80), TKF_CUSTOM | dis,
+               "Next saved account", NULL);
+        if (c) {
+            if (is_focused(u, ID_USER_NEXT) && !busy)
+                ring_box(u, 1490, 694, 54, 60, 8);
+            art_rrect(1490, 694, 54, 60, 8, 0);
+            art_fill(tk_rgb(0x5c, 0x60, 0x6a), tk_rgb(0x3e, 0x41, 0x49), 694, 754, 255);
+            int chev[6] = { 1503, 715, 1531, 715, 1517, 735 };
+            art_poly(chev, 3);
+            art_solid(WHITE);
+        }
+    }
+    field(u, c, ID_PASS, 1080, 786, 470, 80, dots, "Password",
+          dis | (!complete && u->f_user[0] ? TKF_DEFAULT : 0), "Password");
+    tk_add(&u->tk, ID_REMEMBER, TKW_TOGGLE, S(1080), S(884), S(320), S(56),
+           TKF_CUSTOM | dis | (u->remember ? TKF_ON : 0), "Remember Me", NULL);
+    tk_add(&u->tk, ID_LOGIN, TKW_BUTTON, S(1566), S(690), S(222), S(222), TKF_CUSTOM | dis | (complete ? TKF_DEFAULT : 0),
+           "GO", NULL);
+    if (!c)
+        return;
+    // Remember Me.
+    if (is_focused(u, ID_REMEMBER) && !busy)
+        ring_box(u, 1082, 886, 316, 52, 10);
+    art_rrect(1090, 890, 42, 42, 8, 0);
+    art_solid(u->remember ? tk_rgb(0x2f, 0x7f, 0xe6) : tk_rgb(0x8a, 0x8e, 0x98));
+    if (!u->remember) {
+        art_rrect(1094, 894, 34, 34, 6, 0);
+        art_solid(tk_rgb(0x15, 0x16, 0x1a));
+    } else {
+        int tick[6] = { 1099, 911, 1108, 921, 1124, 900 };
+        art_stroke(tick, 3, 7);
+        art_solid(WHITE);
+    }
+    const char *rm = "Remember Me";
+    int rpx = S(32);
+    tk_text(c, TK_REGULAR, rpx, S(1150), S(911) - tk_line_height(TK_REGULAR, rpx) / 2, rm, (int)strlen(rm), WHITE);
+    // GO: a red button in a gold ring.
+    const int cx = 1677, cy = 801;
+    if (is_focused(u, ID_LOGIN) && !busy)
+        ring_disc(u, cx, cy, 116);
+    art_ellipse(cx, cy + 4, 118, 118, 0);
+    art_solid(tk_rgb(0x5a, 0x3c, 0x06));
+    art_ellipse(cx, cy, 112, 112, 0);
+    art_fill(tk_rgb(0xff, 0xe0, 0x62), tk_rgb(0xc4, 0x86, 0x16), cy - 112, cy + 112, 255);
+    art_ellipse(cx, cy, 92, 92, 0);
+    art_solid(tk_rgb(0x7a, 0x10, 0x08));
+    art_ellipse(cx, cy, 88, 88, 0);
+    if (busy)
+        art_fill(tk_rgb(0xb0, 0x6a, 0x62), tk_rgb(0x7a, 0x3a, 0x34), cy - 88, cy + 88, 255);
+    else
+        art_fill(tk_rgb(0xff, 0x5a, 0x46), tk_rgb(0xb4, 0x14, 0x0c), cy - 88, cy + 88, 255);
+    art_ellipse(cx, cy - 46, 58, 26, 0);
+    art_fill(WHITE, WHITE, 0, 0, 60);
+    const char *go = "GO";
+    int gpx = S(100), gw = tk_text_width(TK_BOLD, gpx, go, 2), gh = tk_line_height(TK_BOLD, gpx);
+    int gx = S(cx) - gw / 2, gy = S(cy) - gh / 2 + S(4);
+    tk_text(c, TK_BOLD, gpx, gx - S(2), gy - S(2), go, 2, busy ? tk_rgb(0xb8, 0x7e, 0x78) : tk_rgb(0xff, 0x74, 0x62));
+    tk_text(c, TK_BOLD, gpx, gx, gy, go, 2, busy ? tk_rgb(0x6a, 0x30, 0x2a) : tk_rgb(0x8c, 0x0e, 0x06));
+}
+
+static void drawn(ui *u, tk_canvas *c, int loading)
+{
+    if (c) {
+        const tk_canvas *bg = art_scene(u->w, u->h);
+        if (bg)
+            memcpy(c->px, bg->px, (size_t)u->w * (size_t)u->h * sizeof(c->px[0]));
+        else
+            tk_fill(c, 0, 0, u->w, u->h, T->bg);
+    }
+    art_begin(c, u->h, 1080);
+    title_bar(u, c, loading);
+    news_board(u, c);
+    tv_screen(u, c, loading);
+    form(u, c, loading);
 }
 
 static void prompt(ui *u, tk_canvas *c)
@@ -740,20 +1011,12 @@ static void last_session(ui *u, tk_canvas *c)
     tk_add(&u->tk, ID_OK, TKW_BUTTON, x + S(460), by, S(320), S(96), TKF_PRIMARY | TKF_DEFAULT, "Continue", NULL);
 }
 
-static void handoff(ui *u, tk_canvas *c)
-{
-    const char *t = "Handing over to the game. This screen closes now.";
-
-    tk_text(c, TK_REGULAR, S(TK_PX_BODY), S(MARGIN), S(TOP), t, (int)strlen(t), T->text);
-}
 
 static void screen(ui *u, tk_canvas *c)
 {
     switch (u->screen) {
-    case SCR_NOTICE: notice(u, c); break;
     case SCR_LAST_SESSION: last_session(u, c); break;
-    case SCR_STARTING: starting(u, c); break;
-    case SCR_HOME: home(u, c); break;
+    case SCR_HOME: drawn(u, c, 0); break;
     case SCR_PROMPT: prompt(u, c); break;
     case SCR_CHOICE: choice(u, c); break;
     case SCR_CONFIRM: confirm(u, c); break;
@@ -766,7 +1029,7 @@ static void screen(ui *u, tk_canvas *c)
     case SCR_LINK: link(u, c); break;
     case SCR_ERROR: error_screen(u, c); break;
     case SCR_FATAL: fatal(u, c); break;
-    case SCR_HANDOFF: handoff(u, c); break;
+    case SCR_HANDOFF: drawn(u, c, 1); break;
     default: break;
     }
 }
@@ -775,21 +1038,27 @@ void ui_layout(ui *u, tk_canvas *c)
 {
     int has_widgets;
 
+    // The drawn screens (ADR 0031) have no header, title or footer.
+    int plain = u->screen != SCR_HOME && u->screen != SCR_HANDOFF;
+
     // Layout: the screen's widgets, then B's hint (after them, so B finds a
     // screen's own Cancel or Back button first).
     tk_begin(&u->tk);
     screen(u, NULL);
     has_widgets = u->tk.n > 0;
-    frame_hint(u, has_widgets);
+    if (plain)
+        frame_hint(u, has_widgets);
     tk_end(&u->tk);
     if (!c)
         return;
     // Drawing: the ground and the frame, the screen's content over them
     // (laid out again, the same way), then the widgets on top.
-    frame_draw(u, c, has_widgets);
+    if (plain)
+        frame_draw(u, c, has_widgets);
     tk_begin(&u->tk);
     screen(u, c);
-    frame_hint(u, has_widgets);
+    if (plain)
+        frame_hint(u, has_widgets);
     tk_end(&u->tk);
     tk_draw_widgets(c, &u->tk, &u->style);
 }

@@ -33,6 +33,7 @@ import traceback
 from typing import Any
 
 import nx2_build
+import nx2_news
 import nx2_runtime
 import nx2_secrets
 from nx2_protocol import VERSION, Cancelled, Channel, HostGone
@@ -481,6 +482,10 @@ def main(argv: list[str] | None = None) -> int:
         if hooks is not None:
             up = import_upstream(cfg.launcher_dir)
             log("test redirect: " + hooks.install(args.test_redirect, up.helper, up.launcher))
+        # The login screen's news (ADR 0031): after the redirect, so tests
+        # ask the fake server; NX2_NEWS=0 leaves it out.
+        if os.environ.get("NX2_NEWS", "1") != "0":
+            nx2_news.start(cfg.cache, ch.send, log)
         adapter.start()
         return adapter.run()
     except HostGone:

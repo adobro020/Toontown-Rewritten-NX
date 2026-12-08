@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-only
 """The login UI end to end (Phase 6): the headless UI (gui-scenario --stdio)
 drives the real adapter, with the unmodified launcher inside, against the
-fake TTR API, from the first-run notice to the stub engine's start:
+fake TTR API, from the login screen's form to the stub engine's start:
 
-* with the controller only (D-pad, A, B) and with touch only;
+* with the controller only (D-pad, A, B), Remember Me on (the account
+  saved, then played as saved), and with touch only, Remember Me off;
 * the UI's log, the adapter's and every file the run left are searched
   for the password typed (plain and base64): nothing (rule 4);
 * the stub engine started in the interpreter's place reports both of the
-  game's variables (the handoff answered after the GPU's release).
+  game's variables (the handoff answered on the loading screen, before the
+  GPU's release, ADR 0031).
 
 NX2_DRIVE_TRANSPORT picks where the adapter runs, as for tests/adapter:
 local (this machine's CPython), gx-plain or gx-nx2like (the bench).
@@ -32,45 +34,42 @@ from tools.gui_session import Relay, start_ui
 TRANSPORT = os.environ.get("NX2_DRIVE_TRANSPORT", "local")
 
 CONTROLLER = """\
-press A
 await screen home 180
-expect focus "Log in"
-press A
-await screen prompt 60
-expect focus "Type username"
+expect focus "Username"
 keyboard "fixture-user"
 press A
 expect keyboard username
-await screen prompt 60
-expect text "Type the password for fixture-user."
+expect focus "Password"
 keyboard "{password}"
 press A
 expect keyboard password
+expect focus "GO"
+press A
 await screen handoff 600
 wait 50
+expect handoff-answered
 expect release
 release
-expect handoff-answered
 await eof 120
 """
 
+# Remember Me off: the account is not saved; the password is typed for this
+# login only.
 TOUCH = """\
-tap "I understand"
 await screen home 180
-tap "Log in"
-await screen prompt 60
 keyboard "fixture-user"
-tap "Type username"
+tap "Username"
 expect keyboard username
-await screen prompt 60
+tap "Remember Me"
 keyboard "{password}"
-tap "Type password"
+tap "Password"
 expect keyboard password
+tap "GO"
 await screen handoff 600
 wait 50
+expect handoff-answered
 expect release
 release
-expect handoff-answered
 await eof 120
 """
 
@@ -119,7 +118,9 @@ def test_login_to_handoff(hands: str, runner: Path, stub: Path | None, tmp_path:
         engine = [json.loads(line) for line in relay.guest_lines if '"type":"engine"' in line]
         assert engine and engine[-1]["gameserver_set"] and engine[-1]["playvar_set"], relay.guest_lines[-5:]
         log = ui_log.read_text()
-        assert "ui: -> answer id=" in log and "(secret)" in log
+        assert "ui: -> answer id=" in log and "(secret, from the form)" in log
+        assert ("ui: login from the form: 3 step(s), to be saved" if hands == "controller"
+                else "ui: login from the form: 1 step(s), not saved") in log
         assert "ui: after the handoff: engine message" in log
         assert "[REDACTED]" not in log
         # The patcher's files are installed (its SHA-1 checks passed).
@@ -133,48 +134,30 @@ def test_login_to_handoff(hands: str, runner: Path, stub: Path | None, tmp_path:
 
 
 TOUR = """\
-press A
 await screen home 180
-press A
-await screen prompt 60
 keyboard cancel
 press A
 expect keyboard username
-expect screen prompt
+expect screen home
 keyboard "fixture-user"
 press A
-await screen prompt 60
 keyboard "{password}"
 press A
-await screen error 120
-expect text "Could not connect to the Toontown Rewritten login server"
-press A
-await screen home 30
-press A
-await screen prompt 60
-keyboard "fixture-user"
-press A
-await screen prompt 60
+tap "Remember Me"
+tap "GO"
+await text "Could not connect" 120
+await text "The login did not go through." 30
 keyboard "{password}"
-press A
-await screen error 120
-expect text "Fake: incorrect username or password."
-press A
-await screen home 30
-press A
-await screen prompt 60
-keyboard "fixture-user"
-press A
-await screen prompt 60
+tap "GO"
+await text "Fake: incorrect" 120
 keyboard "{password}"
-press A
+tap "GO"
 await screen token 60
 expect text "Fake: please enter an authenticator token."
 keyboard "{token}"
 press A
 expect keyboard password
-await screen queue 60
-expect text "Estimated wait"
+await text "In the queue" 60
 await screen handoff 600
 wait 50
 expect release
@@ -195,7 +178,8 @@ def test_tour(runner: Path, stub: Path | None, tmp_path: Path) -> None:
     ui_log = s.dirs.logs / "ui.log"
     try:
         s.start_fake("tour", fixture=GameFixture.build(), refuse_first=3, sleep_scale=0.01)
-        s.start_adapter()
+        # The news would take one of the refused connections (ADR 0031).
+        s.start_adapter(env={"NX2_NEWS": "0"})
         assert s._t is not None
         ui = start_ui([str(runner), "--stdio", "--out", str(tmp_path / "png"), "--log", str(ui_log),
                        str(script)], stderr=subprocess.PIPE, env=runner_env())

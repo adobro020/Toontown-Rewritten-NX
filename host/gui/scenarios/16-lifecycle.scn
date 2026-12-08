@@ -1,31 +1,32 @@
 # Lifecycle on the mock (docs/ui.md): dock and undock (1080p <-> 720p)
 # mid-update keep the state; HOME or sleep for 20 s comes back to the same
 # screen, the speed measured again; the frame-time counter (MINUS).
-config notice-accepted
 free-space 5000000000
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
-guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
+guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
 press A
-expect sent "command":"play"
+expect sent "command":"play" "account":1
 guest {"type":"plan","stage":"download","files":2}
 guest {"type":"progress","stage":"download","file":"phase_4.mf","done":1000000,"total":50000000,"label":"Downloading phase_4.mf"}
 wait 600
 guest {"type":"progress","stage":"download","file":"phase_4.mf","done":7000000,"total":50000000,"label":"Downloading phase_4.mf"}
-expect screen update
-expect text "Download speed: 9.7 MB per second"
+expect screen home
+expect text "Updating: 0 of 2 files, 9.7 MB/s"
 size 1280 720
-expect screen update
-expect text "7.0 MB of 50.0 MB"
+expect screen home
+expect text "Updating: 0 of 2 files, 9.7 MB/s"
 snap update-720
 size 1920 1080
 sleep 20000
-expect screen update
+expect screen home
 expect spinner off
 wait 350
 expect spinner on
 guest {"type":"progress","stage":"download","file":"phase_4.mf","done":8000000,"total":50000000,"label":"Downloading phase_4.mf"}
-expect text "Download speed: measuring"
+expect text "Updating: 0 of 2 files"
+expect no-text "9.7 MB/s"
 press MINUS
 frame-text "16.7 ms"
 expect text "16.7 ms"

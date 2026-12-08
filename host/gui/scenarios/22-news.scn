@@ -1,0 +1,25 @@
+# The game's latest news on the chalkboard (ADR 0031): a placeholder until
+# a post comes, the cached post first, then the live one; a long post
+# scrolls (D-pad on the board, or a drag).
+guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
+expect text "The game's latest news shows here"
+guest {"type":"news","title":"An older post","author":"Someone","date":"December 1, 2026 at 9:00 AM","body":"Kept from the last start.","source":"cache"}
+expect text "An older post"
+expect no-text "The game's latest news shows here"
+guest {"type":"news","title":"Fake news for the tests","author":"The Fake Team","date":"December 4, 2026 at 12:00 PM","body":"A first paragraph of the fake post, long enough to wrap over a few lines of the board.\n\nA second paragraph.\n\n• one point\n• another point\n\nAnd a long tail so the board has to scroll: lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.\n\nThe end of the post.","source":"live"}
+expect no-text "An older post"
+expect text "Fake news for the tests"
+expect text "The Fake Team"
+guest {"type":"accounts","accounts":[]}
+guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"ready"}
+snap home-news
+tap "News"
+press DOWN
+press DOWN
+press DOWN
+press DOWN
+press DOWN
+press DOWN
+expect text "The end of the post."
+snap home-news-scrolled

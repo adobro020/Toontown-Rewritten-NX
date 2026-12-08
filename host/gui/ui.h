@@ -46,6 +46,15 @@ typedef struct {
     // Saves the report on the previous session (the "last session" screen,
     // ADR 0019): 0 and where holds the path to tell the user, or -1.
     int (*save_report)(void *ctx, char *where, size_t cap);
+    // The loading screen (ADR 0031), all optional. The next line of the
+    // runtime's log after *seq (redacted, as the log file has it): 1 with
+    // the line in out, 0 when there is none yet.
+    int (*log_line)(void *ctx, uint64_t *seq, char *out, size_t cap);
+    // Box64's recompiler so far: blocks of code translated, and their bytes.
+    void (*loading_counts)(void *ctx, unsigned long long *blocks, unsigned long long *bytes);
+    // 1 once the game wants the screen: the UI then asks for the release.
+    // NULL: at once.
+    int (*display_wanted)(void *ctx);
 } ui_host;
 
 typedef struct {
@@ -70,20 +79,20 @@ void ui_guest_gone(ui *u, const char *why);
 void ui_input(ui *u, const tk_input *in);
 
 #define UI_REDRAW 1    // the screen changed: render a frame
-#define UI_RELEASE 2   // the handoff screen is up: release the GPU, then ui_released()
+#define UI_RELEASE 2   // the game wants the screen: release the GPU, then ui_released()
 #define UI_QUIT 4      // the user asked to quit
 
-// The first-run notice's version, recorded in data/ui.json when accepted; a
-// higher one shows the notice again. 2: saved passwords are scrambled on the
-// card with no master password (ADR 0026).
-#define UI_NOTICE_VERSION 2
 int ui_tick(ui *u);
 // Draws the whole screen into c (the size given to ui_create/ui_resize).
 void ui_render(ui *u, tk_canvas *c);
 // The platform released fonts, textures, the GL context and the window
-// surface: the UI frees what it holds and answers the handoff. Nothing in
-// the UI runs again after this.
+// surface. The handoff was answered before (the loading screen stays up
+// while the game starts, ADR 0031). Nothing in the UI runs again after this.
 void ui_released(ui *u);
+// The game ended before it asked for the screen (it stopped while loading):
+// the loading screen keeps its last lines and says so; a button or a touch
+// then quits (UI_QUIT). ADR 0031.
+void ui_game_ended(ui *u);
 
 // Lifecycle (docs/ui.md): a new framebuffer size (dock and undock on the
 // Mac mock), a resume after HOME or sleep (gap: how long the process was

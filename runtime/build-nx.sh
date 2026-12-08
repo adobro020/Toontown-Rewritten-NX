@@ -92,7 +92,7 @@ cc_one "$WARN_OURS" "$ROOT/runtime/host/nx.c" "-DTTR_COMMIT=\"$COMMIT\""
 python3 "$ROOT/host/gui/tools/embed.py" "$OUT/obj/font_data.c" \
 	tk_font_regular="$ROOT/host/gui/assets/fonts/AtkinsonHyperlegible-Regular.ttf" \
 	tk_font_bold="$ROOT/host/gui/assets/fonts/AtkinsonHyperlegible-Bold.ttf"
-for f in gq.c json.c tk_canvas.c tk_text.c tk_widgets.c tk_qr.c ui.c ui_screens.c frametime.c nx/gui_nx.c; do
+for f in gq.c json.c tk_canvas.c tk_text.c tk_widgets.c tk_qr.c ui.c ui_screens.c ui_art.c frametime.c nx/gui_nx.c; do
 	cc_one "$WARN_OURS -std=gnu11 -ffp-contract=off" "$ROOT/host/gui/$f"
 done
 cc_one "-w -ffp-contract=off" "$ROOT/host/gui/tk_stb.c"

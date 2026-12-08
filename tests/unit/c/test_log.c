@@ -342,6 +342,47 @@ static void test_log_api(const char *tmpdir)
     log_shutdown();
 }
 
+// The loading screen's tap (ADR 0031): redacted whole lines, numbered,
+// "from now on" with 0, the oldest kept after the ring wraps.
+static void test_tap(void)
+{
+    char mem[256], line[LOG_TAP_WIDTH + 8];
+    uint64_t seq = 0;
+
+    log_init(NULL);
+    log_open_memory(mem, sizeof(mem));
+    log_printf("before the reader\n");
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 0 && seq > 0, "seq 0 is from now on");
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 0, "no new line yet");
+    log_add_secret("Tap-Secret-1");
+    log_printf("gx: open /mnt/game/x password=hunter2 and Tap-Secret-1\n");
+    log_printf("half a ");
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 1, "a line after the reader started");
+    CHECK(strstr(line, "hunter2") == NULL && strstr(line, "Tap-Secret-1") == NULL &&
+          strstr(line, "gx: open /mnt/game/x") != NULL, "tap line redacted: %s", line);
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 0, "half a line is not a line");
+    log_printf("line\n");
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 1 && !strcmp(line, "half a line"), "joined: %s", line);
+    // A long line is cut, not split.
+    char longl[600];
+    memset(longl, 'x', sizeof(longl) - 2);
+    longl[sizeof(longl) - 2] = '\n';
+    longl[sizeof(longl) - 1] = 0;
+    log_write(longl, strlen(longl));
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 1 && strlen(line) == LOG_TAP_WIDTH - 1, "cut: %zu",
+          strlen(line));
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 0, "a long line is one line");
+    // The ring wraps: a slow reader gets the oldest still kept.
+    for (int i = 0; i < LOG_TAP_LINES + 10; i++)
+        log_printf("n%d\n", i);
+    CHECK(log_tap_read(&seq, line, sizeof(line)) == 1 && !strcmp(line, "n10"), "after the wrap: %s", line);
+    int more = 0;
+    while (log_tap_read(&seq, line, sizeof(line)))
+        more++;
+    CHECK(more == LOG_TAP_LINES - 1 && !strcmp(line, "n73"), "the rest: %d, last %s", more, line);
+    log_shutdown();
+}
+
 int main(int argc, char **argv)
 {
     const char *tmpdir = argc > 1 ? argv[1] : ".";
@@ -350,6 +391,7 @@ int main(int argc, char **argv)
     test_registered();
     test_long_lines();
     test_log_api(tmpdir);
+    test_tap();
     printf("test_log: %d checks, %d failures\n", checks, failures);
     return failures ? 1 : 0;
 }

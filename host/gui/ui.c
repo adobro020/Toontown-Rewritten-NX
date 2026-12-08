@@ -7,13 +7,19 @@
 // Rule 4: the answer to a secret prompt exists here only between the system
 // keyboard's return and send(): it is never drawn, never logged (the log
 // says "answer id=N (secret)"), joins the log's redaction filter first, and
-// every buffer that held it is wiped before ui_input() returns.
+// every buffer that held it is wiped before ui_input() returns. The one
+// exception is the home screen's password field (ADR 0031): a password typed
+// there is held in u->f_pass from the keyboard's return until the login
+// that uses it answers the launcher's password prompt (or fails, or the UI
+// ends), joins the redaction filter at once, is drawn only as dots, and is
+// wiped as soon as it has been sent.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "gq.h"
 #include "json.h"
 #include "log.h"
+#include "ui_art.h"
 #include "ui_internal.h"
 
 #define SILENCE_NS 300000000ULL     // spinner after 300 ms without a message
@@ -61,8 +67,8 @@ static void settings_load(ui *u)
         log_printf("ui: %s unreadable; defaults used\n", path);
         return;
     }
-    u->notice_ok = json_int(json_root(d), "notice", 0) >= UI_NOTICE_VERSION;
     u->game_log = json_bool(json_root(d), "game_log", 1);
+    snprintf(u->last_user, sizeof(u->last_user), "%s", json_str(json_root(d), "last_user", ""));
     json_free(d);
 }
 
@@ -78,8 +84,18 @@ static void settings_save(ui *u)
         log_printf("ui: cannot write %s\n", tmp);
         return;
     }
-    fprintf(f, "{\"notice\":%d,\"game_log\":%s}\n", u->notice_ok ? UI_NOTICE_VERSION : 0,
-            u->game_log ? "true" : "false");
+    {
+        char line[256];
+        json_writer w;
+
+        jw_init(&w, line, sizeof(line));
+        jw_raw(&w, "{\"game_log\":");
+        jw_raw(&w, u->game_log ? "true" : "false");
+        jw_raw(&w, ",\"last_user\":");
+        jw_string(&w, u->last_user);
+        jw_raw(&w, "}\n");
+        fputs(w.overflow ? "{}\n" : line, f);
+    }
     fclose(f);
     remove(path);
     if (rename(tmp, path))
@@ -110,11 +126,13 @@ static void send_command(ui *u, const char *name, const char *extra)
         u->origin = u->screen == SCR_SETTINGS ? SCR_SETTINGS : SCR_HOME;
         u->origin_focus = u->tk.focus;
         u->cmd_first_status = u->nstatus;
-        u->activity = SCR_BUSY;
         u->note[0] = 0;
         u->ready = 0;
         u->last_msg_ns = now(u);
-        set_screen(u, SCR_BUSY);
+        // From the home screen the work shows on its television (ADR
+        // 0031); from settings, on the busy screen.
+        u->activity = u->origin == SCR_HOME ? SCR_HOME : SCR_BUSY;
+        set_screen(u, u->activity);
     }
     send_line(u, line, 0);
 }
@@ -131,10 +149,9 @@ static void back_to_activity(ui *u)
     clear_prompt(u);
     u->last_msg_ns = now(u);
     // A question while the launcher starts (no command yet: the one-time
-    // master password of ADR 0026) goes back to the starting screen, which
-    // "ready" turns into home; the busy screen would wait for a result that
-    // never comes.
-    set_screen(u, !u->command[0] && !u->ready ? SCR_STARTING : u->activity);
+    // master password of ADR 0026) goes back to the home screen; the busy
+    // screen would wait for a result that never comes.
+    set_screen(u, !u->command[0] && !u->ready ? SCR_HOME : u->activity);
 }
 
 static void answer_value(ui *u, const char *json_value, int secret)
@@ -230,6 +247,297 @@ static void type_answer(ui *u)
     gq_wipe(quoted, sizeof(quoted));
 }
 
+// ---- the login form (ADR 0031) ---------------------------------------------------
+static void add_status(ui *u, const char *text, const char *severity);
+
+static int account_index(const ui *u, const char *name)
+{
+    for (int i = 0; i < u->naccounts; i++)
+        if (name[0] && !strcmp(u->accounts[i].name, name))
+            return i;
+    return -1;
+}
+
+static int account_number(const ui *u, const char *name)
+{
+    int i = account_index(u, name);
+
+    return i < 0 ? 0 : u->accounts[i].number;
+}
+
+static void wipe_pass(ui *u)
+{
+    gq_wipe(u->f_pass, sizeof(u->f_pass));
+    if (u->pass_state == PASS_TYPED)
+        u->pass_state = PASS_NONE;
+}
+
+// The form shows saved account i (its password as dots), or nothing (-1).
+static void form_show(ui *u, int i)
+{
+    wipe_pass(u);
+    if (i < 0 || i >= u->naccounts) {
+        u->f_user[0] = 0;
+        u->f_account = 0;
+        u->pass_state = PASS_NONE;
+    } else {
+        snprintf(u->f_user, sizeof(u->f_user), "%s", u->accounts[i].name);
+        u->f_account = u->accounts[i].number;
+        u->pass_state = PASS_SAVED;
+    }
+    u->remember = 1;
+    u->dirty = 1;
+}
+
+// At start: the account played last time, else the first saved one.
+static void form_prefill(ui *u)
+{
+    int i = account_index(u, u->last_user);
+
+    form_show(u, i >= 0 ? i : u->naccounts ? 0 : -1);
+    u->tk.focus = u->f_user[0] ? ID_LOGIN : ID_USER;
+}
+
+static int form_keyboard(ui *u, ui_kbd_mode mode, const char *header, const char *guide, char *out, size_t cap)
+{
+    ui_kbd_request req;
+    int rc;
+
+    memset(&req, 0, sizeof(req));
+    req.mode = mode;
+    req.purpose = mode == UI_KBD_PASSWORD ? "password" : "username";
+    req.header = header;
+    req.guide = guide;
+    req.max_length = (int)cap - 1 < 256 ? (int)cap - 1 : 256;
+    log_printf("ui: keyboard for the form's %s\n", req.purpose);
+    out[0] = 0;
+    rc = u->host.keyboard(u->host.ctx, &req, out, cap);
+    u->dirty = 1;
+    tk_ui_reset(&u->tk);
+    if (rc != 1) {
+        gq_wipe(out, cap);
+        log_printf("ui: keyboard %s\n", rc == 0 ? "cancelled" : "unavailable");
+        return 0;
+    }
+    for (char *p = out; *p; p++)
+        if (*p == '\n' || *p == '\r')
+            *p = ' ';
+    return 1;
+}
+
+static void edit_user(ui *u)
+{
+    char text[64];
+
+    if (!form_keyboard(u, UI_KBD_USERNAME, "Username", "Your game account's username", text, sizeof(text)) ||
+        !text[0])
+        return;
+    u->form_touched = 1;
+    u->tk.focus = ID_PASS;
+    if (!strcmp(text, u->f_user))
+        return;
+    snprintf(u->f_user, sizeof(u->f_user), "%s", text);
+    int i = account_index(u, text);
+    if (i >= 0) {
+        form_show(u, i);
+    } else {
+        u->f_account = 0;
+        if (u->pass_state == PASS_SAVED)
+            u->pass_state = PASS_NONE;
+    }
+}
+
+static void edit_pass(ui *u)
+{
+    char text[260];
+
+    if (!form_keyboard(u, UI_KBD_PASSWORD, "Password", "Your game account's password", text, sizeof(text)) ||
+        !text[0]) {
+        gq_wipe(text, sizeof(text));
+        return;
+    }
+    log_add_secret(text);   // before anything else could print it
+    gq_wipe(u->f_pass, sizeof(u->f_pass));
+    memcpy(u->f_pass, text, sizeof(text) < sizeof(u->f_pass) ? sizeof(text) : sizeof(u->f_pass));
+    u->f_pass[sizeof(u->f_pass) - 1] = 0;
+    gq_wipe(text, sizeof(text));
+    u->pass_state = PASS_TYPED;
+    u->form_touched = 1;
+    u->tk.focus = ID_LOGIN;
+    log_printf("ui: the form holds a typed password\n");
+}
+
+static void next_account(ui *u)
+{
+    int i = u->f_account ? account_index(u, u->f_user) : -1;
+
+    u->form_touched = 1;
+    i = i + 1 < u->naccounts ? i + 1 : -1;
+    form_show(u, i);
+}
+
+// A text the form holds, as the answer to the prompt on show.
+static void answer_text(ui *u, const char *text, int secret)
+{
+    char quoted[600];
+    json_writer w;
+
+    jw_init(&w, quoted, sizeof(quoted));
+    jw_string(&w, text);
+    if (!w.overflow) {
+        if (secret)
+            log_printf("ui: -> answer id=%ld (secret, from the form)\n", u->prompt_id);
+        else
+            log_printf("ui: -> answer id=%ld (text from the form, %zu bytes)\n", u->prompt_id, strlen(text));
+        answer_value(u, quoted, secret);
+    }
+    gq_wipe(quoted, sizeof(quoted));
+}
+
+static void end_login(ui *u)
+{
+    u->nsteps = u->step = u->step_waiting = 0;
+    u->go_pending = 0;
+    wipe_pass(u);
+}
+
+static void run_step(ui *u)
+{
+    char extra[64];
+
+    u->step_waiting = 0;
+    if (u->step >= u->nsteps) {
+        end_login(u);
+        return;
+    }
+    switch (u->steps[u->step]) {
+    case STEP_STORE_ON:
+        send_command(u, "set_setting", "\"name\":\"use-stored-accounts\",\"value\":true");
+        break;
+    case STEP_STORE_OFF:
+        send_command(u, "set_setting", "\"name\":\"use-stored-accounts\",\"value\":false");
+        break;
+    case STEP_ADD:
+        send_command(u, "add_account", NULL);
+        break;
+    case STEP_CHANGE:
+        send_command(u, "change_password", NULL);
+        break;
+    case STEP_REMOVE:
+        send_command(u, "remove_account", NULL);
+        break;
+    case STEP_PLAY_SAVED: {
+        int n = account_number(u, u->f_user);
+        if (!n) {
+            add_status(u, "That account is not saved. Type its password.", "error");
+            end_login(u);
+            u->pass_state = PASS_NONE;
+            return;
+        }
+        snprintf(u->last_user, sizeof(u->last_user), "%s", u->f_user);
+        settings_save(u);
+        snprintf(extra, sizeof(extra), "\"account\":%d", n);
+        send_command(u, "play", extra);
+        break;
+    }
+    case STEP_PLAY_TYPED:
+        u->last_user[0] = 0;
+        settings_save(u);
+        send_command(u, "play", NULL);
+        break;
+    }
+}
+
+static void push_step(ui *u, int step)
+{
+    if (u->nsteps < UI_STEPS)
+        u->steps[u->nsteps++] = step;
+}
+
+// GO: the form's username and password, through the launcher's own
+// commands. Remember Me on: the account is saved (added, or its password
+// changed) and played as a saved account; off: it is removed if it was
+// saved, and played with the password typed, which is then forgotten.
+static void go(ui *u)
+{
+    int saved;
+
+    if (u->command[0] || u->nsteps)
+        return;
+    if (!u->f_user[0]) {
+        edit_user(u);
+        if (!u->f_user[0])
+            return;
+    }
+    if (u->pass_state == PASS_NONE) {
+        edit_pass(u);
+        if (u->pass_state == PASS_NONE)
+            return;
+    }
+    if (!u->ready) {
+        if (!u->go_pending)
+            add_status(u, "The launcher is still starting; the login follows.", "info");
+        u->go_pending = 1;
+        u->dirty = 1;
+        return;
+    }
+    u->go_pending = 0;
+    saved = account_number(u, u->f_user);
+    u->nsteps = u->step = 0;
+    if (u->pass_state == PASS_SAVED && saved) {
+        if (!u->stored_accounts)
+            push_step(u, STEP_STORE_ON);
+        push_step(u, STEP_PLAY_SAVED);
+    } else if (u->pass_state == PASS_SAVED) {
+        u->pass_state = PASS_NONE;
+        add_status(u, "That account is not saved any more. Type its password.", "error");
+        u->dirty = 1;
+        return;
+    } else if (u->remember) {
+        if (!u->stored_accounts)
+            push_step(u, STEP_STORE_ON);
+        push_step(u, saved ? STEP_CHANGE : STEP_ADD);
+        push_step(u, STEP_PLAY_SAVED);
+    } else {
+        if (saved)
+            push_step(u, STEP_REMOVE);
+        if (u->stored_accounts)
+            push_step(u, STEP_STORE_OFF);
+        push_step(u, STEP_PLAY_TYPED);
+    }
+    log_printf("ui: login from the form: %d step(s), %s\n", u->nsteps,
+               u->pass_state == PASS_SAVED ? "saved account" : u->remember ? "to be saved" : "not saved");
+    run_step(u);
+}
+
+// The launcher asks what the form already holds: answered from it.
+static int auto_answer(ui *u)
+{
+    const char *p = u->purpose;
+
+    if (!u->nsteps || u->origin != SCR_HOME || !u->command[0] || u->perror[0])
+        return 0;
+    if (!strcmp(p, "username") && u->f_user[0]) {
+        answer_text(u, u->f_user, 0);
+        return 1;
+    }
+    if ((!strcmp(p, "password") || !strcmp(p, "new_password")) && u->pass_state == PASS_TYPED && u->f_pass[0]) {
+        answer_text(u, u->f_pass, 1);
+        gq_wipe(u->f_pass, sizeof(u->f_pass));
+        // Saved from now on (Remember Me), or gone.
+        u->pass_state = u->remember ? PASS_SAVED : PASS_NONE;
+        return 1;
+    }
+    if (!strcmp(p, "account")) {
+        int n = account_number(u, u->f_user);
+        if (n >= u->min && n <= u->max && n > 0) {
+            answer_number(u, n);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // ---- receiving ------------------------------------------------------------------
 static void add_status(ui *u, const char *text, const char *severity)
 {
@@ -307,6 +615,8 @@ static void on_prompt(ui *u, const json_value *m)
         u->min = 1;
     log_printf("ui: <- prompt id=%ld kind=%s purpose=%s%s\n", u->prompt_id, u->kind, u->purpose,
                u->perror[0] ? " (asked again)" : "");
+    if (auto_answer(u))
+        return;
     if (!strcmp(u->kind, "choice"))
         set_screen(u, SCR_CHOICE);
     else if (!strcmp(u->kind, "confirm"))
@@ -390,9 +700,11 @@ static void on_progress(ui *u, const json_value *m)
     }
     if (u->activity != SCR_UPDATE)
         u->free_space = u->host.free_space(u->host.ctx);
-    u->activity = SCR_UPDATE;
-    if (u->screen == SCR_BUSY || u->screen == SCR_QUEUE)
-        set_screen(u, SCR_UPDATE);
+    if (u->activity != SCR_HOME) {
+        u->activity = SCR_UPDATE;
+        if (u->screen == SCR_BUSY || u->screen == SCR_QUEUE)
+            set_screen(u, SCR_UPDATE);
+    }
 }
 
 static void on_result(ui *u, const json_value *m)
@@ -403,6 +715,27 @@ static void on_result(ui *u, const json_value *m)
     int focus = u->origin_focus;
 
     log_printf("ui: <- result %s %s\n", cmd, outcome);
+    if (origin == SCR_HOME) {
+        // The home screen's login (ADR 0031): the next step at "ready", or
+        // the outcome on the television.
+        reset_activity(u);
+        set_screen(u, SCR_HOME);
+        if (!strcmp(outcome, "ok") && u->nsteps && u->step + 1 < u->nsteps) {
+            u->step++;
+            u->step_waiting = 1;
+        } else if (!strcmp(outcome, "ok")) {
+            end_login(u);
+        } else {
+            add_status(u, !strcmp(outcome, "cancelled") ? "Cancelled." : "The login did not go through.",
+                       !strcmp(outcome, "cancelled") ? "warn" : "error");
+            end_login(u);
+            // The password is the likeliest fix: type it (again).
+            if (u->f_user[0])
+                u->tk.focus = u->pending_focus = ID_PASS;
+        }
+        u->dirty = 1;
+        return;
+    }
     if (!strcmp(outcome, "ok")) {
         if (u->nstatus > u->cmd_first_status)
             snprintf(u->note, sizeof(u->note), "%s", u->status[u->nstatus - 1].text);
@@ -476,9 +809,11 @@ void ui_guest_line(ui *u, const char *line, size_t len)
         if (u->pending_focus >= 0 && u->screen == u->origin)
             u->tk.focus = u->pending_focus;
         u->pending_focus = -1;
-        if (u->screen == SCR_STARTING)
-            set_screen(u, SCR_HOME);
         u->dirty = 1;
+        if (u->step_waiting)
+            run_step(u);
+        else if (u->go_pending)
+            go(u);
     } else if (!strcmp(type, "accounts")) {
         const json_value *a = json_get(m, "accounts");
         u->naccounts = 0;
@@ -489,6 +824,10 @@ void ui_guest_line(ui *u, const char *line, size_t len)
                          json_str(&a->items[i], "username", "?"));
                 u->naccounts++;
             }
+        if (!u->form_touched)
+            form_prefill(u);
+        else
+            u->f_account = account_number(u, u->f_user);
         u->dirty = 1;
     } else if (!strcmp(type, "settings")) {
         const json_value *w = json_get(m, "writable");
@@ -514,15 +853,20 @@ void ui_guest_line(ui *u, const char *line, size_t len)
         u->dirty = 1;
     } else if (!strcmp(type, "queue")) {
         if (json_bool(m, "done", 0)) {
-            u->activity = SCR_BUSY;
-            if (u->screen == SCR_QUEUE)
-                set_screen(u, SCR_BUSY);
+            u->queue_pos = -1;
+            if (u->activity != SCR_HOME) {
+                u->activity = SCR_BUSY;
+                if (u->screen == SCR_QUEUE)
+                    set_screen(u, SCR_BUSY);
+            }
         } else {
             u->queue_pos = json_int(m, "position", -1);
             u->queue_eta = json_int(m, "eta", -1);
-            u->activity = SCR_QUEUE;
-            if (u->screen == SCR_BUSY || u->screen == SCR_UPDATE)
-                set_screen(u, SCR_QUEUE);
+            if (u->activity != SCR_HOME) {
+                u->activity = SCR_QUEUE;
+                if (u->screen == SCR_BUSY || u->screen == SCR_UPDATE)
+                    set_screen(u, SCR_QUEUE);
+            }
         }
         u->dirty = 1;
     } else if (!strcmp(type, "link")) {
@@ -530,9 +874,22 @@ void ui_guest_line(ui *u, const char *line, size_t len)
         log_printf("ui: <- link\n");
         u->back_to = u->screen;
         set_screen(u, SCR_LINK);
+    } else if (!strcmp(type, "news")) {
+        const char *title = json_str(m, "title", ""), *date = json_str(m, "date", ""),
+                   *author = json_str(m, "author", "");
+        if (strcmp(title, u->news_title))
+            u->scroll[SCR_HOME] = 0;
+        snprintf(u->news_title, sizeof(u->news_title), "%s", title);
+        snprintf(u->news_meta, sizeof(u->news_meta), "%s%s%s", date, date[0] && author[0] ? " \xc2\xb7 " : "",
+                 author);
+        snprintf(u->news_body, sizeof(u->news_body), "%s", json_str(m, "body", ""));
+        u->have_news = title[0] != 0;
+        log_printf("ui: <- news (%.8s)\n", json_str(m, "source", "?"));
+        u->dirty = 1;
     } else if (!strcmp(type, "handoff")) {
         u->handoff_id = json_int(m, "id", -1);
         u->handoff_state = 1;
+        end_login(u);
         log_printf("ui: <- handoff id=%ld: starting the game\n", u->handoff_id);
         set_screen(u, SCR_HANDOFF);
     } else if (!strcmp(type, "result")) {
@@ -581,16 +938,6 @@ static void act(ui *u, int id)
     if (id <= 0)
         return;
     switch (u->screen) {
-    case SCR_NOTICE:
-        if (id == ID_ACCEPT) {
-            u->notice_ok = 1;
-            settings_save(u);
-            log_printf("ui: notice accepted\n");
-            set_screen(u, u->last_pending ? SCR_LAST_SESSION : u->ready ? SCR_HOME : SCR_STARTING);
-        } else if (id == ID_QUIT) {
-            u->quit = 1;
-        }
-        break;
     case SCR_LAST_SESSION:
         if (id == ID_REPORT && !u->last_result[0]) {
             char where[256] = "";
@@ -605,33 +952,39 @@ static void act(ui *u, int id)
         } else if (id == ID_OK) {
             u->last_pending = 0;
             log_printf("ui: last session: seen\n");
-            set_screen(u, u->ready ? SCR_HOME : SCR_STARTING);
+            set_screen(u, SCR_HOME);
         }
         break;
-    case SCR_STARTING:
     case SCR_FATAL:
         if (id == ID_QUIT)
             u->quit = 1;
         break;
     case SCR_HOME:
-        if (id >= ID_ACCOUNT && id < ID_ACCOUNT + 1000) {
-            char extra[32];
-            snprintf(extra, sizeof(extra), "\"account\":%d", id - ID_ACCOUNT);
-            send_command(u, "play", extra);
+        if (id == ID_QUIT) {
+            if (u->ready && !u->command[0])
+                send_command(u, "quit", NULL);
+            u->quit = 1;
+        } else if (u->command[0] || u->nsteps) {
+            break;   // a login is under way: the form waits
         } else if (id == ID_LOGIN) {
-            send_command(u, "play", NULL);
-        } else if (id == ID_ADD) {
-            send_command(u, "add_account", NULL);
+            go(u);
+        } else if (id == ID_USER) {
+            edit_user(u);
+        } else if (id == ID_USER_NEXT) {
+            next_account(u);
+        } else if (id == ID_PASS) {
+            edit_pass(u);
+        } else if (id == ID_REMEMBER) {
+            u->remember = !u->remember;
+            u->form_touched = 1;
+            if (!u->remember && u->pass_state == PASS_SAVED) {
+                u->pass_state = PASS_NONE;   // not kept: it has to be typed
+                u->tk.focus = ID_PASS;
+            }
+            u->dirty = 1;
         } else if (id == ID_SETTINGS) {
             u->note[0] = 0;
             set_screen(u, SCR_SETTINGS);
-        } else if (id == ID_QUIT) {
-            if (u->ready)
-                send_command(u, "quit", NULL);
-            u->quit = 1;
-        } else if (id == ID_MORE_UP || id == ID_MORE_DOWN) {
-            u->list_first[SCR_HOME] += id == ID_MORE_UP ? -LIST_ROWS : LIST_ROWS;
-            u->dirty = 1;
         }
         break;
     case SCR_PROMPT:
@@ -709,20 +1062,37 @@ void ui_input(ui *u, const tk_input *in)
 {
     int id;
 
-    if (u->handoff_state)
+    if (u->handoff_state) {
+        // The loading screen takes no input, until the game has stopped.
+        if (u->game_ended && (in->kind == TK_IN_A || in->kind == TK_IN_B || in->kind == TK_IN_PLUS ||
+                              in->kind == TK_IN_TOUCH_UP)) {
+            log_printf("ui: closed after the game stopped\n");
+            u->quit = 1;
+        }
         return;
+    }
     if (in->kind == TK_IN_MINUS) {
         u->show_frame = !u->show_frame;
         u->dirty = 1;
         return;
     }
     if (in->kind == TK_IN_PLUS) {
-        if (u->screen == SCR_HOME || u->screen == SCR_FATAL || u->screen == SCR_STARTING)
+        if (u->screen == SCR_HOME || u->screen == SCR_FATAL)
             act(u, ID_QUIT);
         return;
     }
     ui_layout(u, NULL);
     int focus = u->tk.focus, pressed = u->tk.pressed;
+    if (u->screen == SCR_HOME && in->kind == TK_IN_RIGHT && (focus == ID_PASS || focus == ID_REMEMBER)) {
+        // Right of the password and of Remember Me is GO, not the saved
+        // accounts' arrow, which the nearest-centre rule would pick.
+        const tk_widget *go_w = tk_find(&u->tk, ID_LOGIN);
+        if (go_w && !(go_w->flags & TKF_DISABLED)) {
+            u->tk.focus = ID_LOGIN;
+            u->dirty = 1;
+            return;
+        }
+    }
     id = tk_input_apply(&u->tk, in);
     if (u->tk.scroll_delta) {
         int s = u->scroll[u->screen] + u->tk.scroll_delta;
@@ -739,9 +1109,87 @@ void ui_input(ui *u, const tk_input *in)
 }
 
 // ---- frames ---------------------------------------------------------------------
-static int busy_screen(ui_screen s)
+static int busy_screen(const ui *u)
 {
-    return s == SCR_STARTING || s == SCR_BUSY || s == SCR_QUEUE || s == SCR_UPDATE;
+    ui_screen s = u->screen;
+
+    return s == SCR_BUSY || s == SCR_QUEUE || s == SCR_UPDATE ||
+           (s == SCR_HOME && (u->command[0] || !u->ready) && !u->gone);
+}
+
+// ---- the loading screen (ADR 0031) ------------------------------------------------
+#define RENDER_EVERY_NS 66000000ULL   // at most 15 frames a second while the game loads
+#define COUNT_EVERY_NS 500000000ULL
+
+static void loading_line(ui *u, const char *text)
+{
+    if (!text[0])
+        return;
+    if (u->nlog == UI_LOG) {
+        memmove(u->log[0], u->log[1], sizeof(u->log[0]) * (UI_LOG - 1));
+        u->nlog--;
+    }
+    snprintf(u->log[u->nlog++], sizeof(u->log[0]), "%s", text);
+    u->dirty = 1;
+}
+
+static void group_digits(unsigned long long n, char *out, size_t cap)
+{
+    char raw[32];
+    int len = snprintf(raw, sizeof(raw), "%llu", n), o = 0;
+
+    for (int i = 0; i < len && o + 2 < (int)cap; i++) {
+        if (i && (len - i) % 3 == 0)
+            out[o++] = ',';
+        out[o++] = raw[i];
+    }
+    out[o] = 0;
+}
+
+static void loading_poll(ui *u, uint64_t t)
+{
+    char line[512];
+
+    for (int got = 0; u->host.log_line && got < 64; got++) {
+        if (!u->host.log_line(u->host.ctx, &u->log_seq, line, sizeof(line)))
+            break;
+        // Without the log's clock: the screen is narrow.
+        char *p = line;
+        if (*p == '[') {
+            char *e = strchr(p, ']');
+            if (e)
+                p = e + 1 + (e[1] == ' ');
+        }
+        size_t n = strlen(p);
+        while (n && (p[n - 1] == '\n' || p[n - 1] == '\r'))
+            p[--n] = 0;
+        loading_line(u, p);
+    }
+    if (u->host.loading_counts && t - u->count_ns >= COUNT_EVERY_NS) {
+        unsigned long long blocks = 0, bytes = 0;
+        char num[32], text[128];
+
+        u->count_ns = t;
+        u->host.loading_counts(u->host.ctx, &blocks, &bytes);
+        if (blocks != u->count_blocks) {
+            u->count_blocks = blocks;
+            group_digits(blocks, num, sizeof(num));
+            snprintf(text, sizeof(text), "Box64: %s blocks of code translated (%.1f MB)", num,
+                     (double)bytes / 1e6);
+            loading_line(u, text);
+        }
+    }
+}
+
+static void answer_handoff(ui *u)
+{
+    char line[128];
+
+    snprintf(line, sizeof(line), "{\"type\":\"answer\",\"id\":%ld,\"value\":true}", u->handoff_id);
+    log_printf("ui: -> answer id=%ld (go ahead): the game starts; the loading screen stays up\n", u->handoff_id);
+    send_line(u, line, 0);
+    u->handoff_state = 4;
+    loading_line(u, "Starting the game...");
 }
 
 int ui_tick(ui *u)
@@ -752,10 +1200,28 @@ int ui_tick(ui *u)
     if (u->quit)
         return UI_QUIT;
     if (u->handoff_state == 2)
-        return UI_RELEASE;
+        answer_handoff(u);
+    if (u->handoff_state == 4) {
+        // The game starts behind the loading screen; the screen goes when
+        // the game asks for it.
+        loading_poll(u, t);
+        if (u->quit)
+            return UI_QUIT;
+        if (!u->game_ended && (!u->host.display_wanted || u->host.display_wanted(u->host.ctx))) {
+            log_printf("ui: the game wants the screen: %d line(s) were shown\n", u->nlog);
+            return UI_RELEASE;
+        }
+        int phase = (int)((t / SPIN_STEP_NS) % 8);
+        if (!u->game_ended && phase != u->spinner_phase) {
+            u->spinner_phase = phase;
+            u->spinner_on = 1;
+            u->dirty = 1;
+        }
+        return u->dirty && t - u->render_ns >= RENDER_EVERY_NS ? UI_REDRAW : 0;
+    }
     if (u->handoff_state >= 3)
         return 0;
-    if (busy_screen(u->screen) && t - u->last_msg_ns >= SILENCE_NS) {
+    if (busy_screen(u) && t - u->last_msg_ns >= SILENCE_NS) {
         int phase = (int)((t / SPIN_STEP_NS) % 8);
         if (!u->spinner_on || phase != u->spinner_phase) {
             u->spinner_on = 1;
@@ -782,6 +1248,7 @@ int ui_tick(ui *u)
 
 void ui_render(ui *u, tk_canvas *c)
 {
+    u->render_ns = now(u);
     tk_seen_reset();
     ui_layout(u, c);
     u->dirty = 0;
@@ -789,17 +1256,25 @@ void ui_render(ui *u, tk_canvas *c)
         u->handoff_state = 2;   // on screen: the next tick asks for the release
 }
 
+void ui_game_ended(ui *u)
+{
+    if (u->handoff_state != 4 || u->game_ended)
+        return;
+    loading_poll(u, now(u) + COUNT_EVERY_NS);   // its last lines first
+    u->game_ended = 1;
+    u->spinner_on = 0;
+    log_printf("ui: the game ended behind the loading screen\n");
+    loading_line(u, "error: the game stopped before it showed a window.");
+    loading_line(u, "Press A or touch the screen to close.");
+    u->dirty = 1;
+}
+
 void ui_released(ui *u)
 {
-    char line[128];
-
-    if (u->handoff_state != 2)
+    if (u->handoff_state != 4)
         return;
-    u->handoff_state = 3;
-    snprintf(line, sizeof(line), "{\"type\":\"answer\",\"id\":%ld,\"value\":true}", u->handoff_id);
-    log_printf("ui: -> answer id=%ld (go ahead): the game starts\n", u->handoff_id);
-    send_line(u, line, 0);
-    u->handoff_state = 4;
+    u->handoff_state = 5;
+    art_release();
 }
 
 // ---- lifecycle ------------------------------------------------------------------
@@ -877,9 +1352,9 @@ ui *ui_create(const ui_host *host, const ui_config *cfg)
         snprintf(u->last_text, sizeof(u->last_text), "%s", cfg->last_session);
         u->last_pending = 1;
     }
-    set_screen(u, !u->notice_ok ? SCR_NOTICE : u->last_pending ? SCR_LAST_SESSION : SCR_STARTING);
-    log_printf("ui: %dx%d, %s theme, notice %s\n", u->w, u->h, u->dark ? "dark" : "light",
-               u->notice_ok ? "accepted earlier" : "to be shown");
+    u->remember = 1;
+    set_screen(u, u->last_pending ? SCR_LAST_SESSION : SCR_HOME);
+    log_printf("ui: %dx%d, %s theme\n", u->w, u->h, u->dark ? "dark" : "light");
     return u;
 }
 
@@ -889,15 +1364,14 @@ void ui_destroy(ui *u)
         return;
     gq_wipe(u, sizeof(*u));
     free(u);
+    art_release();
 }
 
 // ---- tests ----------------------------------------------------------------------
 const char *ui_screen_name(const ui *u)
 {
     switch (u->screen) {
-    case SCR_NOTICE: return "notice";
     case SCR_LAST_SESSION: return "last-session";
-    case SCR_STARTING: return "starting";
     case SCR_HOME: return "home";
     case SCR_PROMPT:
         if (!strcmp(u->purpose, "master_password") || !strcmp(u->purpose, "new_master_password"))
@@ -922,5 +1396,5 @@ const char *ui_screen_name(const ui *u)
 }
 
 const tk_ui *ui_widgets(const ui *u) { return &u->tk; }
-int ui_spinner_shown(const ui *u) { return u->spinner_on && busy_screen(u->screen); }
+int ui_spinner_shown(const ui *u) { return u->spinner_on && busy_screen(u); }
 int ui_handoff_answered(const ui *u) { return u->handoff_state >= 4; }

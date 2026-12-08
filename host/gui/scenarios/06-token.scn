@@ -1,11 +1,13 @@
-# Security code (screen 6): the API's banner verbatim, a password-mode
-# keyboard, and the same prompt asked again with upstream's error.
-config notice-accepted
+# Security code (screen 6): asked during the form's login, it is not
+# something the form holds, so its own screen comes: the API's banner
+# verbatim, a password-mode keyboard, the same prompt asked again with
+# upstream's error; then back on the login screen.
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
-guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
+guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
 press A
-expect sent "command":"play"
+expect sent "command":"play" "account":1
 guest {"type":"status","text":"Fake: please enter an authenticator token.","severity":"info","source":"launcher"}
 guest {"type":"prompt","id":4,"kind":"secret","purpose":"token","label":"Enter token","context":["Fake: please enter an authenticator token."],"max_length":256}
 expect screen token
@@ -17,9 +19,14 @@ keyboard "123456"
 press A
 expect keyboard password
 expect sent "id":4 "value":"123456"
+expect screen home
 guest {"type":"prompt","id":5,"kind":"secret","purpose":"token","label":"Enter token","context":["Fake: please enter a ToonGuard code.","It was sent to your e-mail address."],"error":"Invalid choice. Try again.","max_length":256}
 expect text "Invalid choice. Try again."
 expect text "It was sent to your e-mail address."
 snap token-again
 theme light
 snap token-again-light
+keyboard "654321"
+press A
+expect sent "id":5 "value":"654321"
+expect screen home

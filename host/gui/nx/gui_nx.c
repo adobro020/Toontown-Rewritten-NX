@@ -43,6 +43,11 @@ static gq inbound;
 static volatile int keyboard_shown;   // a frame that waited for the keyboard is not a slow frame
 static const gui_nx_config *conf;
 static int result = 0;
+// The loading screen (ADR 0031): the handoff answered (gui_nx_run returns),
+// the game ended behind it, the UI thread ended, and that thread.
+static volatile int handed, game_ended, ui_ended;
+static Thread ui_thread;
+static int ui_joined;
 
 static EGLDisplay dpy = EGL_NO_DISPLAY;
 static EGLSurface surf = EGL_NO_SURFACE;
@@ -226,6 +231,26 @@ static int host_storage_poll(void *c, long long out[4])
 
 static uint64_t host_now(void *c) { (void)c; return now_ns(); }
 
+// The loading screen's lines: the log as written (redacted, log.h's tap).
+static int host_log_line(void *c, uint64_t *seq, char *out, size_t cap)
+{
+    (void)c;
+    return log_tap_read(seq, out, cap);
+}
+
+static void host_counts(void *c, unsigned long long *blocks, unsigned long long *bytes)
+{
+    (void)c;
+    if (conf->loading_counts)
+        conf->loading_counts(blocks, bytes);
+}
+
+static int host_display_wanted(void *c)
+{
+    (void)c;
+    return conf->display_wanted ? conf->display_wanted() : 1;
+}
+
 // ---- the display ----------------------------------------------------------------------
 static const char *const vs_src =
     "#version 300 es\n"
@@ -359,8 +384,9 @@ static void draw(void)
     eglSwapBuffers(dpy, surf);
 }
 
-// The handover (docs/ui.md, screen 17): everything the UI holds goes before
-// the guest is told to go ahead, so the game starts with it all given back.
+// The handover (docs/ui.md, screen 17; ADR 0031): everything the UI holds
+// goes when the game asks for the screen (its X display opens), before its
+// EGL starts; the game has been loading behind the loading screen.
 static void display_release(void)
 {
     struct mallinfo before = mallinfo(), after;
@@ -523,6 +549,7 @@ static void gui_main(void *arg)
     result = -1;
     if (display_start()) {
         log_printf("ui: the display could not start\n");
+        ui_ended = 1;
         return;
     }
     padConfigureInput(1, HidNpadStyleSet_NpadStandard);
@@ -531,7 +558,8 @@ static void gui_main(void *arg)
     appletHook(&cookie, on_applet, NULL);
     ui_host host = { .send = host_send, .keyboard = host_keyboard, .free_space = host_free,
                      .storage_start = host_storage_start, .storage_poll = host_storage_poll, .now_ns = host_now,
-                     .save_report = host_save_report };
+                     .save_report = host_save_report, .log_line = host_log_line, .loading_counts = host_counts,
+                     .display_wanted = host_display_wanted };
     char data_dir[512];
     snprintf(data_dir, sizeof(data_dir), "%s/data", conf->app_dir);
     ui_config cfg = { .width = fb_w, .height = fb_h, .dark = dark_setting(), .data_dir = data_dir,
@@ -540,12 +568,16 @@ static void gui_main(void *arg)
     u = ui_create(&host, &cfg);
     if (!u) {
         log_printf("ui: no fonts\n");
+        ui_ended = 1;
         return;
     }
     result = 0;
     last = now_ns();
     ft_init(&ft, last);
-    while (appletMainLoop()) {
+    // After the handoff the main thread runs appletMainLoop() (it is not for
+    // two threads at once); this loop ends with the release, or the close
+    // after the game stopped, or the process.
+    while (handed || appletMainLoop()) {
         uint64_t t = now_ns();
         gq_item *it;
 
@@ -579,10 +611,20 @@ static void gui_main(void *arg)
                 ui_guest_line(u, it->text, it->len);
             gq_free(it);
         }
+        if (game_ended == 1) {
+            game_ended = 2;
+            ui_game_ended(u);
+        }
         int flags = ui_tick(u);
         if (flags & UI_QUIT) {
             log_printf("ui: quit\n");
             break;
+        }
+        if (!handed && ui_handoff_answered(u)) {
+            // The game starts behind the loading screen: gui_nx_run returns.
+            log_printf("ui: handoff answered; the loading screen stays up\n");
+            log_flush();
+            handed = 1;
         }
         if (flags & UI_REDRAW) {
             uint64_t d0 = now_ns();
@@ -607,35 +649,66 @@ static void gui_main(void *arg)
             log_printf("%s", line);
             appletUnhook(&cookie);
             display_release();
-            ui_released(u);   // answers the handoff: the game starts
+            ui_released(u);
             ui_destroy(u);
             result = 1;
             log_flush();
+            ui_ended = 1;
+            // The game's EGL waits for this (nx_av.c acquire()).
+            if (conf->display_released)
+                conf->display_released();
             return;
         }
     }
     ft_summary(&ft, line, sizeof(line), 0);
     log_printf("%s", line);
     appletUnhook(&cookie);
+    result = 0;
+    ui_ended = 1;
+}
+
+static void join_ui(void)
+{
+    if (ui_joined)
+        return;
+    threadWaitForExit(&ui_thread);
+    if (gx_forget_thread)
+        gx_forget_thread(ui_thread.handle);
+    threadClose(&ui_thread);
+    ui_joined = 1;
 }
 
 int gui_nx_run(const gui_nx_config *cfg)
 {
-    Thread th;
     Result rc;
 
     conf = cfg;
-    rc = threadCreate(&th, gui_main, NULL, NULL, GUI_STACK, GUI_PRIO, -2);
+    rc = threadCreate(&ui_thread, gui_main, NULL, NULL, GUI_STACK, GUI_PRIO, -2);
     if (R_FAILED(rc)) {
         log_printf("ui: no thread for the UI (0x%x)\n", rc);
         return -1;
     }
     if (gx_know_thread)
-        gx_know_thread(th.handle, "ui");
-    threadStart(&th);
-    threadWaitForExit(&th);
-    if (gx_forget_thread)
-        gx_forget_thread(th.handle);
-    threadClose(&th);
+        gx_know_thread(ui_thread.handle, "ui");
+    threadStart(&ui_thread);
+    while (!handed && !ui_ended)
+        svcSleepThread(10000000ULL);
+    if (handed)
+        return 1;
+    join_ui();
     return result;
+}
+
+int gui_nx_poll_end(void)
+{
+    if (!ui_ended)
+        return -1;
+    join_ui();
+    return result;
+}
+
+void gui_nx_game_ended(void)
+{
+    if (!game_ended)
+        game_ended = 1;
 }

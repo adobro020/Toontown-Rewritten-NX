@@ -8,9 +8,7 @@
 #include "ui.h"
 
 typedef enum {
-    SCR_NOTICE,
     SCR_LAST_SESSION,
-    SCR_STARTING,
     SCR_HOME,
     SCR_PROMPT,
     SCR_CHOICE,
@@ -34,6 +32,7 @@ enum {
     ID_BACK, ID_QUIT, ID_ACCEPT, ID_LOGIN, ID_ADD, ID_SETTINGS, ID_TYPE, ID_CANCEL, ID_YES, ID_NO, ID_OK,
     ID_STORE, ID_CHANGE_PW, ID_REMOVE, ID_SAVED, ID_GAMELOG, ID_STORAGE, ID_LICENCES, ID_ABOUT,
     ID_SCROLL, ID_HINT_BACK, ID_MORE_UP, ID_MORE_DOWN, ID_REPORT,
+    ID_USER, ID_USER_NEXT, ID_PASS, ID_REMEMBER,
     ID_ACCOUNT = 100,   // + account number
     ID_OPTION = 200,    // + option index
 };
@@ -44,6 +43,14 @@ enum {
 #define UI_TEXT 4096
 #define UI_FILES 64
 #define LIST_ROWS 6   // rows a list shows at once (more: "More" buttons)
+#define UI_LOG 48     // lines the loading screen keeps
+#define UI_STEPS 4
+
+// The password field (ADR 0031): empty, a saved account's (drawn as dots;
+// the password itself never leaves the guest), or typed here.
+enum { PASS_NONE, PASS_SAVED, PASS_TYPED };
+// One login from the home screen is a few launcher commands in a row.
+enum { STEP_STORE_ON, STEP_STORE_OFF, STEP_ADD, STEP_CHANGE, STEP_REMOVE, STEP_PLAY_SAVED, STEP_PLAY_TYPED };
 
 typedef struct {
     char text[512];
@@ -66,7 +73,8 @@ struct ui {
     int scroll_max[SCR_COUNT];
 
     // ui.json
-    int notice_ok, game_log;
+    int game_log;
+    char last_user[64];         // the account last played (prefilled next time)
 
     // the previous session, when it did not end cleanly (ADR 0019)
     int last_pending;           // the "last session" screen is still to be seen
@@ -143,6 +151,25 @@ struct ui {
 
     // the spinner
     int spinner_on, spinner_phase;
+
+    // the login form on the home screen (ADR 0031)
+    char f_user[64];
+    int f_account;              // the saved account the form shows, 0: none
+    int pass_state;             // PASS_*
+    char f_pass[260];           // rule 4: a typed password, never drawn or logged; wiped once used
+    int remember, form_touched, go_pending;
+    int steps[UI_STEPS], nsteps, step, step_waiting;
+
+    // the game's news (ADR 0031)
+    int have_news;
+    char news_title[256], news_meta[256], news_body[UI_TEXT];
+
+    // the loading screen, after the handoff (ADR 0031)
+    char log[UI_LOG][160];
+    int nlog;
+    uint64_t log_seq, count_ns, render_ns;
+    unsigned long long count_blocks;
+    int game_ended;          // the game stopped behind the loading screen
 };
 
 // ui_screens.c
@@ -150,5 +177,4 @@ void ui_layout(ui *u, tk_canvas *c);   // c NULL: lay out only
 const char *ui_screen_title(const ui *u);
 int ui_back_action(const ui *u);
 void ui_format_bytes(long long n, char *out, size_t cap);
-extern const char *const ui_notice_text;
 extern const char *const ui_licences_text;

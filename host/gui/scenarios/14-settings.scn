@@ -1,6 +1,5 @@
 # Settings (screen 12) and what it opens: the storage toggle (set_setting),
 # the game log, storage use, how saved passwords are kept, licences, about.
-config notice-accepted
 storage 4096 210644610 1048576 65536
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":false}
 guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}

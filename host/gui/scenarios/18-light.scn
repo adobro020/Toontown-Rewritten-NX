@@ -1,21 +1,18 @@
-# Light theme versions of the screens most seen.
-config notice-accepted
+# Light theme versions of the screens most seen besides the login screen
+# (which keeps its own colours in both themes).
 theme light
-expect screen starting
 guest {"type":"hello","protocol":1,"adapter":"0.6.0","build":"debug","test_redirect":true}
-guest {"type":"status","text":"nx2-adapter: fixture install folder emptied","severity":"info","source":"adapter"}
-wait 400
-snap starting-light
-guest {"type":"accounts","accounts":[]}
-guest {"type":"settings","stored_accounts":false,"install_dir":"/mnt/game","accounts":0,"writable":["use-stored-accounts"]}
+guest {"type":"accounts","accounts":[{"number":1,"username":"fixture-user"}]}
+guest {"type":"settings","stored_accounts":true,"install_dir":"/mnt/game","accounts":1,"writable":["use-stored-accounts"]}
 guest {"type":"ready"}
-snap home-login-light
-press A
+expect screen home
+tap "Settings"
+snap settings-light
+tap "Remove a saved account"
 guest {"type":"prompt","id":1,"kind":"text","purpose":"username","label":"Enter username","context":[],"max_length":256}
 snap prompt-username-light
-guest {"type":"result","command":"play","outcome":"failed"}
+guest {"type":"result","command":"remove_account","outcome":"failed"}
 expect text "The launcher did not say why."
 snap error-light
 tap "OK"
-tap "Settings"
-snap settings-light
+expect screen settings

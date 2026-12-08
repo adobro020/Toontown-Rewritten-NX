@@ -1,11 +1,10 @@
-# The last session after the notice (Phase 9, ADR 0019): on a first start the
-# notice comes first; a report that cannot be saved says so.
+# The last session (Phase 9, ADR 0019) is the first screen when there is
+# one; a report that cannot be saved says so; Continue opens the login
+# screen.
 config last-session "The last session was closed from the HOME menu while the game was running."
 config report fails
-expect screen notice
-tap "I understand"
 expect screen last-session
 tap "Save a report"
 expect text "The report could not be saved."
 tap "Continue"
-expect screen starting
+expect screen home

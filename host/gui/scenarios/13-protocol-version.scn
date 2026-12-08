@@ -1,9 +1,8 @@
 # Another protocol version, unknown types and lines that are not JSON.
-config notice-accepted
 guest not json at all
 guest {"type":"something-new","x":1}
 guest {"no":"type"}
-expect screen starting
+expect screen home
 guest {"type":"hello","protocol":2,"adapter":"9.0","build":"debug","test_redirect":false}
 expect screen fatal
 expect text "This launcher speaks protocol 2; this app understands protocol 1."

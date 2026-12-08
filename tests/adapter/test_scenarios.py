@@ -152,7 +152,8 @@ def test_network_down_then_recovered(run: Run) -> None:
     """Three refused connections: the login's three attempts fail (upstream
     retries, then gives up); the next play goes through."""
     run.fake("success", refuse_first=3)
-    d = run.adapter()
+    # The news would take one of the refused connections (ADR 0031).
+    d = run.adapter(env={"NX2_NEWS": "0"})
     pw = run.secret("fixture-password")
     login_typed(d, "fixture-user", pw)
     assert d.expect("result", command="play")["outcome"] == "failed"
@@ -261,6 +262,23 @@ def test_handoff_cancelled_by_host(run: Run) -> None:
     d.answer(d.expect("handoff"), cancel=True)
     assert d.expect("result", command="play")["outcome"] == "cancelled"
     d.expect("ready")
+    d.command("quit")
+    assert d.until_exit() == 0
+
+
+def test_news_from_the_api(run: Run) -> None:
+    """ADR 0031: the game's latest post, from the news API the adapter asks
+    once per start (through the test redirect to the fake), plain text, and
+    kept in cache/ for the next start."""
+    run.fake("success")
+    d = run.adapter()
+    # From its own thread: it may have come before "ready".
+    live = [m for m in d.of("news") if m["source"] == "live"]
+    news = live[0] if live else d.expect("news", source="live", timeout=30)
+    assert news["title"] == "Fake news for the tests"
+    assert "<" not in news["body"] and "Second & last." in news["body"]
+    assert run.s.fake is not None and len(run.s.fake.requests_to(LOGIN_HOST, "/api/news")) == 1
+    assert (run.s.dirs.cache / "news.json").is_file()
     d.command("quit")
     assert d.until_exit() == 0
 
