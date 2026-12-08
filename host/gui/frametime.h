@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the frame-time counter (frametime.c).
+// Toontown-Rewritten-NX (unofficial) - the frame-time counter (frametime.c).
 //
 // Every frame's time (from one present to the next) goes into a histogram of
 // 0.1 ms buckets: one for the whole run, one for frames while the update

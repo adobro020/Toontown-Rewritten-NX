@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# TTR NX2 (unofficial) - the game's latest news post for the login screen
+# Toontown-Rewritten-NX (unofficial) - the game's latest news post for the login screen
 # (ADR 0031). Simple TTR Launcher shows no news; this is the one address the
 # app asks that upstream does not (the owner's decision, 2026-12-07): TTR's
 # public news API, once per start, from a thread of its own so the login is

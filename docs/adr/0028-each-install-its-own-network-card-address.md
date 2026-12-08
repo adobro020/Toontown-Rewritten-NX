@@ -44,7 +44,7 @@ another device. Whatever gx answers must be **true of gx**.
 
 1. **A random address per install, kept on the card.** Generated once from
    the host's random source the first time gx starts, stored in
-   `sdmc:/switch/ttr-nx2/data/` (rule 6; on the bench, its `data/` folder),
+   `sdmc:/switch/Toontown-Rewritten-NX/data/` (rule 6; on the bench, its `data/` folder),
    used at every start. The **locally administered bit set, multicast bit
    clear** (first byte `x2`, `x6`, `xA` or `xE`), which by IEEE's own rule
    marks the address as assigned locally, not burnt into a vendor's card,
@@ -103,7 +103,7 @@ How, if accepted:
 Built (2026-12-07): runtime patch 0023 (`nat_create` takes the address;
 all zero keeps the old default for other callers), `runtime/ext/netaddr.c`
 (`data/net-address`, made from `host_random`, validated on reading), both
-hosts' `net_add` (the console: `sdmc:/switch/ttr-nx2/data/net-address`
+hosts' `net_add` (the console: `sdmc:/switch/Toontown-Rewritten-NX/data/net-address`
 between `net-address` stage markers; the bench: the folder mounted on
 `/mnt/data`, else an address for the run). Tests: `test_netaddr_c.py`
 (format, bits, QEMU's prefix refused, kept, replaced when invalid, a new one

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - how the guest's libGL.so.1 calls the host's GL
+// Toontown-Rewritten-NX (unofficial) - how the guest's libGL.so.1 calls the host's GL
 // functions directly (ADR 0015). After Chromium NX gx/guest/hostlib.c at
 // 8652bc7 (GPL-2.0; THIRD_PARTY.md): each function is a stub of five
 // instructions that loads the host function's address from its slot into x16

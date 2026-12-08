@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the last-session record and the game log switch
+// Toontown-Rewritten-NX (unofficial) - the last-session record and the game log switch
 // (session.c; Phase 9, ADR 0019).
 //
 // A fault ends the process without a word (C1), and HOME, sleep and the

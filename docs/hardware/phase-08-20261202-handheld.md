@@ -17,7 +17,7 @@ The owner's console, handheld (the standing decision: no docked runs),
 firmware 23.0.1, kaiHEN 20261117.1, started fresh from hbmenu.
 
 - **Build:** `9f24bb3c65c1`, the tree merged into `main` (PR #33).
-  `ttr-nx2.nro` SHA-256 `8e9bbde3…68aeb8`; `rootfs.ext4` `1938dd13…0fc316`,
+  `Toontown-Rewritten-NX.nro` SHA-256 `8e9bbde3…68aeb8`; `rootfs.ext4` `1938dd13…0fc316`,
   the image `make bench` and `make test-nx2like` used.
 - **Upload:** `make deploy-display` (1280×720), 216,412,251 bytes in 21 s.
 - **Log:** `docs/hardware/runs/20261202-phase08-handheld/runtime.log`, this
@@ -96,7 +96,7 @@ captures, the five minutes of sound and the baseline.
 as the five-minute stream began, so again no `tests done` line). 7 of the 8
 programs passed; the eighth, the stream, was not let run.
 
-- **Build:** `375e993ca136` (PR #34's branch). `ttr-nx2.nro`
+- **Build:** `375e993ca136` (PR #34's branch). `Toontown-Rewritten-NX.nro`
   `d4056fba…48dde`, `rootfs.ext4` `ae7b9122…0524`. Upload 216,416,347 bytes
   in 20 s. Afterwards `data/nx2-test/list.txt` was deleted over FTP at the
   owner's request, so the app starts its login again.

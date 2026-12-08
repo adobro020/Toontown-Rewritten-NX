@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# TTR NX2 (unofficial) - one entry point for every build and test.
+# Toontown-Rewritten-NX (unofficial) - one entry point for every build and test.
 # Console and guest builds run in containers (docker/); see CLAUDE.md.
 
 SHELL       := /bin/bash
@@ -13,11 +13,13 @@ CI          ?=
 # Image tags follow the Dockerfile's git blob id, so editing a Dockerfile
 # builds a new image instead of reusing a stale one.
 image_tag = $(shell git -C $(ROOT) hash-object docker/$(1)/Dockerfile | cut -c1-12)
-DEVKIT_IMAGE := ttr-nx2/ounce-devkit:$(call image_tag,ounce-devkit)
-BENCH_IMAGE  := ttr-nx2/bench-arm64:$(call image_tag,bench-arm64)
-REF_IMAGE    := ttr-nx2/ref-amd64:$(call image_tag,ref-amd64)
+DEVKIT_IMAGE := toontown-rewritten-nx/ounce-devkit:$(call image_tag,ounce-devkit)
+BENCH_IMAGE  := toontown-rewritten-nx/bench-arm64:$(call image_tag,bench-arm64)
+REF_IMAGE    := toontown-rewritten-nx/ref-amd64:$(call image_tag,ref-amd64)
 # On top of the devkit: its tag follows both Dockerfiles.
-LKLNX_IMAGE  := ttr-nx2/lkl-nx:$(call image_tag,lkl-nx)-$(call image_tag,ounce-devkit)
+LKLNX_IMAGE  := toontown-rewritten-nx/lkl-nx:$(call image_tag,lkl-nx)-$(call image_tag,ounce-devkit)
+# On top of the bench: qemu-user, for the nx1-like mode (ADR 0032).
+NX1_IMAGE    := toontown-rewritten-nx/bench-nx1:$(call image_tag,bench-nx1)-$(call image_tag,bench-arm64)
 
 # Run as the invoking user so build output is not owned by root on Linux.
 DOCKER_RUN = $(DOCKER) run --rm --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" -w /work
@@ -25,7 +27,8 @@ DOCKER_RUN = $(DOCKER) run --rm --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" 
 HELLO_DIR := tests/toolchain/hello
 
 .PHONY: help doctor hooks reference images image-devkit image-bench image-ref \
-        hello probe nro bench test test-nx2like rootfs deploy logs logserver \
+        hello probe nro nro1 nros check-a57 bench test test-nx2like test-nx1like image-bench-nx1 \
+        rootfs deploy logs logserver \
         guardrails lint clean venv fetch-game box64-bench recon-static recon-run human-run ref-services \
         rootfs-lock fixture fake-api-console deploy-python \
         adapter-console deploy-adapter gui-mac gui-mac-run gui-golden gui-console deploy-gui \
@@ -37,7 +40,7 @@ help:
 	@echo "make hello         build build/hello.nro in the devkit container"
 	@echo "make probe         build build/probe.nro and build/probe-memory.nro (Phase 1)"
 	@echo "make deploy        upload build/*.nro to the console (IP=.. PORT=.., or tools/console.local)"
-	@echo "make logs          pull sdmc:/switch/ttr-nx2/logs into build/console-logs/ (IP=.. PORT=..)"
+	@echo "make logs          pull sdmc:/switch/Toontown-Rewritten-NX/logs into build/console-logs/ (IP=.. PORT=..)"
 	@echo "make logserver     print the log the console streams to this Mac"
 	@echo "make test          unit tests and launcher contract suite (macOS tier)"
 	@echo "make fetch-game    download TTR's Linux files into ref/game (asks TTR's CDN)"
@@ -56,7 +59,11 @@ help:
 	@echo "make x86-tests     the x86-64 test programs (tests/guest/x86_64) in docker/ref-amd64"
 	@echo "make box64-perf    the benchmark: native, stock Box64, ours on Linux and on gx (docs/perf/box64.md)"
 	@echo "make box64-verify  the recompiler against the interpreter, and the ten-minute thread stress (Phase 10)"
-	@echo "make nro | bench | test-nx2like | rootfs  (later phases)"
+	@echo "make nro           the Switch 2 NRO (kaiHEN): build/nx/Toontown-Rewritten-NX.nro and rootfs.ext4"
+	@echo "make nro1          the Switch 1 NRO (Atmosphere): build/nx1/..., checked for A57 instructions (ADR 0032)"
+	@echo "make nros          both"
+	@echo "make test-nx1like  the bench suites as the Switch 1: Cortex-A57 under qemu-user, its memory, 3 cores"
+	@echo "make bench | test-nx2like | rootfs  (later phases)"
 
 doctor:
 	@tools/doctor.sh $(if $(CI),--ci,)
@@ -78,6 +85,10 @@ image-devkit:
 image-bench:
 	@$(DOCKER) image inspect $(BENCH_IMAGE) >/dev/null 2>&1 || \
 	  $(DOCKER) build --platform linux/arm64 -t $(BENCH_IMAGE) docker/bench-arm64
+
+image-bench-nx1: image-bench
+	@$(DOCKER) image inspect $(NX1_IMAGE) >/dev/null 2>&1 || \
+	  $(DOCKER) build --platform linux/arm64 --build-arg BASE=$(BENCH_IMAGE) -t $(NX1_IMAGE) docker/bench-nx1
 
 image-ref:
 	@$(DOCKER) image inspect $(REF_IMAGE) >/dev/null 2>&1 || \
@@ -111,7 +122,7 @@ probe: image-devkit
 	    { echo "probe: $$f has no NRO0 magic at 0x10" >&2; exit 1; }; \
 	  echo "probe: $$f OK ($$(wc -c <$$f | tr -d ' ') bytes)"; done
 
-# --- the console (Phase 1): FTP to the console (Sphaira), under sdmc:/switch/ttr-nx2/ only ---
+# --- the console (Phase 1): FTP to the console (Sphaira), under sdmc:/switch/Toontown-Rewritten-NX/ only ---
 # IP and PORT (default 21) override tools/console.local. Uploading is
 # outward-facing: only when the console's owner asked for it.
 deploy:
@@ -141,7 +152,7 @@ fake-api-console: venv fixture
 deploy-python:
 	@[ -e $(CONSOLE_STAGE)/data/nx2-test/config.json ] || \
 	  { echo "deploy-python: start make fake-api-console first" >&2; exit 1; }
-	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE)/data/nx2-test/config.json:data/nx2-test/config.json \
 	  $(CONSOLE_STAGE)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE)/cache/nx2-fixture.bz2:cache/nx2-fixture.bz2"
@@ -161,7 +172,7 @@ adapter-console: venv
 deploy-adapter:
 	@[ -e $(CONSOLE_STAGE5)/data/nx2-test/adapter-flow.script ] || \
 	  { echo "deploy-adapter: start make adapter-console first" >&2; exit 1; }
-	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE5)/data/nx2-test/redirect.json:data/nx2-test/redirect.json \
 	  $(CONSOLE_STAGE5)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE5)/data/nx2-test/adapter-flow.script:data/nx2-test/adapter-flow.script"
@@ -181,7 +192,7 @@ gui-mac: venv
 # The window against the real adapter (this Mac's Python) and the fake API.
 gui-mac-run: venv
 	host/gui/build-mock.sh $(GUI_OUT) sdl
-	$(VENV)/bin/python tools/gui_session.py --ui $(GUI_OUT)/ttr-nx2-gui $(if $(SCENARIO),--scenario $(SCENARIO))
+	$(VENV)/bin/python tools/gui_session.py --ui $(GUI_OUT)/Toontown-Rewritten-NX-gui $(if $(SCENARIO),--scenario $(SCENARIO))
 
 # Phase 9 rehearsal (docs/hardware/phase-09-bench-run.md): the login UI on the
 # Mac, the runtime and the real game in docker/bench-arm64, the game's window
@@ -190,7 +201,7 @@ gui-mac-run: venv
 # MODE=plain drops the console's limits; BOX64=interpreter turns the recompiler off.
 bench-play: venv image-bench
 	host/gui/build-mock.sh $(GUI_OUT) sdl
-	$(VENV)/bin/python tools/bench_play.py --image $(BENCH_IMAGE) --ui $(GUI_OUT)/ttr-nx2-gui \
+	$(VENV)/bin/python tools/bench_play.py --image $(BENCH_IMAGE) --ui $(GUI_OUT)/Toontown-Rewritten-NX-gui \
 	  --mode $(or $(MODE),nx2like) $(if $(GAME),--game $(GAME)) $(if $(BOX64),--box64 $(BOX64))
 
 # The console (docs/hardware/phase-06-checklist.md): `make gui-console` in one
@@ -216,7 +227,7 @@ deploy-gui:
 	@[ -e $(CONSOLE_STAGE6)/data/nx2-test/redirect.json ] || \
 	  { echo "deploy-gui: start make gui-console first" >&2; exit 1; }
 	@echo gui >$(CONSOLE_STAGE6)/data/nx2-test/list.txt
-	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE6)/data/nx2-test/redirect.json:data/nx2-test/redirect.json \
 	  $(CONSOLE_STAGE6)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE6)/data/nx2-test/list.txt:data/nx2-test/list.txt"
@@ -257,7 +268,7 @@ lint:
 	  tests/launcher/*.py tools/fake_ttr_api/*.py tools/fetch_game_files.py \
 	  tools/ref/*.py tools/logserver.py tools/probe_report.py tools/echo_server.py tests/bench/lib/*.py \
 	  tools/make_fixture.py rootfs/check_installed.py guest/adapter/*.py tests/guest/python/*.py \
-	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tests/adapter/*.py \
+	  tools/drive.py tools/check_sttrl_contract.py tools/stage_adapter.py tools/check_a57.py tests/adapter/*.py \
 	  tools/gui_session.py tests/gui/*.py host/gui/tools/embed.py guest/shims/gl/gen_list.py \
 	  tools/shim_coverage.py tools/bench_play.py tools/scan_logs.py tests/engine/*.py
 	@cmp -s tests/requirements.txt docker/bench-arm64/requirements.txt || \
@@ -318,7 +329,7 @@ ref-services: image-bench
 # kernel trees live in a Docker volume (fast, and off the Mac's shared folder);
 # the results land in build/lkl-<target>/. Runs as root in the container for
 # the volume, then gives the results back to this user.
-LKL_VOLUME := ttr-nx2-lkl
+LKL_VOLUME := Toontown-Rewritten-NX-lkl
 LKL_COMMIT := $(shell sed -n 's/^LKL_COMMIT=//p' $(ROOT)/runtime/lkl/pin.env)
 # What the kernel is built from besides the commit: a change rebuilds it.
 LKL_INPUTS := $(shell cat $(ROOT)/runtime/lkl/build.sh $(ROOT)/runtime/lkl/pin.env $(ROOT)/runtime/lkl/*.patch \
@@ -383,6 +394,16 @@ test-nx2like: bench-build rootfs
 	$(DOCKER_RUN) $(BENCH_IMAGE) tests/bench/display.sh nx2like
 	$(DOCKER_RUN) $(PY_ENV) $(BENCH_IMAGE) tests/bench/engine.sh nx2like
 
+# The same suites as the Switch 1 would run them (ADR 0032): nx2-like, under
+# qemu-user as a Cortex-A57 (an instruction the A57 lacks is SIGILL), with the
+# Switch 1's memory and three cores (tests/bench/gx-a57.sh). Slower than
+# native: the timeouts are four times as long.
+test-nx1like: bench-build rootfs image-bench-nx1
+	$(DOCKER_RUN) --cpus 3 $(NX1_IMAGE) tests/bench/run.sh nx1like
+	$(DOCKER_RUN) --cpus 3 $(PY_ENV) $(NX1_IMAGE) tests/bench/python.sh nx1like
+	$(DOCKER_RUN) --cpus 3 $(NX1_IMAGE) tests/bench/box64.sh nx1like
+	$(DOCKER_RUN) --cpus 3 -e PROFILE=interpreter $(NX1_IMAGE) tests/bench/box64.sh nx1like
+
 # Phase 10's verification of the recompiler (docs/jit-design.md §12), in
 # nx2-like mode: every x86 instruction of the list and the suite run by the
 # recompiler and the interpreter and compared (BOX64_DYNAREC_TEST), then the
@@ -401,14 +422,30 @@ series-check:
 	runtime/series.sh check
 	box64/series.sh check
 
-# The console test build: build/nx/ttr-nx2.nro and rootfs.ext4 (the guest's
+# The console test build: build/nx/Toontown-Rewritten-NX.nro and rootfs.ext4 (the guest's
 # root, make rootfs; it runs /etc/console.txt, Phase 4's Python tests).
 # Deploy with `make deploy-python` (docs/hardware/phase-04-checklist.md).
 NRO_COMMIT = $(shell git -C $(ROOT) describe --always --dirty=-dirty --abbrev=12 --match=NeVeR)
 nro: lkl-nx rootfs
 	$(DOCKER_RUN) -e COMMIT=$(NRO_COMMIT) $(LKLNX_IMAGE) runtime/build-nx.sh
-	@[ "$$(dd if=build/nx/ttr-nx2.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
-	  { echo "nro: build/nx/ttr-nx2.nro has no NRO0 magic at 0x10" >&2; exit 1; }
+	@[ "$$(dd if=build/nx/Toontown-Rewritten-NX.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
+	  { echo "nro: build/nx/Toontown-Rewritten-NX.nro has no NRO0 magic at 0x10" >&2; exit 1; }
+
+# The Switch 1 build (ADR 0032): the same host, LKL and root, built with libnx
+# and devkitPro's Mesa for the Cortex-A57 under Atmosphere, in build/nx1/.
+# Not run on a console: Mac and bench tests only (make test-nx1like).
+nro1: lkl-nx rootfs
+	$(DOCKER_RUN) -e SWITCH=1 -e COMMIT=$(NRO_COMMIT) $(LKLNX_IMAGE) runtime/build-nx.sh
+	@[ "$$(dd if=build/nx1/Toontown-Rewritten-NX.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
+	  { echo "nro1: build/nx1/Toontown-Rewritten-NX.nro has no NRO0 magic at 0x10" >&2; exit 1; }
+	@$(MAKE) --no-print-directory check-a57
+
+nros: nro nro1
+
+# Nothing in the Switch 1 program, or the kernel it links, that the A57 lacks.
+check-a57:
+	$(DOCKER_RUN) -e PATH=/opt/devkitpro/devkitA64/bin:/usr/local/bin:/usr/bin:/bin $(LKLNX_IMAGE) \
+	  python3 tools/check_a57.py build/nx1/Toontown-Rewritten-NX.elf build/lkl-nx/lkl-nro.o
 
 # --- Phase 4: the guest's root file system (rootfs/, docs/perf/python.md) ------
 # build/rootfs/rootfs.ext4: Debian 12 arm64 base, CPython 3.12, the launcher's
@@ -460,7 +497,7 @@ box64-console:
 deploy-box64:
 	@[ -e $(CONSOLE_STAGE7)/data/nx2-test/echo.txt ] || \
 	  { echo "deploy-box64: start make box64-console first" >&2; exit 1; }
-	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE7)/data/nx2-test/list.txt:data/nx2-test/list.txt \
 	  $(CONSOLE_STAGE7)/data/nx2-test/echo.txt:data/nx2-test/echo.txt"
 
@@ -474,7 +511,7 @@ deploy-display:
 	@mkdir -p $(CONSOLE_STAGE8)/data/nx2-test
 	@echo display >$(CONSOLE_STAGE8)/data/nx2-test/list.txt
 	@printf '{"resolution": "%s"}\n' "$(or $(DISPLAY),1280x720)" >$(CONSOLE_STAGE8)/data/display.json
-	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE8)/data/nx2-test/list.txt:data/nx2-test/list.txt \
 	  $(CONSOLE_STAGE8)/data/display.json:data/display.json"
 
@@ -488,7 +525,7 @@ CONSOLE_STAGE9 := build/console-stage-09
 deploy-play:
 	@mkdir -p $(CONSOLE_STAGE9)/data/nx2-test
 	@echo play >$(CONSOLE_STAGE9)/data/nx2-test/list.txt
-	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE9)/data/nx2-test/list.txt:data/nx2-test/list.txt"
 
 # After a kaiHEN update (docs/hardware/kaihen-20261201-checklist.md, ADR
@@ -499,7 +536,7 @@ CONSOLE_STAGE_JIT := build/console-stage-jitlimit
 deploy-jitlimit:
 	@mkdir -p $(CONSOLE_STAGE_JIT)/data/nx2-test
 	@echo jitlimit >$(CONSOLE_STAGE_JIT)/data/nx2-test/list.txt
-	$(MAKE) deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
 	  $(CONSOLE_STAGE_JIT)/data/nx2-test/list.txt:data/nx2-test/list.txt"
 
 # The symbol coverage report (tools/shim_coverage.py): every X11, GL, GLX and

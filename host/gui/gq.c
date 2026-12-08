@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - line queues between threads (see gq.h).
+// Toontown-Rewritten-NX (unofficial) - line queues between threads (see gq.h).
 #include <stdlib.h>
 #include <string.h>
 #include "gq.h"

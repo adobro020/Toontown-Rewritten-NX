@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the host bridge from Python (``libnx2host.so``,
+"""Toontown-Rewritten-NX (unofficial): the host bridge from Python (``libnx2host.so``,
 guest/shims/nx2host.h), through ctypes.
 
 Plain calls only: ctypes calls C through libffi's ``ffi_call``, which needs
@@ -38,7 +38,7 @@ class Info:
     code: int           # code mappings (C2), now
     code_peak: int
     nx2like: bool
-    host: str           # "bench" or "switch2"
+    host: str           # "bench", "switch2" or "switch1"
 
 
 _lib: ctypes.CDLL | None = None
@@ -77,7 +77,7 @@ def info() -> Info | None:
     if lib.nx2host_info(ctypes.byref(raw)) < 0:
         return None
     return Info(raw.threads, raw.committed, raw.blocks, raw.blocks_peak, raw.code,
-                raw.code_peak, bool(raw.nx2like), {1: "bench", 2: "switch2"}.get(raw.host, "?"))
+                raw.code_peak, bool(raw.nx2like), {1: "bench", 2: "switch2", 3: "switch1"}.get(raw.host, "?"))
 
 
 def log(text: str, level: int = LOG_INFO) -> bool:

@@ -4,7 +4,7 @@ Date: Sun, 29 Nov 2026 14:59:56 -0500
 Subject: [PATCH] nx_host: no file at the root of the SD card
 
 Why: this project's rule 6 (CLAUDE.md): the app reads and writes only
-under sdmc:/switch/ttr-nx2/. nx_print() opened sdmc:/lkl-boot.log the
+under sdmc:/switch/Toontown-Rewritten-NX/. nx_print() opened sdmc:/lkl-boot.log the
 first time it printed. gx's hosts replace the print before the kernel
 starts, but nx_panic() called nx_print() directly, so a kernel panic
 would have made the file. The print now writes only to the console,

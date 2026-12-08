@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - how many code mappings gx's loader can make (STATUS
+// Toontown-Rewritten-NX (unofficial) - how many code mappings gx's loader can make (STATUS
 // open question 15).
 //
 //   jitcount <max>

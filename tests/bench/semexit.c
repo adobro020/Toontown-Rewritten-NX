@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - a POSIX semaphore left behind (Phase 4): sem_open
+// Toontown-Rewritten-NX (unofficial) - a POSIX semaphore left behind (Phase 4): sem_open
 // makes a file of /dev/shm, maps it shared and the name is unlinked at once,
 // as Python's multiprocessing locks do (tqdm makes one, so the launcher's
 // patcher does too). The program exits with the semaphore still mapped; in a

@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the gx host layer and entry point for the Switch 2
-// (libounce, kaiHEN): the Phase 3 console test build, ttr-nx2.nro.
+// Toontown-Rewritten-NX (unofficial) - the gx host layer and entry point for the Switch 2
+// (libounce, kaiHEN): the Phase 3 console test build, Toontown-Rewritten-NX.nro.
+// Built without __SWITCH2__ (runtime/build-nx.sh SWITCH=1, ADR 0032), the same
+// host for the Switch 1 (libnx, Atmosphere's Homebrew loader): only the guest
+// memory, the code mappings and the heap differ, marked where they do.
 //
 // Derived from Chromium NX gx/host_nx.c at 8652bc7 (GPL-2.0; THIRD_PARTY.md).
 // Kept from it, as it is apart from the numbers marked: the Switch 2's guest
@@ -24,7 +27,7 @@
 // guest's from the start.
 //
 // Added here: the host log with its redaction filter and stage markers
-// (host/platform/log.c, under sdmc:/switch/ttr-nx2/logs/), the bridge, the
+// (host/platform/log.c, under sdmc:/switch/Toontown-Rewritten-NX/logs/), the bridge, the
 // host pipes, hostfs mounts of the app's own folders, a test list run in
 // one process (/etc/console.txt of the root image), and the budgets of ADR
 // 0010 printed after each program (kernel blocks counted with
@@ -32,10 +35,10 @@
 // mappings from the RO table).
 //
 // On the SD card (rule 6: nothing outside it is touched):
-//   sdmc:/switch/ttr-nx2/ttr-nx2.nro   this program
-//   sdmc:/switch/ttr-nx2/rootfs.ext4   the root, read-only
-//   sdmc:/switch/ttr-nx2/data/ game/ cache/   mounted at /mnt/data, /mnt/game, /mnt/cache
-//   sdmc:/switch/ttr-nx2/logs/runtime.log
+//   sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   this program
+//   sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4   the root, read-only
+//   sdmc:/switch/Toontown-Rewritten-NX/data/ game/ cache/   mounted at /mnt/data, /mnt/game, /mnt/cache
+//   sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -50,7 +53,9 @@
 #include <time.h>
 #include <unistd.h>
 #include <switch.h>
+#ifdef __SWITCH2__
 #include <kaihen.h>
+#endif
 #include <lkl.h>
 #include <lkl_host.h>
 #include "gx.h"
@@ -78,14 +83,24 @@
 #define TTR_COMMIT "unknown"
 #endif
 
-#define APP_DIR "sdmc:/switch/ttr-nx2"
-#define SD_APP_DIR "/switch/ttr-nx2"
+#define APP_DIR "sdmc:/switch/Toontown-Rewritten-NX"
+#define SD_APP_DIR "/switch/Toontown-Rewritten-NX"
 #define ROOT_IMAGE APP_DIR "/rootfs.ext4"
 #define LOG_PATH APP_DIR "/logs/runtime.log"
 #define TEST_LIST "/etc/console.txt"
 
+#ifdef __SWITCH2__
+#define CONSOLE_NAME "Switch 2"
+#define CONSOLE_HOST 2   // nx2host_info.host
 // The host keeps H of the heap (ADR 0010); the rest is the guest's data.
 #define HOST_HEAP (2048UL << 20)
+#else
+#define CONSOLE_NAME "Switch 1"
+#define CONSOLE_HOST 3
+// The whole heap is the host's, the guest's pool carved out of it
+// (host_reserve()); for the log, what is left of it is reported there.
+#define HOST_HEAP (0UL)
+#endif
 #define KERNEL_MEM "256M"
 #define MAIN_STACK (4UL << 20)
 // 4 MB: a guest thread's GL calls run on its host stack (gx_hostcall), and
@@ -264,6 +279,7 @@ static uint8_t *pool, *pool_used;
 static size_t pool_pages, pool_hint, pool_free;
 static Handle self;
 
+#ifdef __SWITCH2__
 /*
  * The code mapping syscalls. On the Switch 2, homebrew runs in a game's
  * process, whose policy has none of them (kaiHEN's JIT.md); kaiHEN's RO, as
@@ -314,7 +330,7 @@ static int ro_open(void)
 	Handle session = smGetServiceOverride(smEncodeName("ldr:ro"));
 
 	if (session == INVALID_HANDLE) {
-		host_log("gx: no ldr:ro session from the Homebrew loader: start TTR NX2 from hbmenu\n");
+		host_log("gx: no ldr:ro session from the Homebrew loader: start Toontown-Rewritten-NX from hbmenu\n");
 		return -1;
 	}
 	serviceCreate(&ro, session);
@@ -331,6 +347,36 @@ static Result ro_call3(u32 cmd, u64 a, u64 b, u64 c)
 
 	return serviceDispatchIn(&ro, cmd, in, .in_send_pid = true);
 }
+
+#else
+/*
+ * The code mapping syscalls, on the Switch 1. Atmosphere's Homebrew loader
+ * gives an NRO every syscall, so the process maps its own code memory: an
+ * alias of heap pages, anywhere but the heap and alias regions
+ * (svcMapProcessCodeMemory on its own handle), whose protection it then
+ * sets (Chromium NX host_nx.c without __SWITCH2__, which runs the browser on
+ * the Switch 1). No RO, so no table of RO's to count against (C2 is the
+ * Switch 2's); the kernel's records still are (C6).
+ */
+static u32 ro_jit_max = 0;   /* no RO: reported as such */
+
+static int ro_open(void) { return 0; }
+
+static Result code_map(u64 dst, u64 src, u64 len)
+{
+	return svcMapProcessCodeMemory(self, dst, src, len);
+}
+
+static Result code_unmap(u64 dst, u64 src, u64 len)
+{
+	return svcUnmapProcessCodeMemory(self, dst, src, len);
+}
+
+static Result code_permission(u64 addr, u64 len, u32 perm)
+{
+	return svcSetProcessMemoryPermission(self, addr, len, perm);
+}
+#endif
 
 /*
  * Where the arena goes. The address space of the process is 512 GB with a
@@ -448,6 +494,7 @@ static size_t run_of(size_t p, size_t n)
 static volatile unsigned long kernel_blocks;
 #define KERNEL_BLOCKS_MAX 8000   /* all blocks, gaps counted (Phase 1, ADR 0010); Chromium NX: 8,500 mapped */
 
+#ifdef __SWITCH2__
 /* ---------- the Switch 2's guest memory ----------
  *
  * With kaiHEN as it is, without the code mapping syscalls (see above), from
@@ -893,6 +940,355 @@ int host_decommit(void *addr, size_t len)
 	mutexUnlock(&mem_lock);
 	return ret;
 }
+#else
+/* ---------- the Switch 1's guest memory ----------
+ *
+ * Chromium NX's own for the Switch 1 (host_nx.c without __SWITCH2__), which
+ * runs its browser there: every page of the guest, data and code, is code
+ * memory (svcMapProcessCodeMemory) from one pool of the heap, mapped into
+ * the window of the address space with the most free addresses. The
+ * kernel's rules for it:
+ *   - never writable and executable at once (C1 holds here too);
+ *   - a page stays "code" (None, R or RX at will) until it is made writable,
+ *     which makes it "data" (None, R or RW at will) for good;
+ *   - a data page becomes code again only by being unmapped and mapped
+ *     again, which keeps its contents.
+ * Atmosphere would deliver faults to the process, but this host installs no
+ * handler for them and asks for none: memory writable and executable by
+ * turns is refused (gx_refuse_wx, main()), as on the Switch 2, so the guest
+ * runs the same code on both consoles. And no svcMapPhysicalMemory: it needs
+ * a system resource the Homebrew loader's process may not have.
+ */
+static int jit_count, jit_peak;   /* RO's table: none here (bridge_info(), budgets) */
+
+/* What the host keeps of the heap (its own memory, LKL's, Mesa's and the
+ * GPU's, the login screen's): the rest is the pool. Chromium NX keeps 512 MB
+ * for a browser's host side; this host's is smaller but Mesa's is the same. */
+#define HEAP_KEPT (640UL << 20)
+#define HEAP_KEPT_SMALL (96UL << 20)
+#define POOL_WORTH_IT (192UL << 20)
+/* newlib's malloc refuses 2 GB or more at once (Chromium NX host_reserve()). */
+#define POOL_MAX ((2048UL - 16) << 20)
+
+/* Lists the free runs of the address space where code memory may go. */
+static void find_spans(void)
+{
+	enum { ALIAS, HEAP, STACK, ASLR, REGIONS };
+	static const InfoType types[REGIONS][2] = {
+		{ InfoType_AliasRegionAddress, InfoType_AliasRegionSize },
+		{ InfoType_HeapRegionAddress, InfoType_HeapRegionSize },
+		{ InfoType_StackRegionAddress, InfoType_StackRegionSize },
+		{ InfoType_AslrRegionAddress, InfoType_AslrRegionSize },
+	};
+	u64 start[REGIONS] = { 0 }, len[REGIONS] = { 0 };
+	u64 addr, end;
+
+	for (int i = 0; i < REGIONS; i++) {
+		svcGetInfo(&start[i], types[i][0], CUR_PROCESS_HANDLE, 0);
+		svcGetInfo(&len[i], types[i][1], CUR_PROCESS_HANDLE, 0);
+	}
+	addr = start[ASLR];
+	end = start[ASLR] + len[ASLR];
+	while (addr < end) {
+		MemoryInfo info;
+		u32 page_info;
+		u64 from, to;
+
+		if (R_FAILED(svcQueryMemory(&info, &page_info, addr)) || !info.size)
+			break;
+		from = addr;
+		to = info.addr + info.size < end ? info.addr + info.size : end;
+		addr = info.addr + info.size;
+		if (info.type != MemType_Unmapped)
+			continue;
+		/* The free block, cut at each region it runs into. */
+		while (from < to) {
+			u64 stop = to, next = to, lo, hi;
+
+			for (int i = 0; i < ASLR; i++) {
+				if (from >= start[i] && from < start[i] + len[i]) {
+					stop = from;              /* inside one: skip it */
+					next = start[i] + len[i];
+				} else if (start[i] > from && start[i] < stop) {
+					stop = start[i];
+					next = start[i] + len[i];
+				}
+			}
+			lo = (from + SPAN_MARGIN + 0x1fffff) & ~0x1fffffUL;
+			hi = stop > SPAN_MARGIN ? (stop - SPAN_MARGIN) & ~0x1fffffUL : 0;
+			if (hi > lo && hi - lo >= SPAN_MIN && span_count < MAX_SPANS) {
+				spans[span_count].start = lo;
+				spans[span_count].end = hi;
+				span_count++;
+			}
+			from = next > from ? next : to;
+		}
+	}
+}
+
+/* Keeps the window of at most len bytes with the most free addresses. */
+static void choose_window(u64 len)
+{
+	u64 best = 0, best_start = 0, total = 0;
+	int kept = 0;
+
+	for (int i = 0; i < span_count; i++) {
+		u64 free_bytes = 0;
+
+		for (int k = i; k < span_count && spans[k].start < spans[i].start + len; k++)
+			free_bytes += (spans[k].end < spans[i].start + len ? spans[k].end : spans[i].start + len) -
+				      spans[k].start;
+		if (free_bytes > best) {
+			best = free_bytes;
+			best_start = spans[i].start;
+		}
+	}
+	window_start = best_start;
+	window_end = best_start;
+	for (int i = 0; i < span_count; i++) {
+		if (spans[i].start < best_start || spans[i].start >= best_start + len)
+			continue;
+		spans[kept] = spans[i];
+		if (spans[kept].end > best_start + len)
+			spans[kept].end = best_start + len;
+		window_end = spans[kept].end;
+		total += spans[kept].end - spans[kept].start;
+		kept++;
+	}
+	span_count = kept;
+	host_log("gx: layout: %lu GB of addresses free in %d runs, between %#lx and %#lx\n",
+		 (unsigned long)(total >> 30), span_count, (unsigned long)window_start, (unsigned long)window_end);
+}
+
+/* Data and images anywhere in the window. */
+void host_arena_window(int kind, uint64_t *start, uint64_t *end)
+{
+	(void)kind;
+	*start = window_start;
+	*end = window_end;
+}
+
+void *host_reserve(size_t *len)
+{
+	extern char *fake_heap_start, *fake_heap_end;
+	size_t size = 0, kept = HEAP_KEPT;
+
+	if (ro_open())
+		return NULL;
+	find_spans();
+	choose_window(*len);
+	if (!span_count)
+		return NULL;
+	/* So that libnx maps nothing of its own where the guest will be (the
+	 * staged JIT's regions included: jitCreate asks virtmem). */
+	virtmemLock();
+	for (int i = 0; i < span_count; i++)
+		virtmemAddReservation((void *)spans[i].start, spans[i].end - spans[i].start);
+	virtmemUnlock();
+	arena = (uint8_t *)window_start;
+	*len = window_end - window_start;
+	leaves = calloc(*len / GX_PAGE / LEAF_PAGES + 1, sizeof(*leaves));
+
+	/* The pool is all the heap but what the host keeps, by count: what the
+	 * heap has not handed out yet, less what is kept (Chromium NX: newlib's
+	 * malloc says yes to sizes it does not have, and no to 2 GB). */
+	{
+		struct mallinfo mi = mallinfo();
+		size_t heap = fake_heap_end - fake_heap_start;
+		size_t free_now = heap > mi.uordblks ? heap - mi.uordblks : 0;
+
+		if (free_now < kept + POOL_WORTH_IT)
+			kept = HEAP_KEPT_SMALL;
+		size = free_now > kept ? (free_now - kept) & ~((16UL << 20) - 1) : 0;
+		if (size > POOL_MAX)
+			size = POOL_MAX;
+		for (; size >= (32UL << 20) && !pool; size -= 16UL << 20)
+			pool = memalign(GX_PAGE, size);
+		if (pool)
+			size += 16UL << 20;   /* the loop went one step past it */
+	}
+	if (!leaves || !pool) {
+		host_log("gx: not enough memory for the guest (heap %lu MB, %lu MB of it in use)\n",
+			 (unsigned long)((fake_heap_end - fake_heap_start) >> 20),
+			 (unsigned long)(mallinfo().uordblks >> 20));
+		return NULL;
+	}
+	pool_pages = pool_free = size / GX_PAGE;
+	pool_used = calloc(pool_pages, 1);
+	if (!pool_used)
+		return NULL;
+	self = envGetOwnProcessHandle();
+	host_log("gx: %lu MB for the guest from the heap (%lu MB, %lu MB of it in use), %lu GB of addresses\n",
+		 (unsigned long)(size >> 20), (unsigned long)((fake_heap_end - fake_heap_start) >> 20),
+		 (unsigned long)(mallinfo().uordblks >> 20), (unsigned long)(*len >> 30));
+	return arena;
+}
+
+static int unmap_pages(size_t p, size_t n)
+{
+	while (n) {
+		size_t run;
+		Result rc;
+
+		if (!(flags_at(p) & PG_MAPPED)) {
+			p++;
+			n--;
+			continue;
+		}
+		run = run_of(p, n);
+		rc = code_unmap((u64)(arena + p * GX_PAGE), (u64)(pool + (u64)src_at(p) * GX_PAGE), run * GX_PAGE);
+		if (R_FAILED(rc)) {
+			host_log("gx: unmap of %p failed (%#x)\n", arena + p * GX_PAGE, rc);
+			return -1;
+		}
+		pool_give(src_at(p), run);
+		set_flags(p, run, 0);
+		p += run;
+		n -= run;
+	}
+	return 0;
+}
+
+static int set_protection(size_t p, size_t n, int prot)
+{
+	int write = prot & GX_PROT_WRITE, exec = prot & GX_PROT_EXEC;
+	u32 perm = write ? Perm_Rw : exec ? Perm_Rx : (prot & GX_PROT_READ) ? Perm_R : Perm_None;
+	uint8_t code = write ? P_RW : exec ? P_RX : (prot & GX_PROT_READ) ? P_R : P_NONE;
+
+	if (write && exec)
+		return -1;   /* C1 */
+	while (n) {
+		size_t run = run_of(p, n);
+		u64 addr = (u64)(arena + p * GX_PAGE), len = run * GX_PAGE;
+		u64 src = (u64)(pool + (u64)src_at(p) * GX_PAGE);
+		Result rc;
+
+		if (!(flags_at(p) & PG_MAPPED))
+			return -1;
+		if ((flags_at(p) & PG_PERM) == code) {
+			rc = 0;
+		} else if (!(flags_at(p) & PG_DATA)) {
+			rc = code_permission(addr, len, perm);
+			if (R_SUCCEEDED(rc)) {
+				set_flags(p, run, PG_MAPPED | (write ? PG_DATA : 0) | code);
+				if (exec)
+					armICacheInvalidate((void *)addr, len);
+			}
+		} else if (!exec) {
+			rc = svcSetMemoryPermission((void *)addr, len, perm);
+			if (R_SUCCEEDED(rc))
+				set_flags(p, run, PG_MAPPED | PG_DATA | code);
+		} else {
+			/* Data to code: only a fresh mapping is code again. What was
+			 * written goes to memory first, and the instruction cache
+			 * forgets the range after (Chromium NX: a page of code just
+			 * written once ran as if it held zeroes). */
+			armDCacheFlush((void *)addr, len);
+			rc = code_unmap(addr, src, len);
+			if (R_SUCCEEDED(rc))
+				rc = code_map(addr, src, len);
+			if (R_SUCCEEDED(rc)) {
+				set_flags(p, run, PG_MAPPED | P_FRESH);
+				rc = code_permission(addr, len, perm);
+			}
+			if (R_SUCCEEDED(rc)) {
+				set_flags(p, run, PG_MAPPED | code);
+				armICacheInvalidate((void *)addr, len);
+			}
+		}
+		if (R_FAILED(rc)) {
+			host_log("gx: protection %d of %p+%#lx failed (%#x)\n", prot, (void *)addr, (unsigned long)len,
+				 rc);
+			return -1;
+		}
+		p += run;
+		n -= run;
+	}
+	return 0;
+}
+
+/* Chromium NX's host_commit(); this project's host_commit() counts first. */
+static int commit_upstream(void *addr, size_t len, int prot)
+{
+	size_t first = page_of(addr), n = len / GX_PAGE, done = 0;
+	int ret = 0;
+
+	if (kernel_blocks > KERNEL_BLOCKS_MAX) {
+		static int said;
+
+		if (!said++)
+			host_log("gx: the kernel is short of memory records (%lu): no more memory "
+				 "for the guest\n", kernel_blocks);
+		return -1;
+	}
+	if ((prot & GX_PROT_WRITE) && (prot & GX_PROT_EXEC))
+		return -1;   /* C1 */
+	mutexLock(&mem_lock);
+	if (n > pool_free) {
+		ran_out = 1;
+		host_log("gx: out of guest memory (%lu KB asked, %lu KB left)\n", (unsigned long)(len >> 10),
+			 (unsigned long)(pool_free * 4));
+		ret = -1;
+	}
+	while (!ret && done < n) {
+		size_t src = 0, run = pool_take(n - done, &src);
+		Result rc;
+
+		if (!run) {
+			ret = -1;
+			break;
+		}
+		/* The pool is ordinary memory until it is mapped: zero it here. */
+		memset(pool + src * GX_PAGE, 0, run * GX_PAGE);
+		armDCacheFlush(pool + src * GX_PAGE, run * GX_PAGE);
+		rc = code_map((u64)addr + done * GX_PAGE, (u64)(pool + src * GX_PAGE), run * GX_PAGE);
+		if (R_FAILED(rc)) {
+			host_log("gx: map of %p failed (%#x): %lu KB\n", (uint8_t *)addr + done * GX_PAGE, rc,
+				 (unsigned long)(run * 4));
+			pool_give(src, run);
+			ret = -1;
+			break;
+		}
+		for (size_t i = 0; i < run; i++)
+			set_page(first + done + i, src + i, PG_MAPPED | P_FRESH);
+		/* Two more records for the kernel, until they are next counted. */
+		kernel_blocks += 2;
+		done += run;
+	}
+	if (!ret)
+		ret = set_protection(first, n, prot);
+	if (ret)
+		unmap_pages(first, done);
+	mutexUnlock(&mem_lock);
+	return ret;
+}
+
+int host_protect(void *addr, size_t len, int prot)
+{
+	int ret;
+
+	mutexLock(&mem_lock);
+	ret = set_protection(page_of(addr), len / GX_PAGE, prot);
+	mutexUnlock(&mem_lock);
+	return ret;
+}
+
+/* Short: less than a quarter of the pool left (Chromium NX). */
+int host_memory_low(void)
+{
+	return pool_free < pool_pages / 4;
+}
+
+int host_decommit(void *addr, size_t len)
+{
+	int ret;
+
+	mutexLock(&mem_lock);
+	ret = unmap_pages(page_of(addr), len / GX_PAGE);
+	mutexUnlock(&mem_lock);
+	return ret;
+}
+#endif
 
 // ---------- this project's additions to the memory code ----------
 
@@ -990,6 +1386,17 @@ void __libnx_initheap(void)
 	void *addr = NULL;
 	size_t size;
 
+#ifndef __SWITCH2__
+	// The Switch 1: the guest's pool is the heap (host_reserve()), so it is
+	// kept whole, as the Homebrew loader gave it.
+	(void)region;
+	(void)total;
+	if (envHasHeapOverride()) {
+		fake_heap_start = envGetHeapOverrideAddr();
+		fake_heap_end = (char *)envGetHeapOverrideAddr() + envGetHeapOverrideSize();
+		return;
+	}
+#endif
 	if (envHasHeapOverride()) {
 		addr = envGetHeapOverrideAddr();
 		size = envGetHeapOverrideSize();
@@ -1008,8 +1415,10 @@ void __libnx_initheap(void)
 		svcGetInfo(&available, InfoType_TotalMemorySize, CUR_PROCESS_HANDLE, 0);
 		svcGetInfo(&used, InfoType_UsedMemorySize, CUR_PROCESS_HANDLE, 0);
 		size = available > used + 0x200000 ? (available - used - 0x200000) & ~0x1fffffUL : 0;
+#ifdef __SWITCH2__
 		if (size > HOST_HEAP)
 			size = HOST_HEAP;
+#endif
 		if (!size)
 			size = 0x2000000 * 16;
 		if (R_FAILED(svcSetHeapSize(&addr, size)))
@@ -1093,8 +1502,8 @@ static void report_address(const char *label, uint64_t addr)
 	int kind;
 
 	if (addr >= (uint64_t)_start && addr < (uint64_t)_start + (64UL << 20)) {
-		// addr2line -e build/nx/ttr-nx2.elf <offset>
-		host_log("  %s %#lx (ttr-nx2.elf %#lx)\n", label, (unsigned long)addr,
+		// addr2line -e build/nx/Toontown-Rewritten-NX.elf <offset>
+		host_log("  %s %#lx (Toontown-Rewritten-NX.elf %#lx)\n", label, (unsigned long)addr,
 			 (unsigned long)(addr - (uint64_t)_start));
 		return;
 	}
@@ -1175,7 +1584,7 @@ static void report_host_threads(uint64_t window_ns, int all)
 	Handle self = threadGetCurHandle();
 	int quiet = 0;
 
-	host_log("gx: host threads in %lu ms (ttr-nx2.elf loaded at %p):\n",
+	host_log("gx: host threads in %lu ms (Toontown-Rewritten-NX.elf loaded at %p):\n",
 		 (unsigned long)(window_ns / 1000000), _start);
 	mutexLock(&known_lock);
 	for (int i = 0; i < known_count; i++) {
@@ -1386,6 +1795,9 @@ void host_busy(int on) { (void)on; }
 
 // fp, asimd, aes, pmull, sha1, sha2, crc32 (Chromium NX's set; no HWCAP_CPUID:
 // glibc would read ID registers with mrs, which only a kernel can answer).
+// The Switch 1's Cortex-A57 has every one of them and nothing more: no LSE
+// atomics (HWCAP_ATOMICS), which is why the set is the same for both consoles
+// and libgcc's and Box64's atomics take their ARMv8.0 path on both (ADR 0032).
 uint64_t host_hwcap(int which) { return which ? 0 : 0xfb; }
 
 volatile int gx_hostcall_tracing;
@@ -1432,7 +1844,7 @@ static void bridge_info(struct bridge_sys_info *out)
 	out->code = jit_count;
 	out->code_peak = jit_peak;
 	out->nx2like = 0;
-	out->host = 2;
+	out->host = CONSOLE_HOST;
 }
 
 void host_exit(int code)
@@ -2014,7 +2426,7 @@ static int save_report(char *where, size_t cap)
 			continue;
 		if (session_save_report(LOG_PATH, path))
 			break;
-		snprintf(where, cap, "/switch/ttr-nx2/logs/report-%d.txt", n);
+		snprintf(where, cap, "/switch/Toontown-Rewritten-NX/logs/report-%d.txt", n);
 		log_printf("gx: report on the previous session saved as %s\n", path);
 		return 0;
 	}
@@ -2053,8 +2465,17 @@ int main(int argc, char **argv)
 	mutexInit(&ended_lock);
 	mutexInit(&known_lock);
 	gx_know_thread(envGetMainThreadHandle(), "main");
+#ifdef __SWITCH2__
 	// Before any thread: their stacks go anywhere in the stack region.
 	images_reserve();
+#else
+	// The Switch 1 would let gx take faults and make memory writable and
+	// executable by turns (Chromium NX does); this host does as on the
+	// Switch 2 instead, so both consoles run the guest's code the same way:
+	// W+X refused (C1), and cntvct_el0 reads rewritten (C4).
+	gx_refuse_wx = 1;
+	gx_patch_counter = 1;
+#endif
 	mkdir(APP_DIR, 0777);
 	mkdir(APP_DIR "/logs", 0777);
 	mkdir(APP_DIR "/data", 0777);
@@ -2062,8 +2483,9 @@ int main(int argc, char **argv)
 	// Where this session's lines begin in the log (it is appended to).
 	log_offset = stat(LOG_PATH, &log_st) ? 0 : (long long)log_st.st_size;
 	log_open_file(LOG_PATH);
-	log_printf("ttr-nx2 (unofficial) Phase 10 build %s: %d cores (mask %#lx), host heap %lu MB, "
-		   "kernel %s\n", TTR_COMMIT, core_count, (unsigned long)cores, HOST_HEAP >> 20, KERNEL_MEM);
+	log_printf("Toontown-Rewritten-NX (unofficial) Phase 10 build %s for the %s: %d cores (mask %#lx), "
+		   "host heap %lu MB, kernel %s\n", TTR_COMMIT, CONSOLE_NAME, core_count, (unsigned long)cores,
+		   HOST_HEAP >> 20, KERNEL_MEM);
 	// The last-session record (ADR 0019): read the previous one, then
 	// write this one's start. C1: a fault leaves only what is on the card.
 	session_set_logger(log_printf);
@@ -2157,7 +2579,7 @@ int main(int argc, char **argv)
 		consoleInit(NULL);
 		padConfigureInput(8, HidNpadStyleSet_NpadStandard);
 		padInitializeAny(&pad);
-		printf("TTR NX2 (unofficial) %s\n\nThe display could not start. The log is %s\n\n"
+		printf("Toontown-Rewritten-NX (unofficial) %s\n\nThe display could not start. The log is %s\n\n"
 		       "Press + to quit.\n", TTR_COMMIT, LOG_PATH);
 		consoleUpdate(NULL);
 		while (appletMainLoop()) {

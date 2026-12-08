@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 display test (Phase 8): a textured, lit,
+// Toontown-Rewritten-NX (unofficial) - x86-64 display test (Phase 8): a textured, lit,
 // depth-tested scene with vertex buffers. A cube (vertex buffer object:
 // positions, normals, texture coordinates) with a procedural checker texture
 // and mipmaps, lit by one light with fog, over a ground made by a display

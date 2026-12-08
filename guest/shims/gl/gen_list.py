@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# TTR NX2 (unofficial) - the GL functions libGL.so.1 (the guest's GL shim)
+# Toontown-Rewritten-NX (unofficial) - the GL functions libGL.so.1 (the guest's GL shim)
 # exports as direct calls to the host's GL (ADR 0015): every function of
 # GL/gl.h and of the GL_VERSION_1_2 ... GL_VERSION_4_6 sections of GL/glext.h
 # (desktop GL 4.6 with the compatibility profile's functions), plus the

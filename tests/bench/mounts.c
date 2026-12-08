@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - folders of the host mounted with hostfs (work item
+// Toontown-Rewritten-NX (unofficial) - folders of the host mounted with hostfs (work item
 // 8: the console mounts data/, game/ and cache/ of its folder on the SD
 // card). Writes a file into /mnt/data, reads it back, lists the folder, and
 // checks that the guest cannot mount hostfs itself (rule 6: only the host

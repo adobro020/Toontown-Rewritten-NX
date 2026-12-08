@@ -248,7 +248,7 @@ Handheld, one login, from Toy Story: Retro Roundup! as before.
    ```
 
 3. Close Sphaira and **close the game**. Start it again holding R,
-   start **TTR NX2 (unofficial)**, log in as before and let the game
+   start **Toontown-Rewritten-NX (unofficial)**, log in as before and let the game
    start. Wait at the title screen for two minutes, then try to go on to
    the game (the Play button).
 4. Close it as before, start the game holding R, open Sphaira with its FTP server on, and on
@@ -735,7 +735,7 @@ same way.
 The owner chose to change what gx tells the engine instead of first hiding
 DMI on the Linux run (`DMI=off` stays available), with values naming this
 project (ADR 0030). LKL now has an SMBIOS table: the guest reads
-`sys_vendor` and `bios_vendor` `TTR NX2 (unofficial)`, `product_name` and
+`sys_vendor` and `bios_vendor` `Toontown-Rewritten-NX (unofficial)`, `product_name` and
 `bios_version` `gx`; no `product_uuid`, no serial number, no board (bench
 test `dmiid`). Its logged-in bench run is pending the owner.
 
@@ -763,7 +763,7 @@ recompiler), the owner's account, one login. The run is appended to
 **Code 122 is solved on the bench.** The one change from the refused run
 before it was the firmware identity: under gx the engine found no
 `/sys/class/dmi/id`, and the game server refused its play cookie; with a
-table naming gx (maker `TTR NX2 (unofficial)`, model `gx`, no identifier)
+table naming gx (maker `Toontown-Rewritten-NX (unofficial)`, model `gx`, no identifier)
 it is accepted. The earlier changes (ADR 0028, 0029) were each refused
 alone; whether they are also needed with ADR 0030 is not shown (they stay:
 each is true of gx and as the container's).

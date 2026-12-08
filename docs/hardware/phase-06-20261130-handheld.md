@@ -8,7 +8,7 @@ UI at 60 frames per second, and the UI released the GPU before the stub
 engine started in the launcher's place.
 
 The owner's console, handheld, firmware 23.0.1, kaiHEN 20261117.1, started
-fresh from hbmenu. Build `4362c11977b8` (`ttr-nx2.nro` SHA-256 `e6c4e1b3…c902`,
+fresh from hbmenu. Build `4362c11977b8` (`Toontown-Rewritten-NX.nro` SHA-256 `e6c4e1b3…c902`,
 25 MB; `rootfs.ext4` `bf3a3829…4fe8`, the image both bench runs passed with),
 uploaded with `make deploy-gui` (182,535,067 bytes in 17 s). Fake API on the
 Mac's Wi-Fi address (`make gui-console`: scenario `tour`, the first three

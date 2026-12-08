@@ -1,5 +1,5 @@
 # Phase 6 console list (docs/hardware/phase-06-checklist.md): run by
-# ttr-nx2.nro as /etc/console-gui.txt of rootfs.ext4 when
+# Toontown-Rewritten-NX.nro as /etc/console-gui.txt of rootfs.ext4 when
 # data/nx2-test/list.txt says "gui" (make deploy-gui writes it; Phase 9 made
 # the game the default list, rootfs/lists/console.txt).
 # The adapter, unmodified launcher inside, against the fake TTR API on the
@@ -8,4 +8,4 @@
 # person at the console logs in with the controller or touch. The fixture's
 # game goes to cache/nx2-test/game (emptied first); the handoff starts the
 # stub engine by execve in the interpreter's place.
-adapter-ui @ui NX2_ENGINE_EXEC=/opt/ttr-nx2/tests/stub-engine NX2_GAME=/mnt/cache/nx2-test/game /opt/python/bin/python3.12 /opt/ttr-nx2/adapter/nx2_launcher.py --test-redirect /mnt/data/nx2-test/redirect.json
+adapter-ui @ui NX2_ENGINE_EXEC=/opt/Toontown-Rewritten-NX/tests/stub-engine NX2_GAME=/mnt/cache/nx2-test/game /opt/python/bin/python3.12 /opt/Toontown-Rewritten-NX/adapter/nx2_launcher.py --test-redirect /mnt/data/nx2-test/redirect.json

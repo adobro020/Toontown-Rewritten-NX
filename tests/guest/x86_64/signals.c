@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: a program that installs signal
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: a program that installs signal
 // handlers and carries on. gx delivers no signal, ever (C8): installing a
 // handler succeeds and does nothing. The engine installs SIGINT's handler
 // thousands of times (Phase 2), Box64 its own for SIGSEGV, SIGBUS, SIGILL

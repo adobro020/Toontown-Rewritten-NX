@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - QR codes for links (tk.h). There is no browser on
+// Toontown-Rewritten-NX (unofficial) - QR codes for links (tk.h). There is no browser on
 // the console: a link is shown as text and as a code a phone can read.
 // Encoder: Nayuki's QR Code generator (MIT, host/gui/third_party/qrcodegen/).
 #include "third_party/qrcodegen/qrcodegen.h"

@@ -6,7 +6,7 @@ docked runs). About 15 minutes. You need the console with kaiHEN working
 **on the same Wi-Fi** as the console, with OunceShell's FTP reachable
 (`tools/console.local`). About 200 MB free on the SD card.
 
-What runs: `ttr-nx2.nro` (a test build: **TTR NX2 (unofficial)** in hbmenu)
+What runs: `Toontown-Rewritten-NX.nro` (a test build: **Toontown-Rewritten-NX (unofficial)** in hbmenu)
 starts Linux as a library, mounts the new `rootfs.ext4` read-only and the
 `data/`, `game/` and `cache/` folders of its own folder, and runs, one after
 the other in one process, **15 small x86-64 test programs of our own** under
@@ -22,8 +22,8 @@ score.
 **No game files, no TTR servers, no account**: nothing logs in anywhere,
 and the `files` test only writes and removes its own folder
 `game/x64-files-test/`. Everything goes to
-`sdmc:/switch/ttr-nx2/logs/runtime.log`. It touches nothing outside
-`sdmc:/switch/ttr-nx2/`.
+`sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log`. It touches nothing outside
+`sdmc:/switch/Toontown-Rewritten-NX/`.
 
 ## Before you start
 
@@ -33,7 +33,7 @@ and the `files` test only writes and removes its own folder
   reads and writes its own folder; the risk of running homebrew at all is
   yours. A console used for homebrew may lose access to Nintendo's online
   services.
-- **Start the game fresh, and start `ttr-nx2.nro` first** (the kernel's record
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first** (the kernel's record
   store is shared with hbmenu and OunceShell).
 - The build **cannot return to hbmenu**: when it is done, + closes the game
   (C9).
@@ -49,7 +49,7 @@ and the `files` test only writes and removes its own folder
 
 ## 1. Build (Mac)
 
-1. `make nro`. It ends with two `sha256` lines (`ttr-nx2.nro` and
+1. `make nro`. It ends with two `sha256` lines (`Toontown-Rewritten-NX.nro` and
    `rootfs.ext4`). Note the commit: `git rev-parse --short=12 HEAD`.
 
 ## 2. The echo server (Mac, first terminal)
@@ -79,13 +79,13 @@ and the `files` test only writes and removes its own folder
    ```
 
    It uploads the NRO, the root, `data/nx2-test/list.txt` and
-   `data/nx2-test/echo.txt`, all under `sdmc:/switch/ttr-nx2/`.
+   `data/nx2-test/echo.txt`, all under `sdmc:/switch/Toontown-Rewritten-NX/`.
 
 ## 4. Handheld run
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the game
    again holding R, so the process is fresh, and go to hbmenu.
-2. Start **TTR NX2 (unofficial)**. The UI shows its first screen.
+2. Start **Toontown-Rewritten-NX (unofficial)**. The UI shows its first screen.
 3. Wait for **"The launcher has stopped (tests done: …)"**. The bench runs
    the list in about 20 s (11 s of it the benchmark); the console's cores
    are slower, so expect one to three minutes. Note the sentence exactly, and
@@ -100,13 +100,13 @@ HOME and close the game.
 1. In the first terminal: Ctrl-C stops the echo server. Note its line
    `echo: <console's address> sent and got back 1048576 bytes` (if there).
 2. Start the game holding R again, hbmenu, **OunceShell** (FTP screen).
-3. On the Mac: `make logs`. It copies `sdmc:/switch/ttr-nx2/logs/` into
+3. On the Mac: `make logs`. It copies `sdmc:/switch/Toontown-Rewritten-NX/logs/` into
    `build/console-logs/<date>/`.
 
 ## 6. Put the login back
 
 With OunceShell (still open from step 5): delete
-`sdmc:/switch/ttr-nx2/data/nx2-test/list.txt` (and `echo.txt` next to it).
+`sdmc:/switch/Toontown-Rewritten-NX/data/nx2-test/list.txt` (and `echo.txt` next to it).
 Without `list.txt` the app runs the login UI again.
 
 Then tell me the log is there, with the sentence from 4.3, the line from
@@ -117,7 +117,7 @@ run of the same list (`build/bench/logs/box64-nx2like/list.log`).
 
 | Step | Pass on the console means |
 |---|---|
-| start | `ttr-nx2 (unofficial) Phase 7 build <commit>`, `gx: /mnt/data/nx2-test/list.txt chose /etc/console-x86_64.txt`, `gx: 15 programs in /etc/console-x86_64.txt` |
+| start | `Toontown-Rewritten-NX (unofficial) Phase 7 build <commit>`, `gx: /mnt/data/nx2-test/list.txt chose /etc/console-x86_64.txt`, `gx: 15 programs in /etc/console-x86_64.txt` |
 | Box64 | in each program: `[BOX64] Running on Unknown CPU with 6 cores`, the wrapped libraries (`Using native(wrapped) libc.so.6` …); one `clone(0x4111) asks for a process` (Box64's lscpu, refused cleanly) |
 | each test | `TEST x64-<name> PASS (exit 0, … ms)`; the static hello, threads, C++ and the library load are the ones the console has never run |
 | sysinfo | `6 processor(s) online, affinity 6`, `/proc/self/maps has … line(s)`, `timerfd`/`eventfd` checks without a FAIL |

@@ -1,12 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Thu, 3 Dec 2026 00:00:00 +0000
 Subject: [PATCH] Dynarec: no write-protection; file-backed text immutable,
  other writable code always tested
 
 Why: upstream finds modified x86 code by write-protecting the pages it
 translated and catching the write fault. On the Switch 2 a fault ends the
-process (no signal is delivered; TTR NX2 constraints C1 and C8), and host
+process (no signal is delivered; Toontown-Rewritten-NX constraints C1 and C8), and host
 mprotect with PROT_EXEC would also ask for executable memory. In NX2JIT
 builds protectDB and protectDBJumpTable never call mprotect: pages of an
 x86 ELF or of a file mapping are taken as immutable (marked PROT_DYNAREC as

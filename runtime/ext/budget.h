@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the console's budgets, modelled on a host that does
+// Toontown-Rewritten-NX (unofficial) - the console's budgets, modelled on a host that does
 // not have them (the PC bench), so the nx2-like mode can enforce them
 // (ADR 0010):
 //

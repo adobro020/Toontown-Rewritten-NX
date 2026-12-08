@@ -26,9 +26,9 @@ speakers on, and a phone for photos. **About 2 GB free on the SD card**
 (the upload is about 230 MB; the game about 700 MB; the launcher refuses
 to start a first download with less than 1.5 GB free).
 
-What runs: `ttr-nx2.nro` (**TTR NX2 (unofficial)** in hbmenu), now with
+What runs: `Toontown-Rewritten-NX.nro` (**Toontown-Rewritten-NX (unofficial)** in hbmenu), now with
 the game as its default: the login screen, the launcher's own update into
-`sdmc:/switch/ttr-nx2/game/`, then **TTREngine itself under our Box64,
+`sdmc:/switch/Toontown-Rewritten-NX/game/`, then **TTREngine itself under our Box64,
 interpreter only**. It will be **very slow**: this phase is about whether
 it works, not how fast (Phase 10 adds the recompiler).
 
@@ -48,20 +48,20 @@ shared.
 - **Do not update the console's firmware** without first checking which
   versions kaiHEN supports.
 - **Homebrew can brick a console** (kaiHEN's authors say so). This build only
-  reads and writes its own folder (`sdmc:/switch/ttr-nx2/`); the risk of
+  reads and writes its own folder (`sdmc:/switch/Toontown-Rewritten-NX/`); the risk of
   running homebrew at all is yours. A console used for homebrew may lose
   access to Nintendo's online services.
 - **Logging in to TTR from homebrew** uses your real account on TTR's real
   servers, as the launcher on a PC does. The project is unofficial and not
   affiliated with the Toontown Rewritten team; the account is yours and so
   is that choice.
-- **Start the game fresh, and start `ttr-nx2.nro` first.**
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first.**
 
 ## A. First boot
 
 ### A1. Build (Mac)
 
-1. `make nro`. It ends with two `sha256` lines (`ttr-nx2.nro` and
+1. `make nro`. It ends with two `sha256` lines (`Toontown-Rewritten-NX.nro` and
    `rootfs.ext4`). Note the commit: `git rev-parse --short=12 HEAD`.
 
 ### A2. Upload
@@ -80,7 +80,7 @@ shared.
 ### A3. Log in and download
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the
-   game again holding R, hbmenu, **TTR NX2 (unofficial)**.
+   game again holding R, hbmenu, **Toontown-Rewritten-NX (unofficial)**.
 2. The login screen. First open **Settings** and check that **Keep the
    game's log** says **On** (the default now; an earlier build may have
    saved Off on your card: tap it to turn it on), then back. The setting is
@@ -182,7 +182,7 @@ its words (a photo is easiest), then **Continue**.
    to the game. The game should show **its own dialog** about the lost
    connection. Note its words; turn airplane mode off again.
 5. **Close from HOME**: if the game is still running, press HOME and
-   **close** the game (X). Then start it again (holding R, hbmenu, TTR NX2).
+   **close** the game (X). Then start it again (holding R, hbmenu, Toontown-Rewritten-NX).
 6. Before the login screen, a screen **The last session** should say the
    last session was closed by the system (the HOME menu or the power
    button), with **Save a report** and **Continue**. Choose

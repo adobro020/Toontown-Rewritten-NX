@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: what an x86-64 program learns about
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: what an x86-64 program learns about
 // its system through Box64 and gx, and the calls of Phase 7's start-up
 // audit (docs/box64-notes.md §4): the processor count and /proc/cpuinfo,
 // /proc/self/exe, sched_getaffinity, prctl, personality, membarrier,

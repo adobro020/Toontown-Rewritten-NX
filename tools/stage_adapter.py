@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the adapter's files as an image carries them.
+"""Toontown-Rewritten-NX (unofficial): the adapter's files as an image carries them.
 
     python3 tools/stage_adapter.py --build debug|release DEST
 
-Copies guest/adapter/*.py into DEST (rootfs/build.sh: /opt/ttr-nx2/adapter)
+Copies guest/adapter/*.py into DEST (rootfs/build.sh: /opt/Toontown-Rewritten-NX/adapter)
 and writes nx2_build.py with the build's name. A release copy has no
 nx2_testhooks.py: the test redirection is not in it at all, so no flag can
 turn it on (docs/protocol.md, "Test redirection"; the test

@@ -14,7 +14,7 @@ What you see:
   username and password (and a ToonGuard or authenticator code if your
   account asks). Nobody else types them, and nothing logs in automatically;
 - the launcher's own update, which downloads what is missing of the game
-  into a **Docker volume** on the Mac (`ttr-nx2-p9game`, about 600 MB used
+  into a **Docker volume** on the Mac (`Toontown-Rewritten-NX-p9game`, about 600 MB used
   now; it never goes into the repository);
 - the handoff, then **TTREngine's window in a browser** at
   <http://127.0.0.1:8099/>, about 10 pictures a second, with the browser's
@@ -57,7 +57,7 @@ make bench-play
 
 (`MODE=plain` for the plain bench if nx2-like mode fails and you want to
 tell the two apart.) The terminal says where the log is and where the
-game's window will be. A window titled **TTR NX2 (unofficial)** opens with
+game's window will be. A window titled **Toontown-Rewritten-NX (unofficial)** opens with
 the login screen.
 
 Before logging in, check **Settings → Keep the game's log** says **On**

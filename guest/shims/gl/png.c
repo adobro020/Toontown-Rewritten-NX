@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the smallest PNG writer: RGBA8, deflate "stored"
+// Toontown-Rewritten-NX (unofficial) - the smallest PNG writer: RGBA8, deflate "stored"
 // blocks (no compression), CRC-32 and Adler-32 computed here. For frame
 // captures only (capture.c): no zlib in the guest's root.
 #include <stdio.h>

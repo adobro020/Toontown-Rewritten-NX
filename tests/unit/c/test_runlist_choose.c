@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - runlist_choose() (runtime/ext/runlist.c): the
+// Toontown-Rewritten-NX (unofficial) - runlist_choose() (runtime/ext/runlist.c): the
 // console reads which test list to run from a file on the SD card
 // (data/nx2-test/list.txt, Phase 7). Whatever the file says, the result is
 // the default list or /etc/console-<name>.txt with a plain name: never a

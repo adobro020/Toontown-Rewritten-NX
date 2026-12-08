@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - a small JSON reader and writer for protocol lines
+// Toontown-Rewritten-NX (unofficial) - a small JSON reader and writer for protocol lines
 // (docs/protocol.md: one object per line, at most 16 KB).
 //
 // The reader builds a tree in one block of memory per line (json_free frees

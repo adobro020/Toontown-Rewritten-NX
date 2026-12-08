@@ -4,7 +4,7 @@
 # Builds the login UI's Mac mock (and the CI copy of it) with the host
 # compiler (ADR 0013):
 #   build-mock.sh OUT          OUT/gui-scenario, the headless test runner
-#   build-mock.sh OUT sdl      and OUT/ttr-nx2-gui, the window (SDL2)
+#   build-mock.sh OUT sdl      and OUT/Toontown-Rewritten-NX-gui, the window (SDL2)
 # CC, SAN=1 (AddressSanitizer + UndefinedBehaviorSanitizer) from the
 # environment. Same flags as the console's build where pixels are decided:
 # -ffp-contract=off, so golden images compare across compilers.
@@ -53,6 +53,6 @@ if [ "$WANT_SDL" = sdl ]; then
 	# shellcheck disable=SC2046
 	"$CC" "${FLAGS[@]}" "${OURS[@]}" $(sdl2-config --cflags) -c "$GUI/mock/mac_sdl.c" -o "$OUT/obj/mac_sdl.o"
 	# shellcheck disable=SC2046
-	"$CC" "${FLAGS[@]}" -o "$OUT/ttr-nx2-gui" "${core[@]}" "$OUT/obj/mac_sdl.o" $(sdl2-config --libs) -lm -lpthread
-	echo "build-mock: $OUT/ttr-nx2-gui"
+	"$CC" "${FLAGS[@]}" -o "$OUT/Toontown-Rewritten-NX-gui" "${core[@]}" "$OUT/obj/mac_sdl.o" $(sdl2-config --libs) -lm -lpthread
+	echo "build-mock: $OUT/Toontown-Rewritten-NX-gui"
 fi

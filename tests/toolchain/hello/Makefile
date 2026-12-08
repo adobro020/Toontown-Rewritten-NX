@@ -42,8 +42,8 @@ include $(DEVKITPRO)/libounce/switch2_rules
 #   NACP building is skipped as well.
 #---------------------------------------------------------------------------------
 TARGET		:=	hello
-APP_TITLE	:=	TTR NX2 hello (unofficial)
-APP_AUTHOR	:=	TTR NX2 contributors
+APP_TITLE	:=	Toontown-Rewritten-NX hello (unofficial)
+APP_AUTHOR	:=	Toontown-Rewritten-NX contributors
 APP_VERSION	:=	0.0.0
 BUILD		:=	build
 SOURCES		:=	source

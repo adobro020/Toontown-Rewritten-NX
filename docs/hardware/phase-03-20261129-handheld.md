@@ -2,7 +2,7 @@
 
 The owner's console, handheld, firmware 23.0.1, kaiHEN 20261117.1 (as in
 Phase 1), started fresh from hbmenu. Build `734044c7f4d5`
-(`ttr-nx2.nro` 8,687,672 bytes, `rootfs.ext4` 16,778,240 bytes, uploaded with
+(`Toontown-Rewritten-NX.nro` 8,687,672 bytes, `rootfs.ext4` 16,778,240 bytes, uploaded with
 `make deploy` in 3 s). Log: `docs/hardware/runs/20261129-phase03-handheld/runtime.log`
 (2,832 lines, SHA-256 `fb3e0ebf…5136`), pulled with `make logs`; read in full
 and compared with the bench's run of the same list (`make bench`,

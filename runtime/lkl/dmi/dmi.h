@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0 */
 /*
- * TTR NX2 (unofficial): LKL's SMBIOS table (ADR 0030). LKL has no firmware,
+ * Toontown-Rewritten-NX (unofficial): LKL's SMBIOS table (ADR 0030). LKL has no firmware,
  * so it has no table for the kernel to find. arch/lkl/kernel/dmi.c builds
  * one in a 64 KB window of its own memory, and the kernel's non-EFI scan
  * (drivers/firmware/dmi_scan.c), which looks for an entry point in the

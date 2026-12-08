@@ -34,7 +34,7 @@ D=$ROOT/tests/guest/x86_64/display
 GOLDEN=$D/golden
 LOGS=$ROOT/build/bench/logs/display-$MODE
 TIMEOUT=${TIMEOUT:-600}
-T=/opt/ttr-nx2/tests/x86_64
+T=/opt/Toontown-Rewritten-NX/tests/x86_64
 case $MODE in
 plain) X= ;;
 nx2like) X=-x ;;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI's state, shared by ui.c (protocol,
+// Toontown-Rewritten-NX (unofficial) - the login UI's state, shared by ui.c (protocol,
 // input, lifecycle) and ui_screens.c (layout and drawing).
 #pragma once
 

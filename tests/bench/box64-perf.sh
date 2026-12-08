@@ -40,7 +40,7 @@ run_gx() {   # run_gx <-x or empty> [more gx-bench options]
 	log=$(mktemp)
 	# shellcheck disable=SC2086,SC2094
 	"$ROOT/build/bench/gx-bench" $1 ${2:-} -c 6 -l "$log" "$ROOT/build/rootfs/rootfs.ext4" \
-		/usr/bin/box64 /opt/ttr-nx2/tests/x86_64/bench >>"$log" 2>&1
+		/usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/bench >>"$log" 2>&1
 	score <"$log"
 	rm -f "$log"
 }

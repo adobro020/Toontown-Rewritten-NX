@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the keyboard of the guest's libX11.so.6: a US
+// Toontown-Rewritten-NX (unofficial) - the keyboard of the guest's libX11.so.6: a US
 // keyboard as Xorg's evdev keymap numbers it (keysyms.h), two symbols per key
 // (plain, with Shift), and spare keys (200-254) given on the fly to symbols
 // no key types (text from the software keyboard: é, ü, ...). Lookups as Xlib

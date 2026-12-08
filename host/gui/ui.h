@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI: the host side of the launcher
+// Toontown-Rewritten-NX (unofficial) - the login UI: the host side of the launcher
 // protocol (docs/protocol.md), screens in docs/ui.md, decisions in ADR 0013.
 //
 // The UI is plain state in memory driven from one thread (the main thread on
@@ -60,7 +60,7 @@ typedef struct {
 typedef struct {
     int width, height;        // the framebuffer: 1920x1080 or 1280x720
     int dark;                 // the console's colour setting
-    const char *data_dir;     // ui.json lives here (sdmc:/switch/ttr-nx2/data)
+    const char *data_dir;     // ui.json lives here (sdmc:/switch/Toontown-Rewritten-NX/data)
     const char *version;      // shown in About
     const char *project_url;  // shown in About, with a QR code
     // How the previous session ended, in words, when it did not end

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - unit tests of the host's input and audio services
+// Toontown-Rewritten-NX (unofficial) - unit tests of the host's input and audio services
 // (host/bridge/input.c, audio.c; Phase 8): the controller profile, the
 // sticks' keys and pointer, text, the queue; the mixer, its clipping and
 // what counts as an underrun. Built by tests/unit/test_av_c.py with the
@@ -58,7 +58,7 @@ static long poll_all(void)
 static void test_profile_and_pad(void)
 {
 	static const char custom[] =
-		"{\"format\": \"ttr-nx2-controls\", \"version\": 1, \"name\": \"test\","
+		"{\"format\": \"Toontown-Rewritten-NX-controls\", \"version\": 1, \"name\": \"test\","
 		" \"buttons\": {\"A\": \"key:space\", \"B\": \"mouse:3\", \"X\": \"keyboard\"},"
 		" \"left_stick\": {\"as\": \"keys\", \"up\": \"w\", \"down\": \"s\", \"left\": \"a\", \"right\": \"d\","
 		"  \"threshold\": 0.5},"
@@ -169,7 +169,7 @@ static void test_pointer_text_queue(void)
 
 static void test_bad_profile(void)
 {
-	static const char bad[] = "{\"format\": \"ttr-nx2-controls\", \"version\": 1, \"buttons\": {\"A\": \"key:nope\"}}";
+	static const char bad[] = "{\"format\": \"Toontown-Rewritten-NX-controls\", \"version\": 1, \"buttons\": {\"A\": \"key:nope\"}}";
 
 	CHECK(input_service_init(bad, sizeof(bad) - 1, 1280, 720) == -1, "an unknown key is refused");
 	// The built-in profile stays: A is Control_L.

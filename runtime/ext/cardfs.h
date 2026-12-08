@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - what the SD card's folders look like to the guest
+// Toontown-Rewritten-NX (unofficial) - what the SD card's folders look like to the guest
 // (data/, game/, cache/ under hostfs; Phase 9, ADR 0018).
 //
 // The card (FAT32 or exFAT, through Horizon's fs service) keeps no owners

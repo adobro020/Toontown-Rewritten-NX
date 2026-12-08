@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI on the console (gui_nx.h, ADR 0013).
+// Toontown-Rewritten-NX (unofficial) - the login UI on the console (gui_nx.h, ADR 0013).
 //
 // The toolkit draws every frame into a framebuffer in memory; this file
 // shows it as one texture on a full-screen quad with GLES 3 through

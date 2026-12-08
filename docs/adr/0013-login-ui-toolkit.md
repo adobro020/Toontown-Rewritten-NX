@@ -14,7 +14,7 @@ use the SDL2 portlib if it builds unchanged under the devkit, with GLES
 through OunceVK, and to fall back to EGL/GLES with libounce input if SDL2 does
 not work under kaiHEN.
 
-Checked on 2026-11-30 in the pinned devkit image (`ttr-nx2/ounce-devkit`):
+Checked on 2026-11-30 in the pinned devkit image (`toontown-rewritten-nx/ounce-devkit`):
 `switch-sdl2 2.28.5-4` is already in the base image, and a small SDL2 program
 (window, GL context, swap) **compiles and links** against libounce, OunceVK's
 `libEGL.a` and `-lglapi -ldrm_nouveau` (a 16 MB ELF). It was not run on the

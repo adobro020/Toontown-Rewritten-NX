@@ -1,7 +1,8 @@
-# TTR NX2 (unofficial)
+# Toontown-Rewritten-NX (unofficial)
 
 An **unofficial** homebrew application, in development, that aims to play
-Toontown Rewritten on a Nintendo Switch 2 running kaiHEN. It runs the
+Toontown Rewritten on a Nintendo Switch 2 running kaiHEN, with a second,
+untested build for a Switch 1 running Atmosphère. It runs the
 unmodified Simple TTR Launcher on ARM64 Linux Python inside the homebrew
 process, and starts the original Linux x86-64 game engine through Box64. It
 does not boot Linux and does not touch the console's kernel.
@@ -21,13 +22,31 @@ a feasibility gate. See [`docs/STATUS.md`](docs/STATUS.md) for the gates and
 phase progress and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the
 design.
 
+## Two builds
+
+| Console | File | Built by | Tested |
+|---|---|---|---|
+| Switch 2, kaiHEN | `build/nx/Toontown-Rewritten-NX.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
+| Switch 1, Atmosphère | `build/nx1/Toontown-Rewritten-NX.nro` | `make nro1` | **never on a console**: only an instruction check for the Cortex-A57 and the bench under qemu as one (`make test-nx1like`) |
+
+Both use the same `rootfs.ext4` and the same folder on the SD card. On a
+Switch 1, start it from the Homebrew Menu in an application's place (hold R
+while starting a game), not from the album: it needs the memory an
+application gets. See [ADR 0032](docs/adr/0032-a-switch-1-build.md).
+
+**The folder was renamed** from `sdmc:/switch/ttr-nx2/` to
+`sdmc:/switch/Toontown-Rewritten-NX/` (2026-12-07). An earlier install keeps
+its saved accounts, network address and settings if the old folder is
+renamed to the new name on the SD card before the new build is started;
+otherwise the new build starts with none.
+
 ## Risks you accept by using homebrew
 
-- kaiHEN's authors warn that homebrew has full system access and can brick a
-  console. This project only reads and writes under `sdmc:/switch/ttr-nx2/`.
+- kaiHEN's and Atmosphère's authors warn that homebrew has full system access
+  and can brick a console. This project only reads and writes under `sdmc:/switch/Toontown-Rewritten-NX/`.
 - A console used for homebrew may lose access to Nintendo's online services.
 - Do not update your console's firmware without checking which versions
-  kaiHEN supports.
+  kaiHEN (Switch 2) or Atmosphère (Switch 1) supports.
 - Toontown Rewritten may not support or permit playing this way.
 
 ## Saved accounts and the news
@@ -47,7 +66,7 @@ The game reads the network card's address, as it does on a PC. Its card
 here is a software one (a TAP device, as a Linux container's is a veth), with
 no hardware address of its own. Each install makes its own random address for
 it the first time it starts and keeps it in
-`sdmc:/switch/ttr-nx2/data/net-address`: a locally assigned address, taken
+`sdmc:/switch/Toontown-Rewritten-NX/data/net-address`: a locally assigned address, taken
 from nothing on your console. It is never written to a log or shown.
 Deleting the file (or `data/`) gives the install a new one.
 ([ADR 0028](docs/adr/0028-each-install-its-own-network-card-address.md),
@@ -55,7 +74,7 @@ Deleting the file (or `data/`) gives the install a new one.
 
 The game also reads the system's firmware identity, as on any computer. Here
 it names what runs the game, as a virtual machine names its hypervisor:
-maker "TTR NX2 (unofficial)", model "gx", the same on every console and
+maker "Toontown-Rewritten-NX (unofficial)", model "gx", the same on every console and
 holding nothing about yours. So the game, and TTR's servers through it, can
 tell it is running under this project.
 ([ADR 0030](docs/adr/0030-a-firmware-identity-naming-gx.md))
@@ -66,7 +85,7 @@ On an Apple-silicon Mac, follow [`docs/dev-setup-macos.md`](docs/dev-setup-macos
 
 ```bash
 git clone --recurse-submodules <this repository>
-cd ttr-nx2
+cd Toontown-Rewritten-NX
 make doctor
 make hello
 ```

@@ -1,12 +1,12 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
- * TTR NX2 (unofficial) - the part of LKL's lkl_host.h that gx/nat.c uses, for
+ * Toontown-Rewritten-NX (unofficial) - the part of LKL's lkl_host.h that gx/nat.c uses, for
  * its unit test on the host (tests/unit/c/test_nat.c): the network device's
  * structure and operations, as in Linux's tools/lkl/include/lkl_host.h at the
  * kernel the runtime builds (lkl_host.h in build/lkl-bench/include).
  */
-#ifndef TTR_NX2_STUB_LKL_HOST_H
-#define TTR_NX2_STUB_LKL_HOST_H
+#ifndef TOONTOWN_REWRITTEN_NX_STUB_LKL_HOST_H
+#define TOONTOWN_REWRITTEN_NX_STUB_LKL_HOST_H
 
 #include <stdint.h>
 #include <sys/uio.h>

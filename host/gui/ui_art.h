@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the drawn login screen (ADR 0031): filled shapes
+// Toontown-Rewritten-NX (unofficial) - the drawn login screen (ADR 0031): filled shapes
 // with smooth edges, solid or in a vertical gradient, and the screen's
 // still parts. Coordinates are the 1920x1080 design's, scaled to the
 // canvas: art_begin() takes the scale.

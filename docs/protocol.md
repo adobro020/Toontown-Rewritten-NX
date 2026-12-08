@@ -124,7 +124,7 @@ happens (no request, no settings write, no game start).
    nowhere else.
 
 `<exec>` is `NX2_ENGINE_EXEC` (default `/usr/bin/box64`, the image's Box64,
-Phase 9; tests use `/opt/ttr-nx2/tests/stub-engine`).
+Phase 9; tests use `/opt/Toontown-Rewritten-NX/tests/stub-engine`).
 
 Before the patcher's first download the adapter compares the SD card's free
 space with a bound (`nx2_shims.space_needed`: 1.5 GB for a first install,

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI in a window on the Mac (SDL2): the
+// Toontown-Rewritten-NX (unofficial) - the login UI in a window on the Mac (SDL2): the
 // same UI code as the console, the mock bridge in place of gx (ADR 0013).
 //
-//   ttr-nx2-gui [--stdio] [--replay FILE.scn] [--data DIR] [--light] [--720]
+//   Toontown-Rewritten-NX-gui [--stdio] [--replay FILE.scn] [--data DIR] [--light] [--720]
 //
 //   --stdio    the guest's lines on stdin, the UI's on stdout:
 //              tools/gui_session.py runs the real adapter and the fake TTR
@@ -232,7 +232,7 @@ int main(int argc, char **argv)
             fb_w = 1280;
             fb_h = 720;
         } else {
-            fprintf(stderr, "usage: ttr-nx2-gui [--stdio] [--replay FILE.scn] [--data DIR] [--light] [--720]\n");
+            fprintf(stderr, "usage: Toontown-Rewritten-NX-gui [--stdio] [--replay FILE.scn] [--data DIR] [--light] [--720]\n");
             return 2;
         }
     }
@@ -247,7 +247,7 @@ int main(int argc, char **argv)
         fprintf(stderr, "SDL: %s\n", SDL_GetError());
         return 1;
     }
-    win = SDL_CreateWindow("TTR NX2 (unofficial) - Mac mock", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 960, 540,
+    win = SDL_CreateWindow("Toontown-Rewritten-NX (unofficial) - Mac mock", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 960, 540,
                            SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
     ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     if (!win || !ren) {

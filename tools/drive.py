@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the headless driver, the host's side of the launcher
+"""Toontown-Rewritten-NX (unofficial): the headless driver, the host's side of the launcher
 protocol (docs/protocol.md) for tests.
 
 As a library (tests/adapter):
@@ -76,8 +76,8 @@ LAUNCHER_DIR = ROOT / "third_party" / "Simple-TTR-Launcher"
 GX = ROOT / "build" / "bench" / "gx-bench"
 IMAGE = ROOT / "build" / "rootfs" / "rootfs.ext4"
 GUEST_PY = "/opt/python/bin/python3.12"
-GUEST_ADAPTER = "/opt/ttr-nx2/adapter/nx2_launcher.py"
-GUEST_STUB = "/opt/ttr-nx2/tests/stub-engine"
+GUEST_ADAPTER = "/opt/Toontown-Rewritten-NX/adapter/nx2_launcher.py"
+GUEST_STUB = "/opt/Toontown-Rewritten-NX/tests/stub-engine"
 PASSIVE = {"status", "progress", "accounts", "settings", "ready", "result", "hello", "link",
            "queue", "plan", "stage", "news"}   # news: its own thread, any time (ADR 0031)
 REDACTED = "[REDACTED]"
@@ -524,7 +524,7 @@ def big_fixture(mb: int, cache: Path, files: int = 1) -> GameFixture:
     four at a time)."""
     fixture = GameFixture.build()
     if files <= 1:
-        _add_big(fixture, cache, BIG_NAME, mb << 20, f"ttr-nx2 phase 5 big {mb}", 9)
+        _add_big(fixture, cache, BIG_NAME, mb << 20, f"Toontown-Rewritten-NX phase 5 big {mb}", 9)
         return fixture
     # Sizes from 1 to 2 shares, the largest first, summing to mb MiB.
     weights = [2.0 - i / max(files - 1, 1) for i in range(files)]
@@ -535,7 +535,7 @@ def big_fixture(mb: int, cache: Path, files: int = 1) -> GameFixture:
         # bz2 level 1: random bytes do not compress at any level, and the
         # set is made once in less time.
         _add_big(fixture, cache, f"nx2-big-{i:02d}.bin", size,
-                 f"ttr-nx2 phase 9 big {mb} {files} {i}", 1)
+                 f"Toontown-Rewritten-NX phase 9 big {mb} {files} {i}", 1)
     return fixture
 
 
@@ -574,7 +574,7 @@ def _add_big(fixture: GameFixture, cache: Path, name: str, size: int, seed: str,
 def flow_script(fixture: GameFixture, user: str, password: str, big: bool) -> str:
     """The scripted flow (login to handoff) for the C driver and for run."""
     lines = [
-        "# TTR NX2 Phase 5: login to handoff against the fake API (tools/drive.py).",
+        "# Toontown-Rewritten-NX Phase 5: login to handoff against the fake API (tools/drive.py).",
         'expect hello "protocol":1 "test_redirect":true',
         "expect ready",
         'send {"type":"command","command":"play"}',

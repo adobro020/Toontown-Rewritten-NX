@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): secrets and the guest's redaction filter (rule 4).
+"""Toontown-Rewritten-NX (unofficial): secrets and the guest's redaction filter (rule 4).
 
 A secret is registered the moment the adapter holds it: an answer to a
 ``secret`` prompt, a password the launcher decrypted, every value the login

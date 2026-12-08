@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) probe - identity, memory, memory records, CPU,
+// Toontown-Rewritten-NX (unofficial) probe - identity, memory, memory records, CPU,
 // storage and network.
 #include <arpa/inet.h>
 #include <errno.h>

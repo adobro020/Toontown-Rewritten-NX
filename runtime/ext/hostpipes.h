@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - descriptors the host gives the guest (hostpipes.c).
+// Toontown-Rewritten-NX (unofficial) - descriptors the host gives the guest (hostpipes.c).
 #pragma once
 
 #include <stddef.h>

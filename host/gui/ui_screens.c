@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI's screens: layout and drawing
+// Toontown-Rewritten-NX (unofficial) - the login UI's screens: layout and drawing
 // (docs/ui.md). Each screen is laid out the same way whether or not it is
 // drawn (c == NULL: layout only, for input), so what a tap or the D-pad
 // reaches is always what is on show.
@@ -18,7 +18,7 @@
 #define T (u->style.theme)
 
 const char *const ui_licences_text =
-    "TTR NX2 (unofficial): GPL-2.0-only.\n"
+    "Toontown-Rewritten-NX (unofficial): GPL-2.0-only.\n"
     "\n"
     "In this app:\n"
     "Chromium NX (gx and its Linux glue): GPL-2.0.\n"
@@ -224,15 +224,12 @@ static void pill(ui *u, tk_canvas *c, int x, int y, const char *text, uint32_t b
 
 static void frame_draw(ui *u, tk_canvas *c, int has_widgets)
 {
-    int px = S(TK_PX_HEAD), x = S(MARGIN);
-    const char *name = "TTR NX2";
-    int tw = tk_text_width(TK_BOLD, px, name, (int)strlen(name));
+    int x = S(MARGIN);
 
     tk_fill(c, 0, 0, u->w, u->h, T->bg);
-    // Header: the name, always with "unofficial" (rule 8).
+    // Header: no name in the corner (the owner's request, 2026-12-07); the
+    // name, with "unofficial", is in About and the system's title for the app.
     tk_fill(c, 0, 0, u->w, S(112), T->surface);
-    tk_text(c, TK_BOLD, px, x, S(30), name, (int)strlen(name), T->text);
-    pill(u, c, x + tw + S(24), S(34), "unofficial", T->surface_hi, T->text);
     if (u->test_redirect)
         pill(u, c, u->w - S(MARGIN) - pill_width(u, "Test server"), S(34), "Test server", T->warn, T->bg);
     if (u->show_frame && u->frame_text[0]) {
@@ -449,12 +446,11 @@ static void title_bar(ui *u, tk_canvas *c, int loading)
     disc_button(u, c, ID_SETTINGS, 214, 98, 0, dis | (u->command[0] || u->nsteps ? TKF_DISABLED : 0));
     if (!c)
         return;
-    const char *name = "TTR NX2";
-    int px = S(36), tw = tk_text_width(TK_BOLD, px, name, (int)strlen(name));
-    tk_text(c, TK_BOLD, px, S(286), S(76), name, (int)strlen(name), tk_rgb(0xff, 0xea, 0xa8));
-    pill(u, c, S(286) + tw + S(16), S(78), "unofficial", tk_rgb(0x55, 0x4a, 0x6c), WHITE);
+    // No name in the corner (the owner's request, 2026-12-07): the
+    // project's name, with "unofficial", is in About and the system's own
+    // title for the app.
     if (u->test_redirect)
-        pill(u, c, S(286), S(130), "Test server", T->warn, T->bg);
+        pill(u, c, S(286), S(78), "Test server", T->warn, T->bg);
     if (u->show_frame && u->frame_text[0])
         tk_text(c, TK_REGULAR, S(24), S(560), S(84), u->frame_text, (int)strlen(u->frame_text), WHITE);
 }
@@ -928,11 +924,11 @@ static void info(ui *u, tk_canvas *c)
         ui_format_bytes(u->storage[2], k, sizeof(k));
         ui_format_bytes(u->storage[3], l, sizeof(l));
         snprintf(text, sizeof(text),
-                 "In /switch/ttr-nx2/ on the SD card:\n\nSettings and saved accounts (data): %s\nGame files "
+                 "In /switch/Toontown-Rewritten-NX/ on the SD card:\n\nSettings and saved accounts (data): %s\nGame files "
                  "(game): %s\nTemporary files (cache): %s\nLogs (logs): %s",
                  d, g, k, l);
     } else {
-        snprintf(text, sizeof(text), "Counting the files in /switch/ttr-nx2/ on the SD card...");
+        snprintf(text, sizeof(text), "Counting the files in /switch/Toontown-Rewritten-NX/ on the SD card...");
     }
     tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), S(MARGIN), S(TOP), S(1500), 0, text, T->text);
     tk_add(&u->tk, ID_BACK, TKW_BUTTON, S(MARGIN), buttons_y(u), S(320), S(96), TKF_DEFAULT, "Back", NULL);
@@ -955,7 +951,7 @@ static void link(ui *u, tk_canvas *c)
 
     if (about)
         snprintf(text, sizeof(text),
-                 "TTR NX2 (unofficial), version %s.\nNot affiliated with Nintendo, Disney or the Toontown "
+                 "Toontown-Rewritten-NX (unofficial), version %s.\nNot affiliated with Nintendo, Disney or the Toontown "
                  "Rewritten team.\n\nThe source code and the licences are at:",
                  u->version);
     else
@@ -984,7 +980,7 @@ static void error_screen(ui *u, tk_canvas *c)
 static void fatal(ui *u, tk_canvas *c)
 {
     int x = S(MARGIN), y = S(TOP), w = content_w(u), by = buttons_y(u);
-    const char *after = "Press Quit to go back to the HOME menu. The log is in /switch/ttr-nx2/logs/.";
+    const char *after = "Press Quit to go back to the HOME menu. The log is in /switch/Toontown-Rewritten-NX/logs/.";
 
     y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, by - S(200) - y,
                       u->fatal_text[0] ? u->fatal_text : "The launcher stopped without a message.", T->text) +
@@ -1000,7 +996,7 @@ static void last_session(ui *u, tk_canvas *c)
 {
     int x = S(MARGIN), y = S(TOP), w = content_w(u), by = buttons_y(u);
     const char *about = "A report holds that session's log, with passwords, tokens and the play cookie "
-                        "removed. It stays on this console, in /switch/ttr-nx2/logs/, until you share it.";
+                        "removed. It stays on this console, in /switch/Toontown-Rewritten-NX/logs/, until you share it.";
 
     y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, 0, u->last_text, T->text) + S(32);
     y += tk_paragraph(c, TK_REGULAR, S(TK_PX_BODY), x, y, w, 0, about, T->muted) + S(32);

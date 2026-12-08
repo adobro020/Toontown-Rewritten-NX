@@ -3,7 +3,7 @@
 (not main.py: it is the text menu and runs at import).
 
 The list is read from the launcher's source in the image
-(/opt/ttr-nx2/launcher, unmodified), so it cannot drift from the code.
+(/opt/Toontown-Rewritten-NX/launcher, unmodified), so it cannot drift from the code.
 Prints "imports done" (the console's start-up figure is measured from the
 host log: "TEST py-imports begin" to this line) and, from the host bridge,
 the code mappings in use (constraint C2: RO's 512 per session).
@@ -27,7 +27,7 @@ import os  # noqa: E402
 
 import nx2test  # noqa: E402
 
-LAUNCHER = "/opt/ttr-nx2/launcher"
+LAUNCHER = "/opt/Toontown-Rewritten-NX/launcher"
 OWN = {"launcher", "patcher", "encrypt", "helper", "main"}
 WINDOWS_ONLY = {"winreg"}
 

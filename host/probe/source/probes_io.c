@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) probe - audio out, input devices, the software
+// Toontown-Rewritten-NX (unofficial) probe - audio out, input devices, the software
 // keyboard, and what the program sees of HOME, sleep and wake.
 //
 // The software keyboard probe never records or logs what was typed, only
@@ -194,8 +194,8 @@ static void swkbd_probe(const char *id, bool password)
             swkbdConfigMakePresetPassword(&kbd);
         else
             swkbdConfigMakePresetDefault(&kbd);
-        swkbdConfigSetHeaderText(&kbd, password ? "TTR NX2 probe: password mode"
-                                                : "TTR NX2 probe: text mode");
+        swkbdConfigSetHeaderText(&kbd, password ? "Toontown-Rewritten-NX probe: password mode"
+                                                : "Toontown-Rewritten-NX probe: text mode");
         swkbdConfigSetGuideText(&kbd, "Type anything; it is not recorded");
         memset(text, 0, sizeof(text));
         uint64_t ts = now_ns();

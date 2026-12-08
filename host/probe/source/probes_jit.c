@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) probe - JIT regions through libounce's Jit API with
+// Toontown-Rewritten-NX (unofficial) probe - JIT regions through libounce's Jit API with
 // kaiHEN's provider (-lkaihen), as libkaihen/JIT.md (kaiHEN 20261117.1)
 // describes it: jitCreate gives a stable RX mapping and a separate RW
 // staging buffer that is not an alias of it (C2); jitTransitionToExecutable

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - what a program can read of the guest's network
+// Toontown-Rewritten-NX (unofficial) - what a program can read of the guest's network
 // card (ADR 0028, ADR 0029): a TAP device, as a container's veth is a
 // software card. The questions are the ones the engine asks a few seconds
 // after it starts (docs/hardware/phase-11-20261203-handheld.md, "What gx

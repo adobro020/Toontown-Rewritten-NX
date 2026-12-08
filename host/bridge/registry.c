@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the hostcall bridge's registry (bridge.h).
+// Toontown-Rewritten-NX (unofficial) - the hostcall bridge's registry (bridge.h).
 #include <string.h>
 #include "bridge.h"
 #include "gx.h"

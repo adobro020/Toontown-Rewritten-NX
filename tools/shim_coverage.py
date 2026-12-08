@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# TTR NX2 (unofficial) - the Phase 8 symbol coverage report: every X11, GLX,
+# Toontown-Rewritten-NX (unofficial) - the Phase 8 symbol coverage report: every X11, GLX,
 # GL and audio symbol TTREngine imports (docs/recon/engine-91bff107-imports.txt:
 # the DT_NEEDED imports and the 174 names it asks glXGetProcAddress for) must
 # be exported by the library the guest gives Box64 for it:

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the X key symbols this project knows by name, with
+// Toontown-Rewritten-NX (unofficial) - the X key symbols this project knows by name, with
 // the key (evdev code + 8, as Xorg's evdev keymap numbers them) of a US
 // keyboard that types them, and the symbol with Shift. Shared by the X11 shim
 // (XStringToKeysym, XKeysymToString, the keyboard map) and the host's input

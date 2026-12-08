@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the gl namespace of the bridge (Phase 8, ADR 0015):
+// Toontown-Rewritten-NX (unofficial) - the gl namespace of the bridge (Phase 8, ADR 0015):
 // EGL for the guest's GLX shim. The same file serves the bench (Mesa's EGL
 // without a display, llvmpipe, the window a pbuffer) and the console
 // (OunceVK's EGL on the default window, Zink over NVK).

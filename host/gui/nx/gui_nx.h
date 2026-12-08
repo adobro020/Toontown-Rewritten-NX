@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the login UI on the console (gui_nx.c): EGL and
+// Toontown-Rewritten-NX (unofficial) - the login UI on the console (gui_nx.c): EGL and
 // GLES through OunceVK, input through libounce, the system keyboard
 // (ADR 0013). runtime/host/nx.c calls in.
 #pragma once
@@ -13,7 +13,7 @@ typedef struct {
     // answer to a secret prompt.
     void (*send)(const char *line, size_t len, int secret);
     const char *version;    // "0.6.0 (<commit>)"
-    const char *app_dir;    // "sdmc:/switch/ttr-nx2"
+    const char *app_dir;    // "sdmc:/switch/Toontown-Rewritten-NX"
     // The previous session, in words, when it did not end cleanly (NULL
     // otherwise), and the report the UI offers then (ADR 0019): 0 and where
     // holds the path for the user, or -1.

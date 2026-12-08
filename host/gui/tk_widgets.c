@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - widgets, focus navigation and touch (tk.h).
+// Toontown-Rewritten-NX (unofficial) - widgets, focus navigation and touch (tk.h).
 //
 // Every screen is reachable three ways (docs/ui.md): the D-pad moves focus to
 // the nearest widget in that direction and A activates it; a tap activates

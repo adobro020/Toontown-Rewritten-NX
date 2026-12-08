@@ -349,5 +349,5 @@ engine's log line `Successful login: <token>` (in
 carries a long server-issued token. It is not the play cookie, so the
 cookie scrub missed it in the first human runs; it was redacted by hand
 and `human_run.py` now scrubs it by pattern. On the console the install
-directory is on the SD card (`sdmc:/switch/ttr-nx2/game/`), so this needs a
+directory is on the SD card (`sdmc:/switch/Toontown-Rewritten-NX/game/`), so this needs a
 design decision under rule 4 (STATUS open question 9).

@@ -25,8 +25,8 @@ The repository and releases stay private until the human says otherwise.
 
 ## Work
 
-1. **Release contents**: `ttr-nx2.zip` unpacking to
-   `switch/ttr-nx2/ttr-nx2.nro`, `rootfs.ext4` (or a first-run download of it
+1. **Release contents**: `Toontown-Rewritten-NX.zip` unpacking to
+   `switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro`, `rootfs.ext4` (or a first-run download of it
    verified by SHA-256, if size requires), `licenses/`, `README.txt`. No game
    files, no settings, no logs. NRO metadata: name with "(unofficial)",
    author, version, original icon.

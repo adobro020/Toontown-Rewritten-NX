@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: floating point. Results of double
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: floating point. Results of double
 // arithmetic, SSE/SSE2/SSSE3 vector operations and x87 (long double and
 // its instructions directly) against known values. Box64's interpreter
 // emulates every one of these on the host's FPU; x87's 80-bit format is

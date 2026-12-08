@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - programs run one after the other in one process
+// Toontown-Rewritten-NX (unofficial) - programs run one after the other in one process
 // (runlist.c).
 #pragma once
 

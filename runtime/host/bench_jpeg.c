@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - JPEG for the bench's live view (bench_view.c):
+// Toontown-Rewritten-NX (unofficial) - JPEG for the bench's live view (bench_view.c):
 // stb_image_write (public domain / MIT, host/gui/third_party/stb/LICENSE),
 // compiled apart with upstream's code as it is (warnings off for this unit
 // only, as host/gui/tk_stb.c does for the GUI's copy).

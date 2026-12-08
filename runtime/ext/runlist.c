@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - a list of guest programs run one after the other in
+// Toontown-Rewritten-NX (unofficial) - a list of guest programs run one after the other in
 // one process (work item 8): the console's test build, and the bench's run of
 // the same list (so the path the console takes is tested first, CLAUDE.md
 // "test tiers").

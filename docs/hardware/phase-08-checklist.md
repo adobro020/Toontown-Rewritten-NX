@@ -10,7 +10,7 @@ the console in handheld mode), have them ready; without them, say so and
 those two items are recorded as not available. About 220 MB free on the SD
 card. Headphones or the speakers at a moderate volume.
 
-What runs: `ttr-nx2.nro` (a test build: **TTR NX2 (unofficial)** in hbmenu)
+What runs: `Toontown-Rewritten-NX.nro` (a test build: **Toontown-Rewritten-NX (unofficial)** in hbmenu)
 runs, one after the other in one process, **8 small x86-64 test programs of
 our own** under Box64 (interpreter only), through the new display, sound
 and input layers: four pictures, a tone, an **input echo** that shows what
@@ -19,11 +19,11 @@ tones**. There is **no login screen** in this run: the screen is the test
 programs' from the start.
 
 **No game files, no TTR servers, no account**: nothing logs in anywhere.
-The pictures are saved as PNG files in `sdmc:/switch/ttr-nx2/data/nx2-test/frames/`;
-everything else goes to `sdmc:/switch/ttr-nx2/logs/runtime.log`. **What you
+The pictures are saved as PNG files in `sdmc:/switch/Toontown-Rewritten-NX/data/nx2-test/frames/`;
+everything else goes to `sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log`. **What you
 type on the software keyboard appears in the log** as key events (that is
 the test): type only the word given below. Nothing outside
-`sdmc:/switch/ttr-nx2/` is touched.
+`sdmc:/switch/Toontown-Rewritten-NX/` is touched.
 
 ## Before you start
 
@@ -33,7 +33,7 @@ the test): type only the word given below. Nothing outside
   reads and writes its own folder; the risk of running homebrew at all is
   yours. A console used for homebrew may lose access to Nintendo's online
   services.
-- **Start the game fresh, and start `ttr-nx2.nro` first.**
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first.**
 - The build **cannot return to hbmenu**: when it is done, + closes the game
   (C9). Do not press HOME during the run except where step 4 says.
 - The upload is about **215 MB** (the root image about 182 MB, the NRO about
@@ -43,7 +43,7 @@ the test): type only the word given below. Nothing outside
 
 ## 1. Build (Mac)
 
-1. `make nro`. It ends with two `sha256` lines (`ttr-nx2.nro` and
+1. `make nro`. It ends with two `sha256` lines (`Toontown-Rewritten-NX.nro` and
    `rootfs.ext4`). Note the commit: `git rev-parse --short=12 HEAD`.
 
 ## 2. Upload
@@ -63,7 +63,7 @@ the test): type only the word given below. Nothing outside
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the game
    again holding R (a fresh process), go to hbmenu.
-2. Start **TTR NX2 (unofficial)**. The screen stays as it is for a few
+2. Start **Toontown-Rewritten-NX (unofficial)**. The screen stays as it is for a few
    seconds while Linux and Box64 start.
 
 ## 4. Watch, listen, press (in this order)
@@ -131,7 +131,7 @@ and close the game.
 ## 6. Put the login back
 
 With OunceShell (still open): delete
-`sdmc:/switch/ttr-nx2/data/nx2-test/list.txt`. You may also delete
+`sdmc:/switch/Toontown-Rewritten-NX/data/nx2-test/list.txt`. You may also delete
 `data/nx2-test/frames/` once step 5 is done, and `data/display.json`.
 
 Then tell me the log and pictures are there, with your notes from step 4,
@@ -143,8 +143,8 @@ pictures with the bench's golden images, and record the verdict in
 
 | Step | Pass on the console means |
 |---|---|
-| start | `ttr-nx2 (unofficial) Phase 8 build <commit>`, `gx: the display list: no login UI`, `chose /etc/console-display.txt`, `gx: 8 programs in /etc/console-display.txt`; `STAGE display-mode end rc=0`, `display: 1280x720` |
-| GL | `STAGE gl-egl end rc=0`, `gl: EGL …`, `gl: GL 4.6 (Compatibility Profile) …, renderer zink …` (compatibility, whatever the program asked), `libGL (ttr-nx2 GLX shim): 1120 GL functions from the host, 0 missing` |
+| start | `Toontown-Rewritten-NX (unofficial) Phase 8 build <commit>`, `gx: the display list: no login UI`, `chose /etc/console-display.txt`, `gx: 8 programs in /etc/console-display.txt`; `STAGE display-mode end rc=0`, `display: 1280x720` |
+| GL | `STAGE gl-egl end rc=0`, `gl: EGL …`, `gl: GL 4.6 (Compatibility Profile) …, renderer zink …` (compatibility, whatever the program asked), `libGL (Toontown-Rewritten-NX GLX shim): 1120 GL functions from the host, 0 missing` |
 | pictures | `gl: frame 3 captured (1280x720) to /mnt/data/nx2-test/frames/<name>-3.png` for the four; each `TEST gl-… PASS`; the PNGs against the golden images (`tests/bench/lib/frames.py compare`; a GPU may round edges differently: a few tenths of a percent of pixels) |
 | audio | `STAGE audio-out end rc=0`, `audio: audio out 48000 Hz, 2 channels …`, `TEST audio-tone PASS`; the stream's `audio: stream N closed, 0 underruns`; `TEST audio-stream PASS` (the source never ran dry) and `av: … 0 underruns (0 frames of silence), audio out ran dry 0 times` (the guest never starved the host, and the host never starved audout) |
 | input | `input: pad, touch screen, USB keyboard and mouse, Joy-Con 2 mouse (Nmouse)` (or why not); `input-echo` lines `event KeyPress …`, `event ButtonPress …`, `event MotionNotify …` for what you did; `STAGE input-keyboard end rc=0` and `event KeyPress e e` … for `echo`; `TEST input-echo PASS` |

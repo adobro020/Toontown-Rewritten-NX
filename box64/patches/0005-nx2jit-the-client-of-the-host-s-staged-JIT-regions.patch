@@ -1,12 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Thu, 3 Dec 2026 00:00:00 +0000
 Subject: [PATCH] nx2jit: the client of the host's staged JIT regions
 
 Why: on the Switch 2 under kaiHEN, executable memory exists only as staged
 JIT regions: a read-and-execute mapping X and a separate staging buffer S,
 bytes copied from S to X by the host's publish, each publish current only
-for the publishing thread (docs/jit-design.md in TTR NX2). Under gx the
+for the publishing thread (docs/jit-design.md in Toontown-Rewritten-NX). Under gx the
 regions, the copy and the per-thread cache work belong to the host, reached
 through gx's hostcall. This file is Box64's half: region creation (at most
 BOX64_NX2JIT_REGIONS, default 4, of BOX64_NX2JIT_REGION_MB, default 64),
@@ -16,7 +16,7 @@ the entry check's failure path, and a summary line at exit. Without a host
 (plain Linux), a memfd-based local model keeps the same rules. Nothing uses
 it yet; the next patches do.
 
-Upstream: no (a client of TTR NX2's host interface).
+Upstream: no (a client of Toontown-Rewritten-NX's host interface).
 ---
  CMakeLists.txt           |   1 +
  src/emu/x64emu_private.h |   3 +
@@ -60,7 +60,7 @@ index 0000000..80aebaa
 @@ -0,0 +1,45 @@
 +#ifndef __NX2JIT_H_
 +#define __NX2JIT_H_
-+// TTR NX2: the dynarec's code in staged JIT regions (NX2JIT builds).
++// Toontown-Rewritten-NX: the dynarec's code in staged JIT regions (NX2JIT builds).
 +//
 +// A region is an execute mapping X (read and execute, never writable by this
 +// process) and a separate staging buffer S (read and write, not an alias):
@@ -109,13 +109,13 @@ index 0000000..fae0982
 --- /dev/null
 +++ b/src/os/nx2jit.c
 @@ -0,0 +1,345 @@
-+// TTR NX2: the dynarec's code in staged JIT regions (nx2jit.h).
++// Toontown-Rewritten-NX: the dynarec's code in staged JIT regions (nx2jit.h).
 +//
 +// Under gx, Box64 is a guest program; the regions, the copy into the execute
 +// mapping and the per-thread instruction cache work belong to the host (the
-+// bridge's jit namespace: TTR NX2's host/bridge/jit.c, with kaiHEN's staged
++// bridge's jit namespace: Toontown-Rewritten-NX's host/bridge/jit.c, with kaiHEN's staged
 +// JIT on the Switch 2 and a model of it on the PC bench). This file is the
-+// guest half: it reaches the host the way TTR NX2's libnx2host does (gx's
++// guest half: it reaches the host the way Toontown-Rewritten-NX's libnx2host does (gx's
 +// hostcall), carves regions into 64 KB chunks for the dynarec's allocator,
 +// and keeps this thread's view of the publish epoch.
 +//
@@ -141,7 +141,7 @@ index 0000000..fae0982
 +#define GX_SYS_HOST_SYMBOL 0x47580001
 +#define GX_SYS_HOSTCALL    0x47580002
 +
-+// The bridge's jit namespace, version 1: the same layout as TTR NX2's
++// The bridge's jit namespace, version 1: the same layout as Toontown-Rewritten-NX's
 +// guest/shims/nx2host.h (kept in step by hand; the host checks sizes).
 +#define NS_JIT        2
 +#define JIT_INFO      1

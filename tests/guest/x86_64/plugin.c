@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the x86-64 library the dlopen test opens
+// Toontown-Rewritten-NX (unofficial) - the x86-64 library the dlopen test opens
 // (libx64plugin.so). It has a constructor, its own data and TLS, and calls
 // back into the program that opened it.
 #include <stdio.h>

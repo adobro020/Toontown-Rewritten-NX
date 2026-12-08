@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): test hooks of debug builds only. Not in a release
+"""Toontown-Rewritten-NX (unofficial): test hooks of debug builds only. Not in a release
 image (tools/stage_adapter.py leaves this file out), and used only when the
 adapter is started with ``--test-redirect <config>``, which its log's first
 line names.

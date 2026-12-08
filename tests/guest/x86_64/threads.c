@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: threads. Eight threads share a
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: threads. Eight threads share a
 // counter behind a mutex (contention), each keeps a total in thread-local
 // storage (__thread, the engine's own TLS is local-exec), a condition
 // variable hands a value from one thread to another, and a barrier lines

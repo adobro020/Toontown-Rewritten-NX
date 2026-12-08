@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - line queues between threads (gq.c).
+// Toontown-Rewritten-NX (unofficial) - line queues between threads (gq.c).
 //
 // The login UI runs on the main thread at the display's refresh rate; the
 // launcher runs on the runtime's threads. Protocol lines cross between them

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the host's GL, audio and input services for the
+// Toontown-Rewritten-NX (unofficial) - the host's GL, audio and input services for the
 // guest's shims (Phase 8; ADRs 0015-0017). Each registers its namespace with
 // the bridge (bridge.h); the platform half (the bench's runtime/host/bench_av.c,
 // the console's runtime/host/nx_av.c) gives each what it needs of the machine.

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the console's display, audio and input (Phase 8):
+// Toontown-Rewritten-NX (unofficial) - the console's display, audio and input (Phase 8):
 // the machine half of the host's GL, audio and input services
-// (host/bridge/av.h) for ttr-nx2.nro. Not run anywhere yet: the hardware
+// (host/bridge/av.h) for Toontown-Rewritten-NX.nro. Not run anywhere yet: the hardware
 // checklist (docs/hardware/phase-08-checklist.md) is its first run, so every
 // first use of a system service is between stage markers (C1).
 //
@@ -38,7 +38,7 @@
 
 void gx_know_thread(Handle handle, const char *what);   // nx.c: the heartbeat's threads
 
-#define APP_DIR "sdmc:/switch/ttr-nx2"
+#define APP_DIR "sdmc:/switch/Toontown-Rewritten-NX"
 #define DISPLAY_CONF APP_DIR "/data/display.json"
 #define CONTROLS_CONF APP_DIR "/data/controls.json"
 #define AUDIO_PRIO 0x28    // above the kernel's 0x2C and the guest's 0x3B: sound never waits
@@ -338,7 +338,7 @@ static void software_keyboard(void)
 		return;
 	}
 	swkbdConfigMakePresetDefault(&kbd);
-	swkbdConfigSetHeaderText(&kbd, "Type, then OK (TTR NX2, unofficial)");
+	swkbdConfigSetHeaderText(&kbd, "Type, then OK (Toontown-Rewritten-NX, unofficial)");
 	swkbdConfigSetStringLenMax(&kbd, 200);
 	memset(text, 0, sizeof(text));
 	rc = swkbdShow(&kbd, text, sizeof(text));
@@ -350,6 +350,7 @@ static void software_keyboard(void)
 	memset(text, 0, sizeof(text));
 }
 
+#ifdef __SWITCH2__
 // The Joy-Con 2 mouse (Nmouse), each Joy-Con on its own handle. The first
 // console run (2026-12-02) read only the merged pointer, which follows the
 // sources hidSetMergedNmouseSourceTypes() chose, and none had been: nothing
@@ -440,6 +441,12 @@ static void joycon_mouse(void)
 		}
 	}
 }
+#else
+// The Switch 1 has no Joy-Con 2 and libnx no Nmouse: the pad, the touch
+// screen and a USB mouse and keyboard are the input there (ADR 0032).
+static volatile uint64_t nm_samples, nm_moved, nm_untracked;
+static volatile int nm_devices_seen;
+#endif
 
 static void input_poll(void *arg)
 {
@@ -459,14 +466,20 @@ static void input_poll(void *arg)
 	hidInitializeTouchScreen();
 	hidInitializeKeyboard();
 	hidInitializeMouse();
+#ifdef __SWITCH2__
 	have_nmouse = R_SUCCEEDED(hidInitializeNmouse(NULL, 0, (s32)mode_w, (s32)mode_h, HidNmousePointerType_Default));
+#else
+	have_nmouse = 0;
+#endif
 	if (have_nmouse) {
 		// The merged pointer follows only the sources chosen here (none
 		// until then); we read each device anyway (joycon_mouse()).
+#ifdef __SWITCH2__
 		Result rc = hidSetMergedNmouseSourceTypes(HidNmouseType_JoyLeft | HidNmouseType_JoyRight);
 
 		if (R_FAILED(rc))
 			log_printf("input: Nmouse: merged sources not set (0x%x)\n", rc);
+#endif
 	}
 	stage_end("input-start", 0);
 	log_printf("input: pad, touch screen, USB keyboard and mouse%s\n",
@@ -504,8 +517,10 @@ static void input_poll(void *arg)
 			if (mouse.wheel_delta_y)
 				wheel(mouse.wheel_delta_y > 0 ? 1 : -1);
 		}
+#ifdef __SWITCH2__
 		if (have_nmouse)
 			joycon_mouse();
+#endif
 		// A USB keyboard: keys that changed.
 		if (hidGetKeyboardStates(&keys, 1)) {
 			for (int k = 0; k < 232; k++) {
@@ -528,8 +543,10 @@ static void input_poll(void *arg)
 			next = now + 8333333;
 		svcSleepThread((s64)(next - now));
 	}
+#ifdef __SWITCH2__
 	if (have_nmouse)
 		hidFinalizeNmouse();
+#endif
 }
 
 // ---------- start, report ----------
@@ -554,8 +571,14 @@ static void take_display(void)
 	Result rc;
 
 	stage_begin("display-mode");
+#ifdef __SWITCH2__
 	rc = auto_mode ? nwindowSetModeDimensions(nwindowGetDefault(), 1280, 720, 1920, 1080)
 		       : nwindowSetDimensions(nwindowGetDefault(), hand_w, hand_h);
+#else
+	// libnx has one size for both modes; 1280x720, the Switch 1's handheld
+	// screen, is scaled to the TV when docked.
+	rc = nwindowSetDimensions(nwindowGetDefault(), auto_mode ? 1280 : hand_w, auto_mode ? 720 : hand_h);
+#endif
 	stage_end("display-mode", rc);
 	if (R_FAILED(rc))
 		log_printf("display: the window's size was not set (0x%x)\n", rc);

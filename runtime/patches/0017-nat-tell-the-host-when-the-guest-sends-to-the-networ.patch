@@ -3,7 +3,7 @@ From: Adobro <136651358+adobro020@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 19:14:28 -0500
 Subject: [PATCH] nat: tell the host when the guest sends to the network
 
-Why: TTR NX2's last-session record (Phase 9) notes the engine's first
+Why: Toontown-Rewritten-NX's last-session record (Phase 9) notes the engine's first
 connection, so the next start can say whether a session that ended
 silently had reached the network. The NAT is the only place that sees a
 guest's TCP connection or UDP datagram leave. A weak host_net_out(): a

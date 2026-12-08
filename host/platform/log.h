@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the host log.
+// Toontown-Rewritten-NX (unofficial) - the host log.
 //
-// One log, several sinks (a file under sdmc:/switch/ttr-nx2/logs/, an
+// One log, several sinks (a file under sdmc:/switch/Toontown-Rewritten-NX/logs/, an
 // optional TCP connection to the Mac, and a memory sink for tests). Every
 // byte reaches every sink only through the redaction filter (CLAUDE.md rule
 // 4): passwords, tokens and the play cookie never leave this file in clear.

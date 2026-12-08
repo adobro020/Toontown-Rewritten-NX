@@ -5,12 +5,12 @@ working (firmware 23.0.1, kaiHEN 20261117.1, as in Phase 1), a controller,
 and the Mac on the same network with OunceShell's FTP reachable
 (`tools/console.local`).
 
-What runs: `ttr-nx2.nro` (a test build, not the app) starts Linux as a
+What runs: `Toontown-Rewritten-NX.nro` (a test build, not the app) starts Linux as a
 library inside the homebrew process, mounts `rootfs.ext4` read-only, mounts
 `data/`, `game/` and `cache/` of its folder, and runs eleven small test
 programs one after another, writing everything to
-`sdmc:/switch/ttr-nx2/logs/runtime.log`. It touches nothing outside
-`sdmc:/switch/ttr-nx2/`. It does not log in anywhere: the network test looks
+`sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log`. It touches nothing outside
+`sdmc:/switch/Toontown-Rewritten-NX/`. It does not log in anywhere: the network test looks
 up `example.com` and opens a connection to its port 443, sending nothing.
 
 ## Before you start
@@ -21,7 +21,7 @@ up `example.com` and opens a connection to its port 443, sending nothing.
   only reads and writes its own folder; the risk of running homebrew at all
   is yours.
 - A console used for homebrew may lose access to Nintendo's online services.
-- **Start the game fresh, and start `ttr-nx2.nro` first.** The kernel's
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first.** The kernel's
   record store (Phase 1: about 10,400 blocks, 2 MB) is shared by every
   program run in the same game process; OunceShell and hbmenu use some.
 - The last test (`jitcount`) maps code until the console refuses, then gives
@@ -35,24 +35,24 @@ up `example.com` and opens a connection to its port 443, sending nothing.
 
 ## 1. Build and upload (Mac, then console)
 
-1. On the Mac: `make nro`. It ends with two `sha256` lines (`ttr-nx2.nro`
+1. On the Mac: `make nro`. It ends with two `sha256` lines (`Toontown-Rewritten-NX.nro`
    and `rootfs.ext4`). Note the commit: `git rev-parse --short=12 HEAD`.
 2. On the console: start a game holding R to reach hbmenu, start
    **OunceShell**, leave it on its FTP screen.
 3. On the Mac:
 
    ```bash
-   make deploy FILES="build/nx/ttr-nx2.nro build/nx/rootfs.ext4"
+   make deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4"
    ```
 
-   It uploads both to `sdmc:/switch/ttr-nx2/` (about 25 MB).
+   It uploads both to `sdmc:/switch/Toontown-Rewritten-NX/` (about 25 MB).
 
 ## 2. Handheld run
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the game
    again holding R, so the process is fresh, and go to hbmenu.
-2. Start **TTR NX2 runtime tests (unofficial)**. The screen says
-   `TTR NX2 (unofficial) - runtime tests`, the commit, and `Running`.
+2. Start **Toontown-Rewritten-NX runtime tests (unofficial)**. The screen says
+   `Toontown-Rewritten-NX (unofficial) - runtime tests`, the commit, and `Running`.
 3. Wait for `tests done: N passed, M failed, of 11` (about a minute; the
    `execve` test does 100 rounds and `timers` takes about 6 s). Note the
    line exactly.
@@ -64,7 +64,7 @@ HOME and close the game.
 ## 3. Bring back the log
 
 1. Start the game holding R again, hbmenu, **OunceShell** (FTP screen).
-2. On the Mac: `make logs`. It copies `sdmc:/switch/ttr-nx2/logs/` into
+2. On the Mac: `make logs`. It copies `sdmc:/switch/Toontown-Rewritten-NX/logs/` into
    `build/console-logs/<date>/`.
 3. Tell me it is there, with the line from step 2.3 and anything odd you
    saw. I read the whole log and compare it with the bench's run of the same

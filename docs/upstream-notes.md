@@ -482,7 +482,7 @@ What the shims and the console's services rest on, read at these commits:
   `libopenal1` 1:1.19.1-2 and `libsndio7.0` 1.9.0-0.3+b2: `readelf -d`
   (`libsndio.so.7`: `BIND_NOW`, needs `libasound.so.2`), `nm -D` of the 47
   ALSA functions it binds.
-- **libounce** (the devkit image `ttr-nx2/ounce-devkit:10ca52e25689`):
+- **libounce** (the devkit image `toontown-rewritten-nx/ounce-devkit:10ca52e25689`):
   `switch2/services/nmouse.h` (`hidInitializeNmouse`,
   `hidGetMergedNmouseHandle`, `hidGetNmouseStatesWithDelta`; flags bit 1:
   the sensor tracked), `display/native_window.h`
@@ -526,7 +526,7 @@ rest on:
   `gx/hostfs_nx.c` `hostfs_nx_report()` (calls and time per kind of host
   call, every 10 s) and its one `lock` around every `fsFileWrite`;
   `gx/host_nx.c` lines 5489–5491 (the browser's watchdog calls the thread,
-  syscall-cost and hostfs reports every 10 s: TTR NX2's heartbeat now does
+  syscall-cost and hostfs reports every 10 s: Toontown-Rewritten-NX's heartbeat now does
   the same); `gx/nat.c` (`struct tcp_conn`: `buf_len` is what came from
   the host and the guest has not acked, `guest_window` its last window).
   For the heartbeat's host threads (after console run 3, 2026-12-03):
@@ -534,7 +534,7 @@ rest on:
   handle), `report_where()` (pause with `svcSetThreadActivity`, read with
   `svcGetThreadContext3`, let go before logging; frames walked through
   `svcQueryMemory`), `report_address()` (offsets from `_start`, for
-  `ttr-nx2.elf`), `kernel_probe()` (the kernel asked on a thread of its
+  `Toontown-Rewritten-NX.elf`), `kernel_probe()` (the kernel asked on a thread of its
   own: "a kernel that has stopped never answers") and
   `create_kernel_thread()` (wraps `lkl_host_ops.thread_create`; upstream
   also gives those threads every core with `free_cores()`, "a start that
@@ -566,7 +566,7 @@ rest on:
   vendored copy already used by the GUI's PNG output):
   `stbi_write_jpg_to_func` and `stbi_flip_vertically_on_write`, for the
   bench's live view only (`runtime/host/bench_jpeg.c`).
-- **libnx/libounce** (`ttr-nx2/ounce-devkit:10ca52e25689`):
+- **libnx/libounce** (`toontown-rewritten-nx/ounce-devkit:10ca52e25689`):
   `appletMainLoop()` returns false when the system asks the app to exit
   (HOME's close, the power menu): `runtime/host/nx.c` records the session
   as closed by the system then (`SESSION_EXIT_CLOSED`).

@@ -8,7 +8,7 @@ The owner's console, handheld (the owner's standing decision: no docked
 runs), firmware 23.0.1, kaiHEN 20261117.1, started fresh from hbmenu.
 
 - **Build:** `aa1848d5761a`, the tree merged into `main` as `0d8d07b`.
-  `ttr-nx2.nro` SHA-256 `a31cbfdf…ac1aef`; `rootfs.ext4` `e9eeb74b…7af037`,
+  `Toontown-Rewritten-NX.nro` SHA-256 `a31cbfdf…ac1aef`; `rootfs.ext4` `e9eeb74b…7af037`,
   the image `make bench`, `make test-nx2like` and `make box64-perf` used.
 - **Upload:** `make deploy-box64`, 211,898,447 bytes in 19 s. The first
   try was refused because OunceShell's FTP was not open yet; nothing was
@@ -30,10 +30,10 @@ the bench's nx2-like run of the same list
 
 | Step | Console | Bench, nx2-like |
 |---|---|---|
-| start | `ttr-nx2 (unofficial) Phase 7 build aa1848d5761a: 6 cores`; `gx: /mnt/data/nx2-test/list.txt chose /etc/console-x86_64.txt`; `gx: 15 programs in /etc/console-x86_64.txt`. The choice of list from the card works on hostfs_nx | `-L auto`, the same lines |
+| start | `Toontown-Rewritten-NX (unofficial) Phase 7 build aa1848d5761a: 6 cores`; `gx: /mnt/data/nx2-test/list.txt chose /etc/console-x86_64.txt`; `gx: 15 programs in /etc/console-x86_64.txt`. The choice of list from the card works on hostfs_nx | `-L auto`, the same lines |
 | Box64 | every program: `[BOX64] Running on Unknown CPU with 6 cores`, the wrapped libraries, one `clone(0x4111) asks for a process` (lscpu, refused cleanly; 15 in all) | same |
 | hello, hello-static | PASS, 154 ms each | 67, 105 ms |
-| sysinfo | `6 processor(s) online, affinity 6, /proc/cpuinfo: 6 processor line(s)`; `/proc/self/exe -> /opt/ttr-nx2/tests/x86_64/sysinfo`; `/proc/self/maps has 43 line(s)`, the first `00001000-1a87e00000 ---p … [gx host]`. The console's arena starts at 106 GB, where the kernel put the stack region; gx's synthesised map works there too | 44 lines, arena at 4 GB |
+| sysinfo | `6 processor(s) online, affinity 6, /proc/cpuinfo: 6 processor line(s)`; `/proc/self/exe -> /opt/Toontown-Rewritten-NX/tests/x86_64/sysinfo`; `/proc/self/maps has 43 line(s)`, the first `00001000-1a87e00000 ---p … [gx host]`. The console's arena starts at 106 GB, where the kernel put the stack region; gx's synthesised map works there too | 44 lines, arena at 4 GB |
 | threads | PASS, 341 ms (`8 threads x 20000 locked increments = 160000`) | 146 ms |
 | fp | PASS, 154 ms (double, SSE to SSSE3, MXCSR, x87) | 116 ms |
 | alloc | PASS, **24.0 s** (`100000 operations, at most 2561 blocks and 110220 KB live`) | 5.0 s |

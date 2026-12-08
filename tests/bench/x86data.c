@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 images are data (architecture decision 4).
+// Toontown-Rewritten-NX (unofficial) - x86-64 images are data (architecture decision 4).
 //
 // Maps /data/x86-blob.elf (an ELF header of machine x86-64 followed by words
 // that look like svc #0 and mrs cntvct_el0, tests/bench/lib/make_x86_blob.py)

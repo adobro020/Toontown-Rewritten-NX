@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the guest network card's address, one per install
+// Toontown-Rewritten-NX (unofficial) - the guest network card's address, one per install
 // (netaddr.h, ADR 0028).
 #include <stdio.h>
 #include <string.h>

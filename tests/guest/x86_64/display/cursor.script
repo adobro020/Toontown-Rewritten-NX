@@ -1,4 +1,4 @@
-# TTR NX2 (unofficial) - the bench's input script for cursor (Phase 9, issue
+# Toontown-Rewritten-NX (unofficial) - the bench's input script for cursor (Phase 9, issue
 # #35; runtime/host/bench_av.c, -K): <ms from the program's first poll>
 # <event>. Movement, as a mouse or the Joy-Con 2 mouse gives it: the host
 # draws the program's cursor from then on (a touch would not).

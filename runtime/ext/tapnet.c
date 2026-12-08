@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the guest's eth0 as a TAP device (tapnet.h,
+// Toontown-Rewritten-NX (unofficial) - the guest's eth0 as a TAP device (tapnet.h,
 // ADR 0029).
 #include <string.h>
 #include <lkl.h>

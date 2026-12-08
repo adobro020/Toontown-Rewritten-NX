@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the descriptors the host gives the guest (work item
+// Toontown-Rewritten-NX (unofficial) - the descriptors the host gives the guest (work item
 // 7): a line on stdin and on fd 3 from the host, a line back on fd 4, and a
 // secret on stdout that the host's log must not show (the bench script
 // checks). Run with gx-bench -p -i '<text>'.

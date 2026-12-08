@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 pointer test (Phase 9, issue #35): the
+// Toontown-Rewritten-NX (unofficial) - x86-64 pointer test (Phase 9, issue #35): the
 // engine's own cursor, as Panda3D sets it (x11GraphicsWindow::read_cursor):
 // libXcursor.so.1 opened at run time, an Xcursor file read through
 // XcursorXcFileLoadImages() from a stream, XcursorImagesLoadCursor(),

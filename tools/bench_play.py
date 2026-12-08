@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the Phase 9 rehearsal on the bench. The whole start
+"""Toontown-Rewritten-NX (unofficial): the Phase 9 rehearsal on the bench. The whole start
 with the real game, as the console runs it, with the person at the Mac:
 
     make bench-play                     (MODE=nx2like by default; or plain)
@@ -33,8 +33,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 GUEST_PY = "/opt/python/bin/python3.12"
-GUEST_ADAPTER = "/opt/ttr-nx2/adapter/nx2_launcher.py"
-CONTAINER = "ttr-nx2-bench-play"
+GUEST_ADAPTER = "/opt/Toontown-Rewritten-NX/adapter/nx2_launcher.py"
+CONTAINER = "Toontown-Rewritten-NX-bench-play"
 
 
 def copy_lines(src: "object", dst: "object") -> None:
@@ -59,9 +59,9 @@ def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess[bytes]
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--image", required=True, help="the docker/bench-arm64 image (the Makefile's BENCH_IMAGE)")
-    ap.add_argument("--ui", required=True, help="the UI program (build/gui-mac/ttr-nx2-gui)")
+    ap.add_argument("--ui", required=True, help="the UI program (build/gui-mac/Toontown-Rewritten-NX-gui)")
     ap.add_argument("--mode", choices=["nx2like", "plain"], default="nx2like")
-    ap.add_argument("--game", default="ttr-nx2-p9game",
+    ap.add_argument("--game", default="Toontown-Rewritten-NX-p9game",
                     help="the install folder: a Docker volume name (default) or an absolute host path")
     ap.add_argument("--box64", choices=["recompiler", "interpreter"], default="recompiler",
                     help="Box64's profile: the recompiler (as on the console) or the interpreter only "

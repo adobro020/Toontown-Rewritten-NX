@@ -5,11 +5,11 @@ game expects; touch, a Joy-Con 2 in mouse mode, and USB keyboards and mice
 work as themselves. This page is the format of the two files a player may
 put on the SD card, and the defaults when they are absent.
 
-## `sdmc:/switch/ttr-nx2/data/controls.json`
+## `sdmc:/switch/Toontown-Rewritten-NX/data/controls.json`
 
 ```json
 {
-  "format": "ttr-nx2-controls",
+  "format": "Toontown-Rewritten-NX-controls",
   "version": 1,
   "name": "my profile",
   "buttons": {
@@ -71,7 +71,7 @@ Escape for the options.
 | − | Tab |
 | Touch screen | the pointer; a touch is a left click where it lands |
 
-## `sdmc:/switch/ttr-nx2/data/display.json`
+## `sdmc:/switch/Toontown-Rewritten-NX/data/display.json`
 
 ```json
 { "resolution": "1280x720" }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): a ``keyring`` backend for the console.
+"""Toontown-Rewritten-NX (unofficial): a ``keyring`` backend for the console.
 
 The launcher keeps account passwords in the OS keyring by default
 (``helper.add_keyring_account`` / ``get_keyring_password``). The console has

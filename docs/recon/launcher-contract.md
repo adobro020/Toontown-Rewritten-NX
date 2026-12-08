@@ -204,7 +204,7 @@ master-password creation (launcher.py:577-579, **tested**).
 
 | Path | By | Note |
 |---|---|---|
-| `<get_launcher_path()>/launcher.json` | helper.py:84-86 | **next to `helper.py`** (the source directory) unless frozen. On the console the rootfs is read-only: the adapter must replace `helper.get_launcher_path` (the tests do) to point under `sdmc:/switch/ttr-nx2/data/`. |
+| `<get_launcher_path()>/launcher.json` | helper.py:84-86 | **next to `helper.py`** (the source directory) unless frozen. On the console the rootfs is read-only: the adapter must replace `helper.get_launcher_path` (the tests do) to point under `sdmc:/switch/Toontown-Rewritten-NX/data/`. |
 | `./login.json` → `./launcher.json` | helper.py:24-25 | legacy rename, **relative to the current directory** |
 | `<ttr-dir>/` | patcher.py:80 | created after confirm |
 | `<ttr-dir>/tmpXXXX/` | patcher.py:364 | `tempfile.TemporaryDirectory(dir=ttr_dir)`; compressed downloads and decompressed files staged here, removed afterwards (**tested**) |

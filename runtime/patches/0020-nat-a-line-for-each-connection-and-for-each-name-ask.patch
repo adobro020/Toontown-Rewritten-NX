@@ -4,7 +4,7 @@ Date: Fri, 4 Dec 2026 00:25:26 -0500
 Subject: [PATCH] nat: a line for each connection, and for each name asked and
  answered
 
-Why: TTR's engine, on TTR NX2's console, fetched a status page over
+Why: TTR's engine, on Toontown-Rewritten-NX's console, fetched a status page over
 HTTPS, logged "Handling Python exception" and panicked, and the game
 server then refused its play cookie; the engine writes no traceback
 anywhere (console runs of 2026-12-03 and 12-04). The heartbeat's network

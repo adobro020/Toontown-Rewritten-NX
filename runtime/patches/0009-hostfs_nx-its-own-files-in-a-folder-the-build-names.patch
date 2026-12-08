@@ -4,7 +4,7 @@ Date: Sun, 29 Nov 2026 14:59:56 -0500
 Subject: [PATCH] hostfs_nx: its own files in a folder the build names
 
 Why: rule 6 (CLAUDE.md): this project's app keeps to
-sdmc:/switch/ttr-nx2/. hostfs_nx.c kept its list of symbolic links and
+sdmc:/switch/Toontown-Rewritten-NX/. hostfs_nx.c kept its list of symbolic links and
 its folder of files removed while open in /switch/chromium-nx, written
 at every start. GX_HOSTFS_DIR names the folder; Chromium NX's stays the
 default.

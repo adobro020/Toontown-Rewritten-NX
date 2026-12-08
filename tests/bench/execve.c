@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - execve as in-process image replacement (ADR 0009).
+// Toontown-Rewritten-NX (unofficial) - execve as in-process image replacement (ADR 0009).
 //
 //   execve [rounds]        round 1 of guest A
 //

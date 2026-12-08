@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - descriptors the host gives the guest (work item 7).
+// Toontown-Rewritten-NX (unofficial) - descriptors the host gives the guest (work item 7).
 //
 // The guest's stdout and stderr are not here: gsys.c sends fds 1 and 2 to
 // host_console_write(), which puts them in the host log through the redaction

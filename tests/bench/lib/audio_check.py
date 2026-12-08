@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# TTR NX2 (unofficial) - reads what the bench's host played (its file sink,
+# Toontown-Rewritten-NX (unofficial) - reads what the bench's host played (its file sink,
 # runtime/host/bench_av.c -A: int16 stereo at 48 kHz) and checks the audio
 # tests' sound (Phase 8, tests/guest/x86_64/display/audio.c):
 #

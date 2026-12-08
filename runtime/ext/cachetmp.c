@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - empties the guest's TMPDIR at start (issue #21).
+// Toontown-Rewritten-NX (unofficial) - empties the guest's TMPDIR at start (issue #21).
 //
 // TMPDIR is /mnt/cache/tmp, on the SD card (ADR 0011 §6: tmpfs would eat the
 // kernel's 256 MB). A process that ends without cleaning up leaves its files

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: sockets. First inside the kernel
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: sockets. First inside the kernel
 // library: a TCP server thread on 127.0.0.1 and a client exchanging 1 MB,
 // and a UDP datagram, with poll. Then through gx's NAT to the outside: the
 // echo server the bench (or the Mac, for the console) runs, at the address

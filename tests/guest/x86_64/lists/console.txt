@@ -7,20 +7,20 @@
 # `make box64-console` on the Mac; the bench writes its own). files: the
 # card's game/ folder (it makes and removes x64-files-test/ there).
 # smc (Phase 10): its file mapping in cache/. jitstress: 10 s, eight threads.
-x64-hello        /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/hello
-x64-hello-static /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/hello-static
-x64-sysinfo      /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/sysinfo
-x64-threads      /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/threads
-x64-fp           /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/fp
-x64-alloc        /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/alloc
-x64-jmp          /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/jmp
-x64-time         /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/time
-x64-signals      /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/signals
-x64-ptrace       /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/ptrace
-x64-dlopen       /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/dlopen /opt/ttr-nx2/tests/x86_64/libx64plugin.so
-x64-cxx          /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/cxx
-x64-files        /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/files /mnt/game
-x64-sockets      /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/sockets /mnt/data/nx2-test/echo.txt
-x64-smc          /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/smc /mnt/cache
-x64-jitstress    /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/jitstress 10 /opt/ttr-nx2/tests/x86_64/libx64plugin.so
-x64-bench        /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/bench
+x64-hello        /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/hello
+x64-hello-static /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/hello-static
+x64-sysinfo      /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/sysinfo
+x64-threads      /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/threads
+x64-fp           /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/fp
+x64-alloc        /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/alloc
+x64-jmp          /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/jmp
+x64-time         /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/time
+x64-signals      /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/signals
+x64-ptrace       /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/ptrace
+x64-dlopen       /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/dlopen /opt/Toontown-Rewritten-NX/tests/x86_64/libx64plugin.so
+x64-cxx          /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/cxx
+x64-files        /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/files /mnt/game
+x64-sockets      /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/sockets /mnt/data/nx2-test/echo.txt
+x64-smc          /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/smc /mnt/cache
+x64-jitstress    /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/jitstress 10 /opt/Toontown-Rewritten-NX/tests/x86_64/libx64plugin.so
+x64-bench        /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/bench

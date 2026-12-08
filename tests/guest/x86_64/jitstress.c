@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 test: the recompiler under load (Phase 10,
+// Toontown-Rewritten-NX (unofficial) - x86-64 test: the recompiler under load (Phase 10,
 // docs/jit-design.md §12). Eight threads, for a given time:
 //   - each writes small functions of three shapes (constant, multiply, a
 //     loop) into its own memory, calls them, rewrites them, and calls the

@@ -75,10 +75,10 @@ class DeployTools(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stderr)
         script = self.script()
         self.assertIn("open -p 1337 192.0.2.10", script)
-        self.assertIn('-o "/switch/ttr-nx2/probe.nro"', script)
+        self.assertIn('-o "/switch/Toontown-Rewritten-NX/probe.nro"', script)
         for line in script.splitlines():
             if line.startswith(("put ", "mkdir ")):
-                self.assertIn("/switch/ttr-nx2", line, line)
+                self.assertIn("/switch/Toontown-Rewritten-NX", line, line)
 
     def test_default_port_is_21(self) -> None:
         run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10")
@@ -132,13 +132,13 @@ class DeployTools(unittest.TestCase):
         run = self.run_tool("deploy.sh")
         self.assertEqual(run.returncode, 0, run.stderr)
         script = self.script()
-        self.assertIn('-o "/sdmc:/switch/ttr-nx2/probe.nro"', script)
+        self.assertIn('-o "/sdmc:/switch/Toontown-Rewritten-NX/probe.nro"', script)
         for line in script.splitlines():
             if line.startswith(("put ", "mkdir ")):
-                self.assertIn("/sdmc:/switch/ttr-nx2", line, line)
+                self.assertIn("/sdmc:/switch/Toontown-Rewritten-NX", line, line)
         run = self.run_tool("pull-logs.sh")
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn('mirror --verbose=1 --no-perms "/sdmc:/switch/ttr-nx2/logs"', self.script())
+        self.assertIn('mirror --verbose=1 --no-perms "/sdmc:/switch/Toontown-Rewritten-NX/logs"', self.script())
 
     def test_other_storages_refused(self) -> None:
         for root in ("/bis_system:", "/bis_user:", "/sdmc:/..", "/", "sdmc:", "/album_sd:"):
@@ -150,15 +150,16 @@ class DeployTools(unittest.TestCase):
     def test_logsink_conf_written_when_asked(self) -> None:
         run = self.run_tool("deploy.sh", CONSOLE_IP="192.0.2.10", LOGSERVER_HOST="192.0.2.20")
         self.assertEqual(run.returncode, 0, run.stderr)
-        self.assertIn('-o "/switch/ttr-nx2/data/logsink.conf"', self.script())
+        self.assertIn('-o "/switch/Toontown-Rewritten-NX/data/logsink.conf"', self.script())
 
     def test_pull_logs_mirrors_only_the_logs_dir(self) -> None:
         run = self.run_tool("pull-logs.sh", CONSOLE_IP="192.0.2.10", CONSOLE_PORT="1337")
         self.assertEqual(run.returncode, 0, run.stderr)
         script = self.script()
-        self.assertIn('mirror --verbose=1 --no-perms "/switch/ttr-nx2/logs"', script)
-        # Nothing is deleted or uploaded on the console.
-        for word in ("rm ", "put ", "mrm", "--delete", "-R"):
+        self.assertIn('mirror --verbose=1 --no-perms "/switch/Toontown-Rewritten-NX/logs"', script)
+        # Nothing is deleted or uploaded on the console. "-R " with its space:
+        # the folder's own name ("Toontown-Rewritten-NX") holds a bare "-R".
+        for word in ("rm ", "put ", "mrm", "--delete", "-R ", "--reverse"):
             self.assertNotIn(word, script)
         latest = self.root / "build/console-logs/latest/probe.log"
         self.assertTrue(latest.exists())

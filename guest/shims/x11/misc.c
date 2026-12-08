@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the rest of the guest's libX11.so.6: atoms, graphics
+// Toontown-Rewritten-NX (unofficial) - the rest of the guest's libX11.so.6: atoms, graphics
 // contexts, regions (as bounding boxes), images in memory, and what an X
 // server would draw or look up (fonts, lines, text), which is not done here:
 // those answer as Xlib does when nothing happens, and say so once in the log.

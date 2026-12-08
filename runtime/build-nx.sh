@@ -2,8 +2,15 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
 # Builds the console test build in docker/lkl-nx (the devkit plus a kernel
-# build's tools):
-#   build/nx/ttr-nx2.nro    gx with the console host (runtime/host/nx.c) and,
+# build's tools), for one of two consoles (ADR 0032):
+#   SWITCH=2 (the default)  the Switch 2 under kaiHEN: libounce, OunceVK,
+#                           libkaihen; in build/nx/
+#   SWITCH=1                the Switch 1 under Atmosphere: libnx and
+#                           devkitPro's Mesa, from the same image; in
+#                           build/nx1/
+# Both link the same LKL object (make lkl-nx: devkitA64's default ARMv8.0
+# code, no CPU flags) and run the same rootfs.ext4.
+#   build/nx/Toontown-Rewritten-NX.nro    gx with the console host (runtime/host/nx.c) and,
 #                           from Phase 6, the login UI (host/gui/, ADR 0013)
 #   build/nx/rootfs.ext4    the guest's root (rootfs/build.sh, `make rootfs`;
 #                           Phase 3 used the bench's test root), with
@@ -20,18 +27,48 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SWITCH=${SWITCH:-2}
 LKL=$ROOT/build/lkl-nx
-OUT=$ROOT/build/nx
+case $SWITCH in
+2) OUT=$ROOT/build/nx ;;
+1) OUT=$ROOT/build/nx1 ;;
+*) echo "build-nx: SWITCH is 1 or 2, not $SWITCH" >&2; exit 2 ;;
+esac
 SRC=$OUT/src
 COMMIT=${COMMIT:-unknown}
 export DEVKITPRO=${DEVKITPRO:-/opt/devkitpro}
 export PATH=$DEVKITPRO/devkitA64/bin:$DEVKITPRO/tools/bin:$PATH
 CROSS=aarch64-none-elf-
-LIBNX=$DEVKITPRO/libounce
 PORTLIBS=$DEVKITPRO/portlibs/switch
-# OunceVK (EGL, GLES 3) installs here, and must come before devkitPro's own
-# Mesa in portlibs/switch (libounce's switch2_rules does the same).
-PORTLIBS2=$DEVKITPRO/portlibs/switch2
+if [ "$SWITCH" = 2 ]; then
+	LIBNX=$DEVKITPRO/libounce
+	# OunceVK (EGL, GLES 3) installs here, and must come before devkitPro's
+	# own Mesa in portlibs/switch (libounce's switch2_rules does the same).
+	PORTLIBS2=$DEVKITPRO/portlibs/switch2
+	CPU=$(sed -n 's/^SWITCH2_CPU[[:space:]]*:=[[:space:]]*//p' "$LIBNX/switch2_cpu.mk")
+	PLATFORM="-D__SWITCH__ -D__SWITCH2__"
+	# The arena spans the stack region and the alias region, wherever this
+	# launch put them: 512 GB, the whole 39-bit address space (Phase 4: with
+	# 256 GB a launch put them 392 GB apart and nothing could run). gmem's
+	# page table is one byte per page of it: 128 MB of the NRO's bss.
+	ARENA="(512UL<<30)"
+	# libounce_core, not libounce: newlib's malloc (Chromium NX build-nx.sh).
+	LIBS="-lEGL -lkaihen -lounce_core -lm"
+	CONSOLE="Switch 2"
+else
+	LIBNX=$DEVKITPRO/libnx
+	# Mesa's EGL and GLES (nouveau) are in portlibs/switch itself.
+	PORTLIBS2=$PORTLIBS
+	# devkitPro's flags for the Switch 1's Cortex-A57 (switch_rules): ARMv8.0,
+	# no LSE atomics, nothing of ARMv8.1 or later.
+	CPU="-march=armv8-a+crc+crypto -mtune=cortex-a57"
+	PLATFORM="-D__SWITCH__"
+	# Chromium NX's for the Switch 1: the window of free runs it chooses
+	# (host_reserve()), 64 MB of page table.
+	ARENA="(256UL<<30)"
+	LIBS="-lEGL -lGLESv2 -lglapi -ldrm_nouveau -lnx -lm"
+	CONSOLE="Switch 1"
+fi
 [ -e "$LKL/lkl-nro.o" ] || { echo "build-nx: no $LKL/lkl-nro.o (make lkl-nx)" >&2; exit 1; }
 [ -e "$ROOT/build/rootfs/rootfs.ext4" ] || { echo "build-nx: no guest root (make rootfs)" >&2; exit 1; }
 
@@ -49,20 +86,15 @@ cp -r "$LKL/include/." "$OUT/include/"
 printf '#define LKL_HOST_CONFIG_AARCH64 y\n#define LKL_HOST_CONFIG_VIRTIO_NET y\n#define LKL_HOST_CONFIG_VIRTIO_BLK y\n' \
 	>"$OUT/include/lkl_autoconf.h"
 
-CPU=$(sed -n 's/^SWITCH2_CPU[[:space:]]*:=[[:space:]]*//p' "$LIBNX/switch2_cpu.mk")
 ARCH="$CPU -mtp=soft -fPIE"
-# The arena spans the stack region and the alias region, wherever this
-# launch put them: 512 GB, the whole 39-bit address space (Phase 4: with
-# 256 GB a launch put them 392 GB apart and nothing could run). gmem's page
-# table is one byte per page of it: 128 MB of the NRO's bss.
-CFLAGS="-g -O2 -ffunction-sections $ARCH -D__SWITCH__ -D__SWITCH2__ -DGX_ARENA_SIZE=(512UL<<30) \
+CFLAGS="-g -O2 -ffunction-sections $ARCH $PLATFORM -DGX_ARENA_SIZE=$ARENA \
 	-I$LIBNX/include -I$PORTLIBS2/include -I$PORTLIBS/include -I$OUT/include -I$SRC/gx/nx -I$SRC/gx \
 	-I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform -I$ROOT/host/gui -I$ROOT/host/gui/nx \
 	-iquote $OUT/lkl"
 WARN_UP="-Wall"
 WARN_OURS="-Wall -Wextra -Werror -Wno-unused-parameter"
 
-echo "== ttr-nx2.nro ($COMMIT)"
+echo "== Toontown-Rewritten-NX.nro for the $CONSOLE ($COMMIT)"
 objs=()
 cc_one() {   # cc_one <warnings> <source> [extra flags...]
 	local o
@@ -74,7 +106,7 @@ cc_one() {   # cc_one <warnings> <source> [extra flags...]
 for f in tramp.S gmem.c gelf.c gsys.c nat.c; do
 	cc_one "$WARN_UP" "$SRC/gx/$f"
 done
-cc_one "$WARN_UP" "$SRC/gx/hostfs_nx.c" '-DGX_HOSTFS_DIR="/switch/ttr-nx2"'
+cc_one "$WARN_UP" "$SRC/gx/hostfs_nx.c" '-DGX_HOSTFS_DIR="/switch/Toontown-Rewritten-NX"'
 cc_one "$WARN_UP" "$SRC/nro/source/nx_host.c"
 for f in iomem.c jmp_buf.c utils.c virtio.c virtio_net.c virtio_blk.c net.c fs.c; do
 	cc_one "-w" "$OUT/lkl/$f"
@@ -99,11 +131,11 @@ cc_one "-w -ffp-contract=off" "$ROOT/host/gui/tk_stb.c"
 cc_one "-w -std=c99" "$ROOT/host/gui/third_party/qrcodegen/qrcodegen.c"
 cc_one "-w" "$OUT/obj/font_data.c"
 # shellcheck disable=SC2086
-${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/ttr-nx2.map" -Wl,--wrap=lkl_syscall \
-	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" -lEGL -lkaihen -lounce_core -lm -o "$OUT/ttr-nx2.elf"
-nacptool --create "TTR NX2 (unofficial)" "TTR NX2 contributors" "0.8.0" "$OUT/ttr-nx2.nacp"
+${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/Toontown-Rewritten-NX.map" -Wl,--wrap=lkl_syscall \
+	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" $LIBS -o "$OUT/Toontown-Rewritten-NX.elf"
+nacptool --create "Toontown-Rewritten-NX (unofficial)" "Toontown-Rewritten-NX contributors" "0.8.0" "$OUT/Toontown-Rewritten-NX.nacp"
 # No icon: rule 8 (no artwork that is not the project's own).
-elf2nro "$OUT/ttr-nx2.elf" "$OUT/ttr-nx2.nro" --nacp="$OUT/ttr-nx2.nacp"
+elf2nro "$OUT/Toontown-Rewritten-NX.elf" "$OUT/Toontown-Rewritten-NX.nro" --nacp="$OUT/Toontown-Rewritten-NX.nacp"
 cp "$ROOT/build/rootfs/rootfs.ext4" "$OUT/rootfs.ext4"
-ls -la "$OUT/ttr-nx2.nro" "$OUT/rootfs.ext4"
-sha256sum "$OUT/ttr-nx2.nro" "$OUT/rootfs.ext4" | sed "s|$OUT/||"
+ls -la "$OUT/Toontown-Rewritten-NX.nro" "$OUT/rootfs.ext4"
+sha256sum "$OUT/Toontown-Rewritten-NX.nro" "$OUT/rootfs.ext4" | sed "s|$OUT/||"

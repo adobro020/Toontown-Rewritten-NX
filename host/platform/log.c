@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the host log and its redaction filter. See log.h.
+// Toontown-Rewritten-NX (unofficial) - the host log and its redaction filter. See log.h.
 #include "log.h"
 
 #include <ctype.h>

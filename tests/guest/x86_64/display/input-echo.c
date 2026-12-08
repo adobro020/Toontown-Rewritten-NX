@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - x86-64 input test (Phase 8): prints every key,
+// Toontown-Rewritten-NX (unofficial) - x86-64 input test (Phase 8): prints every key,
 // button, pointer and window event it gets, as the engine's Panda3D window
 // reads them (XLookupKeysym for the key, Xutf8LookupString with an input
 // context for the text), and draws them: a bar per event and a cross at the

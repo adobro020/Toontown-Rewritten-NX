@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the firmware identity a program reads (ADR 0030):
+// Toontown-Rewritten-NX (unofficial) - the firmware identity a program reads (ADR 0030):
 // LKL's SMBIOS table names gx as the system, as a virtual machine's names
 // its hypervisor, and holds no identifier.
-//   - sys_vendor and bios_vendor "TTR NX2 (unofficial)", product_name and
+//   - sys_vendor and bios_vendor "Toontown-Rewritten-NX (unofficial)", product_name and
 //     bios_version "gx";
 //   - no product_uuid (the table's UUID is all zero: none), no serial
 //     number, no board.
@@ -47,9 +47,9 @@ static int absent(const char *name)
 
 int main(void)
 {
-	check(is("sys_vendor", "TTR NX2 (unofficial)"), "sys_vendor is \"TTR NX2 (unofficial)\"");
+	check(is("sys_vendor", "Toontown-Rewritten-NX (unofficial)"), "sys_vendor is \"Toontown-Rewritten-NX (unofficial)\"");
 	check(is("product_name", "gx"), "product_name is \"gx\"");
-	check(is("bios_vendor", "TTR NX2 (unofficial)"), "bios_vendor is \"TTR NX2 (unofficial)\"");
+	check(is("bios_vendor", "Toontown-Rewritten-NX (unofficial)"), "bios_vendor is \"Toontown-Rewritten-NX (unofficial)\"");
 	check(is("bios_version", "gx"), "bios_version is \"gx\"");
 	check(absent("product_uuid"), "no product_uuid");
 	check(is("product_serial", ""), "no serial number");

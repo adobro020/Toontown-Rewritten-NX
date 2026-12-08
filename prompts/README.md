@@ -1,4 +1,4 @@
-# TTR NX2 — prompt pack for Claude Code
+# Toontown-Rewritten-NX — prompt pack for Claude Code
 
 Prompts for Claude Opus 5.5 in Claude Code to build an unofficial Toontown
 Rewritten client for Nintendo Switch 2 under kaiHEN: the original x86-64
@@ -29,7 +29,7 @@ Researched and written 2026-11-24.
 
 ## How to use it
 
-1. Make this folder the root of the new project (rename it `ttr-nx2` and run
+1. Make this folder the root of the new project (rename it `Toontown-Rewritten-NX` and run
    `git init`), or copy its contents into an empty repository.
 2. Start Claude Code there with Opus 5.5:
 

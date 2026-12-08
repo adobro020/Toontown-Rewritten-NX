@@ -26,9 +26,12 @@ LOGS=$ROOT/build/bench/logs/python-$MODE
 TIMEOUT=${TIMEOUT:-300}
 PY=/opt/python/bin/python3.12
 case $MODE in
-plain) X= ;;
+plain) X='' ;;
 nx2like) X=-x ;;
-*) echo "python.sh: plain or nx2like" >&2; exit 2 ;;
+# The Switch 1 (ADR 0032): nx2-like, on a Cortex-A57 under qemu-user with the
+# Switch 1's memory and its three cores (tests/bench/gx-a57.sh, docker/bench-nx1).
+nx1like) X="-x -c 3" GX=$ROOT/tests/bench/gx-a57.sh TIMEOUT=$((TIMEOUT * 4)) ;;
+*) echo "python.sh: plain, nx2like or nx1like" >&2; exit 2 ;;
 esac
 for f in "$GX" "$IMG"; do
 	[ -e "$f" ] || { echo "python.sh: no $f (make bench-build rootfs)" >&2; exit 2; }
@@ -86,7 +89,7 @@ for t in "${tests[@]}"; do
 		note "  --  py-live: in the list only (one TTR request per run)"
 		continue
 	fi
-	run "py-$t" 0 '\] PASS$' "$IMG" "$PY" "/opt/ttr-nx2/tests/t_$t.py"
+	run "py-$t" 0 '\] PASS$' "$IMG" "$PY" "/opt/Toontown-Rewritten-NX/tests/t_$t.py"
 done
 echo "== python $MODE: the console's list in one process (runlist.c)"
 n=${#tests[@]}

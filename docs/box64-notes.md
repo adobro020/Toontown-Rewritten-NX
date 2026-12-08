@@ -204,7 +204,7 @@ copy of the tag and refuses a patch without its `Why:` paragraph and
 |---|---|---|
 | `/proc/cpuinfo` | Box64 (`my_open()` builds its own from `box64_sysinfo`) over gx's (patch 0015: one arm64 entry per announced processor) | 6 processors, "Unknown CPU" |
 | `sysconf(_SC_NPROCESSORS_ONLN)`, `sched_getaffinity` | native glibc → `/sys/devices/system/cpu/online` (gx's tmpfs, `gx_set_cpus()`); gx | 6 (the console's cores; `-c 6` on the bench) |
-| `/proc/self/exe` | Box64 (`my_open()`/`my_readlink`, the x86 program's path) | `/opt/ttr-nx2/tests/x86_64/sysinfo` |
+| `/proc/self/exe` | Box64 (`my_open()`/`my_readlink`, the x86 program's path) | `/opt/Toontown-Rewritten-NX/tests/x86_64/sysinfo` |
 | `/proc/self/cmdline` | Box64 (`shm_open` of `box64_tmpcmdline`: a file in LKL's `/dev/shm` tmpfs, not shared memory) | the x86 command line |
 | `/proc/self/maps` | Box64 (rewrites the native map with the x86 images' names) over gx's (patch 0015) | the guest's address space |
 | `prctl(PR_SET_NAME/GET_NAME)` | LKL | works |

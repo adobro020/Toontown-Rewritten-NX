@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the guest network card's address, one per install
+// Toontown-Rewritten-NX (unofficial) - the guest network card's address, one per install
 // (ADR 0028). gx's NAT used to give every guest QEMU's default address,
 // 52:54:00:12:34:56, which programs read as the machine's card: every
 // console running this project looked like the same device. Now each

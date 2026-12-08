@@ -1,5 +1,5 @@
 # Phase 5 console test list (docs/hardware/phase-05-checklist.md): run by
-# ttr-nx2.nro from /etc/console.txt of rootfs.ext4, in one process
+# Toontown-Rewritten-NX.nro from /etc/console.txt of rootfs.ext4, in one process
 # (runtime/ext/runlist.c). The adapter, unmodified launcher inside, against the
 # fake TTR API on the Mac (make adapter-console writes data/nx2-test/: the
 # redirect, its CA and the script). The host answers the adapter by the script
@@ -7,4 +7,4 @@
 # the fixture with its 200 MB file into cache/nx2-test/game (emptied first),
 # every SHA-1 checked by the launcher's patcher, the handoff, and the stub
 # engine started by execve in the interpreter's place.
-adapter-flow @/mnt/data/nx2-test/adapter-flow.script NX2_ENGINE_EXEC=/opt/ttr-nx2/tests/stub-engine NX2_GAME=/mnt/cache/nx2-test/game /opt/python/bin/python3.12 /opt/ttr-nx2/adapter/nx2_launcher.py --test-redirect /mnt/data/nx2-test/redirect.json
+adapter-flow @/mnt/data/nx2-test/adapter-flow.script NX2_ENGINE_EXEC=/opt/Toontown-Rewritten-NX/tests/stub-engine NX2_GAME=/mnt/cache/nx2-test/game /opt/python/bin/python3.12 /opt/Toontown-Rewritten-NX/adapter/nx2_launcher.py --test-redirect /mnt/data/nx2-test/redirect.json

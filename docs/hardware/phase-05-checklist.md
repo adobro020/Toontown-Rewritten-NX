@@ -6,7 +6,7 @@ the Mac **on the same Wi-Fi** as the console, with OunceShell's FTP reachable
 (`tools/console.local`). **About 500 MB free on the SD card** during the run
 (the 200 MB download and its decompressed copy at once).
 
-What runs: `ttr-nx2.nro` (a test build, not the app: **TTR NX2 adapter tests
+What runs: `Toontown-Rewritten-NX.nro` (a test build, not the app: **Toontown-Rewritten-NX adapter tests
 (unofficial)** in hbmenu) starts Linux as a library, mounts the new
 `rootfs.ext4` read-only and `data/`, `game/` and `cache/` of its folder, then
 runs **the launcher adapter**: the unmodified Simple TTR Launcher, driven over
@@ -23,8 +23,8 @@ the protocol by the build itself following a script, which:
    server and play-cookie variables reached it (never their values), its
    working directory, and how many threads and how much memory are left.
 
-Everything goes to `sdmc:/switch/ttr-nx2/logs/runtime.log`. It touches nothing
-outside `sdmc:/switch/ttr-nx2/`. **TTR's real servers: no request at all**
+Everything goes to `sdmc:/switch/Toontown-Rewritten-NX/logs/runtime.log`. It touches nothing
+outside `sdmc:/switch/Toontown-Rewritten-NX/`. **TTR's real servers: no request at all**
 (the adapter's test redirection sends TTR's host names to the Mac and refuses
 everything else).
 
@@ -36,7 +36,7 @@ everything else).
   reads and writes its own folder; the risk of running homebrew at all is
   yours. A console used for homebrew may lose access to Nintendo's online
   services.
-- **Start the game fresh, and start `ttr-nx2.nro` first** (the kernel's record
+- **Start the game fresh, and start `Toontown-Rewritten-NX.nro` first** (the kernel's record
   store is shared with hbmenu and OunceShell).
 - The build **cannot return to hbmenu**: when it is done, + closes the game
   (C9).
@@ -49,7 +49,7 @@ everything else).
 
 ## 1. Build (Mac)
 
-1. `make nro`. It ends with two `sha256` lines (`ttr-nx2.nro` and
+1. `make nro`. It ends with two `sha256` lines (`Toontown-Rewritten-NX.nro` and
    `rootfs.ext4`). Note the commit: `git rev-parse --short=12 HEAD`.
 
 ## 2. The fake TTR API (Mac, first terminal)
@@ -80,13 +80,13 @@ everything else).
    ```
 
    It uploads the NRO, the root, and `data/nx2-test/` (the fake API's address,
-   its CA file, the script), all under `sdmc:/switch/ttr-nx2/`.
+   its CA file, the script), all under `sdmc:/switch/Toontown-Rewritten-NX/`.
 
 ## 4. Handheld run
 
 1. Close OunceShell and **close the game** (HOME, then close). Start the game
    again holding R, so the process is fresh, and go to hbmenu.
-2. Start **TTR NX2 adapter tests (unofficial)**. The screen shows the commit
+2. Start **Toontown-Rewritten-NX adapter tests (unofficial)**. The screen shows the commit
    and `Running`.
 3. Wait for `tests done: N passed, M failed, of 1`. The bench takes about
    2 s with an 8 MB file; on the console expect one to two minutes (the
@@ -103,7 +103,7 @@ HOME and close the game.
    (`fake TTR API: N requests served; big file asked 1 time(s); login done:
    True; unexpected: none`).
 2. Start the game holding R again, hbmenu, **OunceShell** (FTP screen).
-3. On the Mac: `make logs`. It copies `sdmc:/switch/ttr-nx2/logs/` into
+3. On the Mac: `make logs`. It copies `sdmc:/switch/Toontown-Rewritten-NX/logs/` into
    `build/console-logs/<date>/`.
 4. Tell me it is there, with the lines from 4.3 and 5.1 and anything odd. I
    read the whole log and compare it with the bench's run of the same list
@@ -123,7 +123,7 @@ fake API) only reaches the stub engine's environment. The Mac's address is in
 | login | `drive adapter-flow: step … expect prompt: ok` for username and password; `Requesting login...`, `Login successful!` |
 | download | `fd4: {"type":"progress","stage":"download","file":"nx2-big.bin",…}` up to `done` = `total` (the script expects that exact line); the time from the first to the last gives the Wi-Fi rate, the decompress events the card's bz2 rate |
 | hashes | the patcher lets the game start only after every compressed and decompressed SHA-1 matched: the `handoff` line is the proof |
-| handoff | `fd4: {"type":"handoff",…,"interpreter":{"threads":…,"committed":…}}`, then `gx: execve /opt/ttr-nx2/tests/stub-engine` |
+| handoff | `fd4: {"type":"handoff",…,"interpreter":{"threads":…,"committed":…}}`, then `gx: execve /opt/Toontown-Rewritten-NX/tests/stub-engine` |
 | engine | `stub-engine: TTR_GAMESERVER present, TTR_PLAYCOOKIE present`, working directory the install directory, **1 guest thread** and far less memory committed than the interpreter had; `PASS` |
 | verdict | `drive adapter-flow: script done (12 of 12 steps)`, `tests done: 1 passed, 0 failed, of 1` |
 | rule 4 | no `[REDACTED]` and no fixture password in the log; `budgets after the program:` kernel blocks under 8,000 |

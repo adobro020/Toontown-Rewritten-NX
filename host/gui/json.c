@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - a small JSON reader and writer (see json.h).
+// Toontown-Rewritten-NX (unofficial) - a small JSON reader and writer (see json.h).
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

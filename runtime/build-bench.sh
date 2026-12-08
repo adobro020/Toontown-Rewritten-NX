@@ -99,7 +99,7 @@ size_kb=$(( $(du -sk "$OUT/root" | cut -f1) * 2 + 8192 ))
 # (sparse_super2, num_backup_sb=0: mke2fs stamps them with the real time and
 # debugfs below only sets the primary).
 find "$OUT/root" -exec touch -h -d @0 {} +
-E2FSPROGS_FAKE_TIME=0 mke2fs -q -t ext4 -L ttr-nx2-test -U 6f2a1c4e-5d3b-4a7e-9c1f-0b8d2e7a4c15 \
+E2FSPROGS_FAKE_TIME=0 mke2fs -q -t ext4 -L Toontown-Rewritten-NX-test -U 6f2a1c4e-5d3b-4a7e-9c1f-0b8d2e7a4c15 \
 	-O sparse_super2 \
 	-E root_owner=0:0,hash_seed=3c9e7b21-8f4d-4e6a-a2b5-1d7c9f0e3b48,num_backup_sb=0 -d "$OUT/root" \
 	"$OUT/test-rootfs.ext4" "${size_kb}k"

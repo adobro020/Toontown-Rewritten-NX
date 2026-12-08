@@ -2,7 +2,7 @@
 
 aarch64 Linux code that runs inside gx.
 
-- `adapter/` (Python, in the image at `/opt/ttr-nx2/adapter`, on every guest
+- `adapter/` (Python, in the image at `/opt/Toontown-Rewritten-NX/adapter`, on every guest
   interpreter's path):
   - `nx2_runtime.py` — the runtime policy, set up by `sitecustomize.py` at
     every start: no processes (C7), loudly (`ProcessesUnsupported`).

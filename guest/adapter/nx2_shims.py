@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the runtime substitutions that put the unmodified
+"""Toontown-Rewritten-NX (unofficial): the runtime substitutions that put the unmodified
 Simple TTR Launcher behind the protocol (docs/protocol.md).
 
 Every substitution is a name the launcher looks up at run time, listed in
@@ -135,7 +135,7 @@ class Config:
         return cls(data=env.get("NX2_DATA", "/mnt/data"),
                    game=env.get("NX2_GAME", "/mnt/game"),
                    cache=env.get("NX2_CACHE", "/mnt/cache"),
-                   launcher_dir=env.get("NX2_LAUNCHER_DIR", "/opt/ttr-nx2/launcher"),
+                   launcher_dir=env.get("NX2_LAUNCHER_DIR", "/opt/Toontown-Rewritten-NX/launcher"),
                    exec_target=env.get("NX2_ENGINE_EXEC", "/usr/bin/box64"),
                    workers=workers,
                    space_check=env.get("NX2_SPACE_CHECK", "1") != "0")
@@ -379,7 +379,7 @@ class Shims:
 
     def _subprocess_module(self) -> types.ModuleType:
         import subprocess as real
-        mod = types.ModuleType("subprocess", "launcher's subprocess: TTR NX2 handoff")
+        mod = types.ModuleType("subprocess", "launcher's subprocess: Toontown-Rewritten-NX handoff")
         for name in ("DEVNULL", "STDOUT", "PIPE", "CompletedProcess", "CalledProcessError",
                      "SubprocessError", "TimeoutExpired"):
             setattr(mod, name, getattr(real, name))
@@ -552,7 +552,7 @@ class Shims:
         already; on the Mac (the unit tier) upstream would pick the macOS
         app and macOS files."""
         real = sys.modules[name]
-        mod = types.ModuleType(name, f"the launcher's {name}: always Linux (TTR NX2)")
+        mod = types.ModuleType(name, f"the launcher's {name}: always Linux (Toontown-Rewritten-NX)")
         mod.__getattr__ = lambda attr: getattr(real, attr)  # type: ignore[attr-defined]
         for k, v in attrs.items():
             setattr(mod, k, v)

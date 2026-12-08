@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the bench's model of kaiHEN's staged JIT (Phase 10,
+// Toontown-Rewritten-NX (unofficial) - the bench's model of kaiHEN's staged JIT (Phase 10,
 // docs/jit-design.md §11), the platform half of host/bridge/jit.c.
 //
 // What the console does, and how the bench does the same:

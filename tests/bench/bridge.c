@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the hostcall bridge skeleton (work item 6): the ABI,
+// Toontown-Rewritten-NX (unofficial) - the hostcall bridge skeleton (work item 6): the ABI,
 // a ping per namespace, a log line (with a secret in it that the host's
 // redaction filter must remove: the bench script checks the log), sys.info,
 // and an unknown function answered with ENOSYS.

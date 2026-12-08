@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - unit test of gx/nat.c as the project patches it
+// Toontown-Rewritten-NX (unofficial) - unit test of gx/nat.c as the project patches it
 // (runtime/patches, 0019 and 0020): with frames queued for the kernel and a kernel
 // that takes none (its receive ring full), nat_poll() must wait before it
 // says "RX" again, not answer at once. It answered at once, and on the

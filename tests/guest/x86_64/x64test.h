@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the x86-64 tests' checks (Phase 7). Each test
+// Toontown-Rewritten-NX (unofficial) - the x86-64 tests' checks (Phase 7). Each test
 // prints one line per check that fails ("FAIL ...") and, at the end,
 // "PASS" if none did: the bench and the console's list judge a program by
 // its exit status and that last line (tests/bench/box64.sh, runlist.c).

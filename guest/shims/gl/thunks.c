@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the GL functions of libGL.so.1 (thunks.h): one stub
+// Toontown-Rewritten-NX (unofficial) - the GL functions of libGL.so.1 (thunks.h): one stub
 // per function of gl_list.h (gen_list.py), its slot filled from the host when
 // the library is loaded, and the spare stubs of glXGetProcAddress.
 //

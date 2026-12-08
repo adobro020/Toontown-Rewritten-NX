@@ -65,5 +65,5 @@ first console run.
 The system resource counter is a high-water mark for the **game process**,
 not for one program. Sessions 1–3 ran in one process and it read full from
 session 2 on; the new process of session 4 started at about 320 KB. hbmenu,
-OunceShell and anything started before `ttr-nx2.nro` share that 2 MB pool
+OunceShell and anything started before `Toontown-Rewritten-NX.nro` share that 2 MB pool
 with it. Starting the app first after a fresh game launch leaves the most.

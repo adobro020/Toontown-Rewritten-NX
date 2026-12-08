@@ -7,7 +7,7 @@ Subject: [PATCH] nat: wait when the kernel takes no frames, instead of asking
 Why: nat_poll() said "RX" whenever frames were queued for the kernel, and
 LKL's virtio-net poll thread then hands them over only into the receive
 buffers the kernel has posted. With the ring full it took none and asked
-again at once: the device's thread ran without end. On TTR NX2's console
+again at once: the device's thread ran without end. On Toontown-Rewritten-NX's console
 (Horizon does not share a processor between threads of one priority, and
 the kernel's threads are all at 0x2C) the kernel's thread that refills the
 ring never ran again, and every download stopped at once with the login
@@ -49,7 +49,7 @@ index 2b80988..7eaa4f1 100644
 +			 * once made the device's thread run without end, and on
 +			 * a console that does not share a processor between
 +			 * threads of one priority, the kernel's thread that
-+			 * refills the ring never ran again (TTR NX2's console:
++			 * refills the ring never ran again (Toontown-Rewritten-NX's console:
 +			 * every download stopped at once). It waits instead,
 +			 * as long as the shortest sleep, and asks again. */
 +			struct timespec ms = { 0, 1000000 };

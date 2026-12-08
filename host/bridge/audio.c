@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the audio namespace of the bridge (Phase 8, ADR 0016):
+// Toontown-Rewritten-NX (unofficial) - the audio namespace of the bridge (Phase 8, ADR 0016):
 // streams of int16 stereo frames at 48 kHz from the guest's libasound.so.2,
 // added together for the device (the console's audio out, the bench's file
 // sink), which asks for frames from its own thread (audio_service_mix).

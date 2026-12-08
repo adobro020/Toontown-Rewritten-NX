@@ -9,7 +9,7 @@ action, mask or stack read its own uninitialised buffer. Box64's
 sigaction() converts its native struct back for the x86 program, so TTR's
 engine found stack garbage as a signal's current handler; with the
 recompiler's stack layout that garbage made its Python raise and the
-engine panic as it started its first download (TTR NX2 Phase 11: bench
+engine panic as it started its first download (Toontown-Rewritten-NX Phase 11: bench
 and console, then code 122 on the console). Signals are still never
 delivered (C9); gx now keeps each signal's action (arm64 layout: handler,
 flags, restorer, 8-byte mask) and each thread's blocked mask and

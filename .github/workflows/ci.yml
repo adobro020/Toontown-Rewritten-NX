@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# CI for TTR NX2. Branch protection on main requires every job here.
+# CI for Toontown-Rewritten-NX. Branch protection on main requires every job here.
 # Third-party actions are pinned by commit; tools are checked by SHA-256.
 name: ci
 
@@ -126,7 +126,7 @@ jobs:
           if-no-files-found: error
 
   bench-arm64:
-    name: gx bench, nx2-like and ttr-nx2.nro (arm64)
+    name: gx bench, nx2-like and Toontown-Rewritten-NX.nro, Switch 2 and 1 (arm64)
     # Native arm64: the bench runs gx and its guests without qemu-user, as on
     # the Mac (ADR 0008). The devkit image is multi-arch, so the console
     # build runs here too (it needs the guest's root, make rootfs).
@@ -166,6 +166,11 @@ jobs:
         run: make test-nx2like
       - name: Console test build
         run: make nro
+      # The Switch 1's (ADR 0032), with the check that nothing in it is
+      # beyond the Cortex-A57. Its qemu suites (make test-nx1like) run on
+      # the Mac: under qemu-user they take longer than this job may.
+      - name: Console test build, Switch 1
+        run: make nro1
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -174,11 +179,18 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ttr-nx2-phase7
+          name: Toontown-Rewritten-NX-phase7
           path: |
-            build/nx/ttr-nx2.nro
+            build/nx/Toontown-Rewritten-NX.nro
             build/nx/rootfs.ext4
             build/rootfs/size.txt
             build/rootfs/debian-packages.lock
             build/rootfs/python-packages.txt
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Toontown-Rewritten-NX-switch1
+          path: |
+            build/nx1/Toontown-Rewritten-NX.nro
+            build/nx1/rootfs.ext4
           if-no-files-found: error

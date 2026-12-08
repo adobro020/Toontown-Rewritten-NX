@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - libX11.so.6 for the guest (Phase 8, ADR 0017): what
+// Toontown-Rewritten-NX (unofficial) - libX11.so.6 for the guest (Phase 8, ADR 0017): what
 // an X11 program (TTREngine's Panda3D window, our test programs) asks of
 // Xlib, answered without an X server. Box64 wraps the x86-64 program's
 // libX11.so.6 to this aarch64 library.
@@ -466,7 +466,7 @@ EXPORT Display *XOpenDisplay(const char *name)
 	d->fd = open("/dev/null", O_RDONLY | O_CLOEXEC);
 	d->proto_major_version = 11;
 	d->proto_minor_version = 0;
-	d->vendor = "ttr-nx2 (unofficial)";
+	d->vendor = "Toontown-Rewritten-NX (unofficial)";
 	d->resource_base = FIRST_ID;
 	d->resource_mask = 0x1fffff;
 	d->byte_order = LSBFirst;
@@ -505,7 +505,7 @@ EXPORT Display *XOpenDisplay(const char *name)
 	UNLOCK();
 	if (!said) {
 		said = 1;
-		nx2x_log("libX11 (ttr-nx2 shim): display :0, one screen %dx%d", screen_w, screen_h);
+		nx2x_log("libX11 (Toontown-Rewritten-NX shim): display :0, one screen %dx%d", screen_w, screen_h);
 	}
 	return (Display *)d;
 }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): what the adapter relies on in the pinned Simple TTR
+"""Toontown-Rewritten-NX (unofficial): what the adapter relies on in the pinned Simple TTR
 Launcher, as data.
 
 One table, two readers:

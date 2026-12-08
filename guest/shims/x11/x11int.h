@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
 //
-// TTR NX2 (unofficial) - the inside of the guest's libX11.so.6 (Phase 8,
+// Toontown-Rewritten-NX (unofficial) - the inside of the guest's libX11.so.6 (Phase 8,
 // ADR 0017). One display, one screen whose size is the console's, windows
 // that all fill it, and events made from the host's input service.
 #pragma once

@@ -40,8 +40,8 @@ def make_certs(directory: Path, hostnames: list[str]) -> CertFiles:
     ca_key = ec.generate_private_key(ec.SECP256R1())
     ca_cert = (
         x509.CertificateBuilder()
-        .subject_name(_name("ttr-nx2 fake API test CA"))
-        .issuer_name(_name("ttr-nx2 fake API test CA"))
+        .subject_name(_name("Toontown-Rewritten-NX fake API test CA"))
+        .issuer_name(_name("Toontown-Rewritten-NX fake API test CA"))
         .public_key(ca_key.public_key())
         .serial_number(x509.random_serial_number())
         .not_valid_before(start)

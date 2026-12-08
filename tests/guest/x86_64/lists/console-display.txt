@@ -5,11 +5,11 @@
 # data/nx2-test/frames/ for the checklist (five of them). input-echo waits up to 3 minutes
 # for the checklist's presses and ends with + (Escape); audio-stream plays
 # five minutes (the underrun criterion); mini-loop runs a minute.
-gl-triangle  NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-triangle NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-triangle
-gl-scene     NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-scene NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-scene
-gl-shader    NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-shader NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-shader
-gl-rtt       NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-rtt NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/gl-rtt
-audio-tone   /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/audio tone
-input-echo   /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/input-echo --seconds 180
-mini-loop    NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/mini-loop NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/mini-loop 60
-audio-stream /usr/bin/box64 /opt/ttr-nx2/tests/x86_64/audio stream 300
+gl-triangle  NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-triangle NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-triangle
+gl-scene     NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-scene NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-scene
+gl-shader    NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-shader NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-shader
+gl-rtt       NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/gl-rtt NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/gl-rtt
+audio-tone   /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/audio tone
+input-echo   /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/input-echo --seconds 180
+mini-loop    NX2_GL_CAPTURE=/mnt/data/nx2-test/frames/mini-loop NX2_GL_CAPTURE_FRAMES=3 /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/mini-loop 60
+audio-stream /usr/bin/box64 /opt/Toontown-Rewritten-NX/tests/x86_64/audio stream 300

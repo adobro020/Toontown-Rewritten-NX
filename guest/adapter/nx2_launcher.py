@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0-only
-"""TTR NX2 (unofficial): the launcher adapter's main program.
+"""Toontown-Rewritten-NX (unofficial): the launcher adapter's main program.
 
-    python3.12 /opt/ttr-nx2/adapter/nx2_launcher.py [--test-redirect CONFIG]
+    python3.12 /opt/Toontown-Rewritten-NX/adapter/nx2_launcher.py [--test-redirect CONFIG]
 
 Runs the unmodified Simple TTR Launcher (launcher.Launcher, patcher, encrypt,
 helper; never main.py) with every terminal call site replaced (nx2_shims),
@@ -449,7 +449,7 @@ class Adapter:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="TTR NX2 launcher adapter (unofficial)")
+    parser = argparse.ArgumentParser(description="Toontown-Rewritten-NX launcher adapter (unofficial)")
     parser.add_argument("--test-redirect", metavar="CONFIG",
                         help="debug builds: send TTR's host names to a fake server")
     args = parser.parse_args(argv)

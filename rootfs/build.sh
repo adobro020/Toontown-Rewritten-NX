@@ -8,7 +8,7 @@
 #   /opt/python        CPython 3.12 for aarch64-unknown-linux-gnu, the stripped
 #                      python-build-standalone build (rootfs/pins.env), with the
 #                      launcher's packages as wheels (rootfs/requirements.lock)
-#   /opt/ttr-nx2       our guest code (guest/adapter), the guest tests
+#   /opt/Toontown-Rewritten-NX       our guest code (guest/adapter), the guest tests
 #                      (tests/guest/python), the stub engine (tests/stub-engine)
 #                      and the launcher's source, unmodified
 #   /usr/bin/box64     Box64 for aarch64 with its recompiler on staged JIT
@@ -17,7 +17,7 @@
 #                      /etc/box64-interpreter.box64rc (the interpreter), and
 #                      the x86-64 libraries it emulates
 #                      (/usr/lib/box64-x86_64-linux-gnu); the x86-64 test
-#                      programs in /opt/ttr-nx2/tests/x86_64 (built by
+#                      programs in /opt/Toontown-Rewritten-NX/tests/x86_64 (built by
 #                      `make x86-tests` in docker/ref-amd64)
 #   /usr/lib/aarch64-linux-gnu  Phase 8's shims (guest/shims/build.sh): libX11
 #                      and its extension libraries, libGL (also libGLX,
@@ -50,7 +50,7 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 export SOURCE_DATE_EPOCH LC_ALL=C TZ=UTC
 OUT=$ROOT/build/rootfs
 DL=$ROOT/build/rootfs-downloads
-STAGE=${STAGE:-/tmp/ttr-nx2-rootfs}
+STAGE=${STAGE:-/tmp/Toontown-Rewritten-NX-rootfs}
 PY=/opt/python/bin/python3.12
 SITE=/opt/python/lib/python3.12/site-packages
 SNAP=http://snapshot.debian.org/archive
@@ -155,17 +155,17 @@ rm -rf "$STAGE/tmp/wheels"
 rm -f "$STAGE"/opt/python/bin/pip*
 
 # ---------- our code ----------
-step "/opt/ttr-nx2: adapter, guest tests, the launcher (unmodified)"
-mkdir -p "$STAGE/opt/ttr-nx2/adapter" "$STAGE/opt/ttr-nx2/tests" "$STAGE/opt/ttr-nx2/launcher"
+step "/opt/Toontown-Rewritten-NX: adapter, guest tests, the launcher (unmodified)"
+mkdir -p "$STAGE/opt/Toontown-Rewritten-NX/adapter" "$STAGE/opt/Toontown-Rewritten-NX/tests" "$STAGE/opt/Toontown-Rewritten-NX/launcher"
 # The adapter as the build carries it: NX2_BUILD=release leaves the test
 # redirection out (tools/stage_adapter.py; Phase 5). Test images are debug.
-python3 "$ROOT/tools/stage_adapter.py" --build "${NX2_BUILD:-debug}" "$STAGE/opt/ttr-nx2/adapter"
-cp "$ROOT"/tests/guest/python/*.py "$STAGE/opt/ttr-nx2/tests/"
+python3 "$ROOT/tools/stage_adapter.py" --build "${NX2_BUILD:-debug}" "$STAGE/opt/Toontown-Rewritten-NX/adapter"
+cp "$ROOT"/tests/guest/python/*.py "$STAGE/opt/Toontown-Rewritten-NX/tests/"
 # The stub engine the adapter's handoff starts in tests (Phase 5): links the
 # bridge for the runtime's counters. No -g, no build id: the same bytes.
 gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I"$ROOT/guest/shims" -Wl,--build-id=none \
 	"$ROOT/tests/stub-engine/stub_engine.c" -L"$STAGE/usr/lib" -lnx2host \
-	-o "$STAGE/opt/ttr-nx2/tests/stub-engine"
+	-o "$STAGE/opt/Toontown-Rewritten-NX/tests/stub-engine"
 # The code mapping count (tests/bench/jitcount.c) and the library it maps,
 # for the console list "jitlimit" (rootfs/lists/console-jitlimit.txt): how
 # many JIT mappings RO lets gx make after a kaiHEN update (ADR 0027). It
@@ -174,19 +174,19 @@ gcc -O2 -shared -fPIC -Wl,-soname,libjitprobe.so -Wl,--build-id=none \
 	"$ROOT/tests/bench/lib/jitprobe.c" -o "$STAGE/usr/lib/libjitprobe.so"
 gcc -O2 -std=gnu11 -Wall -Wextra -Werror -I"$ROOT/guest/shims" -Wl,--build-id=none \
 	"$ROOT/tests/bench/jitcount.c" -L"$STAGE/usr/lib" -lnx2host \
-	-o "$STAGE/opt/ttr-nx2/tests/jitcount"
+	-o "$STAGE/opt/Toontown-Rewritten-NX/tests/jitcount"
 # Every file of the pinned launcher except its text menu's start, as it is
 # (rule 3: the tree is the submodule's, byte for byte).
 for f in launcher.py patcher.py encrypt.py helper.py main.py LICENSE requirements.txt; do
-	cp "$ROOT/third_party/Simple-TTR-Launcher/$f" "$STAGE/opt/ttr-nx2/launcher/"
+	cp "$ROOT/third_party/Simple-TTR-Launcher/$f" "$STAGE/opt/Toontown-Rewritten-NX/launcher/"
 done
 # The pin, not git: this script runs as root over a checkout that is not
 # root's (CI), and git refuses such a repository ("dubious ownership"). The
 # guard rails check the pin against the submodule's commit.
-cp "$ROOT/third_party/launcher.pin" "$STAGE/opt/ttr-nx2/launcher/COMMIT"
+cp "$ROOT/third_party/launcher.pin" "$STAGE/opt/Toontown-Rewritten-NX/launcher/COMMIT"
 # Our adapter is on every guest interpreter's path, and its runtime policy
 # (nx2_runtime: no processes, C7) is set up at start by sitecustomize.
-echo /opt/ttr-nx2/adapter >"$STAGE$SITE/ttr-nx2.pth"
+echo /opt/Toontown-Rewritten-NX/adapter >"$STAGE$SITE/Toontown-Rewritten-NX.pth"
 cp "$ROOT/guest/adapter/sitecustomize.py" "$STAGE$SITE/sitecustomize.py"
 
 # ---------- Box64 (Phase 7) ----------
@@ -196,7 +196,7 @@ X86=$ROOT/build/x86_64
 [ -x "$B64/gx/box64" ] || { echo "rootfs: no $B64/gx/box64 (make box64-gx)" >&2; exit 1; }
 [ -e "$X86/.stamp" ] || { echo "rootfs: no x86-64 tests in $X86 (make x86-tests)" >&2; exit 1; }
 mkdir -p "$STAGE/usr/bin" "$STAGE/usr/lib/box64-x86_64-linux-gnu" "$STAGE/usr/share/doc/box64" \
-	"$STAGE/opt/ttr-nx2/tests/x86_64"
+	"$STAGE/opt/Toontown-Rewritten-NX/tests/x86_64"
 # Without its debugging sections and symbol table (the build's own copy
 # keeps them, for reading the bench's fault reports); its dynamic symbols,
 # which it looks itself up by, stay. The same bytes from the same build.
@@ -223,7 +223,7 @@ cp "$ROOT/third_party/box64/LICENSE" "$STAGE/usr/share/doc/box64/copyright"
 	echo "the exception's text: /usr/share/doc/libgcc-s1/copyright)."
 } >"$STAGE/usr/share/doc/box64/VERSION"
 # Modes set here: CI hands the programs over as an artifact, which keeps none.
-install -m 0755 "$X86"/* "$STAGE/opt/ttr-nx2/tests/x86_64/"
+install -m 0755 "$X86"/* "$STAGE/opt/Toontown-Rewritten-NX/tests/x86_64/"
 cp "$ROOT/tests/guest/x86_64/lists/console.txt" "$STAGE/etc/console-x86_64.txt"
 
 # ---------- display, audio and input (Phase 8) ----------
@@ -236,10 +236,10 @@ SHIMS=$(mktemp -d)
 rm -f "$STAGE"/usr/lib/aarch64-linux-gnu/libasound.so.2*
 cp -P "$SHIMS"/usr/lib/aarch64-linux-gnu/* "$STAGE/usr/lib/aarch64-linux-gnu/"
 rm -rf "$SHIMS"
-mkdir -p "$STAGE/etc/openal" "$STAGE/opt/ttr-nx2/tests/x86_64/display"
+mkdir -p "$STAGE/etc/openal" "$STAGE/opt/Toontown-Rewritten-NX/tests/x86_64/display"
 cp "$ROOT/guest/shims/alsa/alsoft.conf" "$STAGE/etc/openal/alsoft.conf"
 cp "$ROOT"/tests/guest/x86_64/display/*.script "$ROOT"/tests/guest/x86_64/display/*.expect \
-	"$STAGE/opt/ttr-nx2/tests/x86_64/display/"
+	"$STAGE/opt/Toontown-Rewritten-NX/tests/x86_64/display/"
 cp "$ROOT/tests/guest/x86_64/lists/console-display.txt" "$STAGE/etc/console-display.txt"
 cp "$ROOT/tests/guest/x86_64/lists/bench-display.txt" "$STAGE/etc/bench-display.txt"
 
@@ -261,7 +261,7 @@ echo "hosts: files dns" >"$STAGE/etc/nsswitch.conf"
 printf 'nameserver 10.0.2.3\noptions single-request\n' >"$STAGE/etc/resolv.conf"
 printf 'root:x:0:0:root:/mnt/data/home:/bin/false\n' >"$STAGE/etc/passwd"
 printf 'root:x:0:\n' >"$STAGE/etc/group"
-echo ttr-nx2 >"$STAGE/etc/hostname"
+echo Toontown-Rewritten-NX >"$STAGE/etc/hostname"
 # The console runs Phase 9's list (the login UI, then the game); Phase 6's
 # (the fake API, the stub engine) is console-gui.txt and Phase 5's scripted
 # flow console-flow.txt. The bench runs Phase 4's Python tests (bench.txt)
@@ -281,7 +281,7 @@ step "bytecode (unchecked-hash: the image is read-only and never stale)"
 # -S: no site, so no module being compiled is loaded in the compiler too
 # (marshal writes an object it holds more than once differently).
 in_root $PY -S -m compileall -q --invalidation-mode unchecked-hash \
-	/opt/python/lib/python3.12 /opt/ttr-nx2 >"$OUT/compileall.log" 2>&1 ||
+	/opt/python/lib/python3.12 /opt/Toontown-Rewritten-NX >"$OUT/compileall.log" 2>&1 ||
 	{ cat "$OUT/compileall.log" >&2; exit 1; }
 
 # ---------- checks ----------
@@ -311,7 +311,7 @@ size=$(stat -c %s "$OUT/rootfs.ext4")
 used=$(du -sk --apparent-size "$STAGE" | cut -f1)
 {
 	echo "image: $size bytes ($((size >> 20)) MiB), files $((used >> 10)) MiB"
-	for d in opt/python/lib/python3.12 opt/python/lib/python3.12/site-packages opt/python/bin usr/lib usr/share opt/ttr-nx2 usr/bin/box64 usr/lib/box64-x86_64-linux-gnu opt/ttr-nx2/tests/x86_64; do
+	for d in opt/python/lib/python3.12 opt/python/lib/python3.12/site-packages opt/python/bin usr/lib usr/share opt/Toontown-Rewritten-NX usr/bin/box64 usr/lib/box64-x86_64-linux-gnu opt/Toontown-Rewritten-NX/tests/x86_64; do
 		printf '  %-42s %6s KiB\n' "/$d" "$(du -sk --apparent-size "$STAGE/$d" | cut -f1)"
 	done
 	echo "sha256: $(sha256sum "$OUT/rootfs.ext4" | cut -d' ' -f1)"

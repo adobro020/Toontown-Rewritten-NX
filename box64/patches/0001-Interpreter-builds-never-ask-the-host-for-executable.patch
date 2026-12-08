@@ -1,5 +1,5 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
-From: ttr-nx2 <ttr-nx2@invalid>
+From: Toontown-Rewritten-NX <Toontown-Rewritten-NX@invalid>
 Date: Tue, 1 Dec 2026 00:00:00 +0000
 Subject: [PATCH] Interpreter builds never ask the host for executable memory
 
@@ -7,7 +7,7 @@ Why: a build without the dynamic recompiler never runs x86 code, nor any
 code it generated, on the host CPU: the interpreter only reads it. Yet it
 asked the host for PROT_EXEC on bridges (RWX), on x86 ELF segments and on
 every guest mprotect. Some hosts refuse memory that is writable and
-executable at once, or anonymous executable memory at all: TTR NX2's
+executable at once, or anonymous executable memory at all: Toontown-Rewritten-NX's
 host (Horizon under kaiHEN, run through the gx guest executor) ends or
 refuses such a request (its constraint C2). HOST_PROT() drops PROT_EXEC
 from what the host is asked when DYNAREC is off; Box64's own protection

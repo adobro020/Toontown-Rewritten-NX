@@ -80,7 +80,7 @@ vmType: vz
 mountType: virtiofs
 mounts:
   # ...any mounts you already had stay as they are...
-  - location: /Users/<you>/Downloads/ttr-nx2   # added
+  - location: /Users/<you>/Downloads/Toontown-Rewritten-NX   # added
     writable: true
 ```
 
@@ -98,8 +98,8 @@ folder is in their file-sharing list. `make doctor` checks it
 ## 5. Clone and check
 
 ```bash
-git clone --recurse-submodules <repository URL> ttr-nx2
-cd ttr-nx2
+git clone --recurse-submodules <repository URL> Toontown-Rewritten-NX
+cd Toontown-Rewritten-NX
 make hooks
 make doctor
 ```

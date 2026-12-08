@@ -13,7 +13,7 @@ int main(void)
     PadState pad;
     padInitializeDefault(&pad);
 
-    printf("TTR NX2 (unofficial) - toolchain hello\n");
+    printf("Toontown-Rewritten-NX (unofficial) - toolchain hello\n");
     printf("Not affiliated with Nintendo, Disney or the TTR team.\n\n");
     printf("Press + to return to hbmenu.\n");
 
