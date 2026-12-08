@@ -570,6 +570,31 @@ network on its sync proceeds as under gx. Refused: the time sync (with
 what it changes in the engine) is involved, a clock matter. Accepted: what
 is left is what gx and LKL tell the engine about the system (G8).
 
+### The time-sync split (2026-12-07): accepted
+
+`make human-run BOX64=ours ENGINE_ENV=nx2 NTP=on`, the owner's account,
+one login. Files in `build/human-run/dynarec-ourbox64-nx2env-ntp/` (not
+committed; the secrets scan: `nothing found in 4 file(s)`). The engine's
+log: `successfully synced: -12.948ms`, `Successfully connected`,
+`Successful login: [REDACTED-LOGIN-TOKEN]`, `AvatarChooser.enter`,
+`Exiting cleanly`.
+
+**The time sync is not the cause.** Every difference between the refused
+and the accepted set-ups that could be moved without touching what the
+engine is told about the machine has now been moved, and each run was
+accepted:
+
+| Set-up | Result |
+|---|---|
+| gx on the console; gx on the bench (nx2-like, plain, recompiler off) | refused (code 122) |
+| Linux, stock Box64 | accepted |
+| Linux, our Box64, gx's environment | accepted |
+| Linux, our Box64, gx's environment, the engine's time sync working | accepted |
+
+What is left is gx and LKL themselves: what they answer the engine about
+the system (the machine identity it reads: `/proc`, DMI, machine-id; the
+CPU count; the process list) and how the network looks through gx's NAT.
+That is gate G8's ground. **Stopped for the owner's decision.**
 ## What gx answers differently from Linux (2026-12-07, offline, no login)
 
 Observation only: nothing was changed and nothing was sent to TTR. Three
