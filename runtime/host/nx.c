@@ -368,18 +368,34 @@ static u32 ro_jit_max = 0;   /* no RO: reported as such */
 
 static int ro_open(void) { return 0; }
 
+/* What the memory calls were, by size: the Switch 1's first two console runs
+ * ran out of the kernel's records with 1.3 GB free, about 3,500 mappings
+ * averaging 170 KB where gx commits data by the megabyte, and the log could
+ * not say which calls made them (docs/hardware/switch1-20261208-handheld.md).
+ * Reported every 10 s (nx1_report()). Sizes: under 64 KB, under 1 MB, more. */
+enum { NX1_MAP, NX1_UNMAP, NX1_PERM, NX1_DATA_RW, NX1_REMAP, NX1_KINDS };
+static unsigned long nx1_calls[NX1_KINDS][3], nx1_said[NX1_KINDS][3];
+
+static void nx1_count(int kind, u64 len)
+{
+	nx1_calls[kind][len < (64UL << 10) ? 0 : len < (1UL << 20) ? 1 : 2]++;
+}
+
 static Result code_map(u64 dst, u64 src, u64 len)
 {
+	nx1_count(NX1_MAP, len);
 	return svcMapProcessCodeMemory(self, dst, src, len);
 }
 
 static Result code_unmap(u64 dst, u64 src, u64 len)
 {
+	nx1_count(NX1_UNMAP, len);
 	return svcUnmapProcessCodeMemory(self, dst, src, len);
 }
 
 static Result code_permission(u64 addr, u64 len, u32 perm)
 {
+	nx1_count(NX1_PERM, len);
 	return svcSetProcessMemoryPermission(self, addr, len, perm);
 }
 #endif
@@ -1194,8 +1210,10 @@ static int set_protection(size_t p, size_t n, int prot)
 			 * (C1) and signals are not delivered (C9), so a read-only
 			 * page caught nothing; Box64 write-protects nothing (ADR
 			 * 0025); gx keeps the guest's protection in its own table. */
-			if ((flags_at(p) & PG_PERM) != P_RW)
+			if ((flags_at(p) & PG_PERM) != P_RW) {
+				nx1_count(NX1_DATA_RW, len);
 				rc = svcSetMemoryPermission((void *)addr, len, Perm_Rw);
+			}
 			if (R_SUCCEEDED(rc))
 				set_flags(p, run, PG_MAPPED | PG_DATA | P_RW);
 		} else {
@@ -1204,6 +1222,7 @@ static int set_protection(size_t p, size_t n, int prot)
 			 * forgets the range after (Chromium NX: a page of code just
 			 * written once ran as if it held zeroes). */
 			armDCacheFlush((void *)addr, len);
+			nx1_count(NX1_REMAP, len);
 			rc = code_unmap(addr, src, len);
 			if (R_SUCCEEDED(rc))
 				rc = code_map(addr, src, len);
@@ -1343,6 +1362,58 @@ static unsigned long count_blocks(void)
 	return blocks;
 }
 
+#ifndef __SWITCH2__
+/* The Switch 1's records by where they are and by memory type (svcQueryMemory's
+ * type, libnx's MemoryType), and its memory calls since the last report: what
+ * the next console run needs to say where the records go (nx1_count()). */
+static void nx1_report(void)
+{
+	static const char *const kind[NX1_KINDS] = { "map", "unmap", "code perm", "data rw", "remap" };
+	unsigned long in_window = 0, in_pool = 0, other = 0, small = 0, locked = 0;
+	unsigned long by_type[32] = { 0 };
+	u64 addr = 0, pool_lo = (u64)pool, pool_hi = (u64)pool + (u64)pool_pages * GX_PAGE;
+	char line[512];
+	int n = 0;
+
+	for (int i = 0; i < 100000; i++) {
+		MemoryInfo info;
+		u32 page_info;
+		u64 next;
+
+		if (R_FAILED(svcQueryMemory(&info, &page_info, addr)) || !info.size)
+			break;
+		if (info.addr >= window_start && info.addr < window_end) {
+			in_window++;
+			small += info.size < (64UL << 10);
+		} else if (info.addr >= pool_lo && info.addr < pool_hi) {
+			in_pool++;
+		} else {
+			other++;
+		}
+		locked += !!(info.attr & MemAttr_IsBorrowed);
+		by_type[(info.type & 0xff) < 32 ? (info.type & 0xff) : 31]++;
+		next = info.addr + info.size;
+		if (next <= addr)
+			break;
+		addr = next;
+	}
+	n += snprintf(line + n, sizeof(line) - n, "gx: switch 1 records: %lu in the window (%lu under 64 KB), "
+		      "%lu in the pool, %lu elsewhere, %lu borrowed; by type:", in_window, small, in_pool, other, locked);
+	for (int t = 0; t < 32 && n < (int)sizeof(line) - 16; t++)
+		if (by_type[t])
+			n += snprintf(line + n, sizeof(line) - n, " %#x:%lu", t, by_type[t]);
+	log_printf("%s\n", line);
+	n = snprintf(line, sizeof(line), "gx: switch 1 calls in 10 s (<64K/<1M/more):");
+	for (int k = 0; k < NX1_KINDS && n < (int)sizeof(line) - 40; k++) {
+		n += snprintf(line + n, sizeof(line) - n, " %s %lu/%lu/%lu;", kind[k],
+			      nx1_calls[k][0] - nx1_said[k][0], nx1_calls[k][1] - nx1_said[k][1],
+			      nx1_calls[k][2] - nx1_said[k][2]);
+		memcpy(nx1_said[k], nx1_calls[k], sizeof(nx1_said[k]));
+	}
+	log_printf("%s\n", line);
+}
+#endif
+
 static void recount_blocks(void)
 {
 	unsigned long n = count_blocks();
@@ -1364,6 +1435,9 @@ static void report_budgets(const char *when)
 		   when, kernel_blocks, blocks_peak, KERNEL_BLOCKS_MAX, jit_count, jit_peak, ro_jit_max,
 		   (unsigned long)(pool_free >> 8), (unsigned long)(pool_pages >> 8),
 		   (unsigned long)((total - used) >> 20), ran_out ? "; memory was refused" : "");
+#ifndef __SWITCH2__
+	nx1_report();
+#endif
 }
 
 // Every commit goes through here: the estimate put right every 64 commits,
