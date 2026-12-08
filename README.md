@@ -1,8 +1,8 @@
 # Toontown-Rewritten-NX (unofficial)
 
 An **unofficial** homebrew application, in development, that aims to play
-Toontown Rewritten on a Nintendo Switch 2 running kaiHEN, with a second,
-untested build for a Switch 1 running Atmosphère. It runs the
+Toontown Rewritten on a Nintendo Switch 1 running Atmosphère (a build not
+yet tested on a console) and on a Switch 2 running kaiHEN. It runs the
 unmodified Simple TTR Launcher on ARM64 Linux Python inside the homebrew
 process, and starts the original Linux x86-64 game engine through Box64. It
 does not boot Linux and does not touch the console's kernel.
@@ -17,20 +17,20 @@ just as it does on a PC. CI refuses any commit that adds game files.
 
 ## Status
 
-In development. On the Switch 2 the whole path works on the owner's console
-(handheld, 2026-12-07): log in, download the game, reach the toon selection
-screen and a playground, and exit cleanly. The frame rate is not there yet
-(about 20 fps in a playground at 720p, the target is 30), and the soak, sleep
-and Wi-Fi-loss tests are still to run. The Switch 1 build has never run on a
-console. See [`docs/STATUS.md`](docs/STATUS.md) for the gates and phases and
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design.
+In development. The Switch 1 build has never run on a console. On the
+Switch 2 the whole path works on the owner's console (handheld, 2026-12-07):
+log in, download the game, reach the toon selection screen and a playground,
+and exit cleanly. The frame rate is not there yet (about 20 fps in a
+playground at 720p, the target is 30), and the soak, sleep and Wi-Fi-loss
+tests are still to run. See [`docs/STATUS.md`](docs/STATUS.md) for the gates
+and phases and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design.
 
 ## Two builds
 
 | Console | File | Built by | Tested |
 |---|---|---|---|
-| Switch 2, kaiHEN | `build/nx/Toontown-Rewritten-NX.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
 | Switch 1, Atmosphère | `build/nx1/Toontown-Rewritten-NX.nro` | `make nro1` | **never on a console**: only an instruction check for its Cortex-A57 and the bench run under qemu as one (`make test-nx1like`) |
+| Switch 2, kaiHEN | `build/nx/Toontown-Rewritten-NX.nro` | `make nro` | on the owner's console (`docs/hardware/`) |
 
 Both use the same `rootfs.ext4` and the same folder on the SD card. See
 [ADR 0032](docs/adr/0032-a-switch-1-build.md).
@@ -40,7 +40,7 @@ Both use the same `rootfs.ext4` and the same folder on the SD card. See
 There are no releases yet; build the files (below), then put on the SD card:
 
 ```
-sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   (from build/nx/ or build/nx1/)
+sdmc:/switch/Toontown-Rewritten-NX/Toontown-Rewritten-NX.nro   (from build/nx1/ or build/nx/)
 sdmc:/switch/Toontown-Rewritten-NX/rootfs.ext4
 ```
 
@@ -57,11 +57,11 @@ address and the settings.
 
 ## Risks you accept by using homebrew
 
-- kaiHEN's and Atmosphère's authors warn that homebrew has full system access
+- Atmosphère's and kaiHEN's authors warn that homebrew has full system access
   and can brick a console. This project only reads and writes under `sdmc:/switch/Toontown-Rewritten-NX/`.
 - A console used for homebrew may lose access to Nintendo's online services.
 - Do not update your console's firmware without checking which versions
-  kaiHEN (Switch 2) or Atmosphère (Switch 1) supports.
+  Atmosphère (Switch 1) or kaiHEN (Switch 2) supports.
 - Toontown Rewritten may not support or permit playing this way.
 
 ## Saved accounts and the news
@@ -110,12 +110,12 @@ main targets:
 
 | Command | What it does |
 |---|---|
-| `make nro` | the Switch 2 NRO and `rootfs.ext4`, in `build/nx/` |
 | `make nro1` | the Switch 1 NRO and `rootfs.ext4`, in `build/nx1/`, checked for instructions an A57 lacks |
+| `make nro` | the Switch 2 NRO and `rootfs.ext4`, in `build/nx/` |
 | `make test` | the Mac's unit tests and the launcher contract suite |
 | `make gui-mac` | the login screen rendered on the Mac (`build/gui-mac/png`) |
-| `make bench`, `make test-nx2like` | the runtime, Python and Box64 suites on the arm64 bench, plain and with the Switch 2's limits |
-| `make test-nx1like` | the same as the Switch 1: a Cortex-A57 under qemu, its memory and three cores |
+| `make test-nx1like` | the runtime, Python and Box64 suites as on a Switch 1: a Cortex-A57 under qemu, its memory and three cores |
+| `make bench`, `make test-nx2like` | the same suites on the arm64 bench, plain and with the Switch 2's limits |
 
 `make help` lists the rest.
 
