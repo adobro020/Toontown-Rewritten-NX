@@ -521,3 +521,40 @@ gx's environment takes the engine to its window and title screen in the
 reference container (`Successfully opened window of type
 glxGraphicsWindow`, `nx2jit: local model (no host)`), then the expected
 name-lookup failures. The logged-in run is the owner's.
+
+## Our Box64 and gx's environment on Linux (2026-12-07): accepted
+
+`make human-run BOX64=ours ENGINE_ENV=nx2`: the reference set-up (Linux in
+the bench container, the unmodified launcher, no gx) with our patched Box64
+(the image's rc file: the recompiler, its staged-JIT client in its local
+model, the software counter for `rdtsc`, no SIGSEGV/SIGILL handling) and
+the environment gx gives the engine. The owner's account, one login. Files
+in `build/human-run/dynarec-ourbox64-nx2env/` (not committed; the secrets
+scan: `nothing found in 4 file(s)`, once it knew the reference run's
+`[REDACTED-LOGIN-TOKEN]` marker).
+
+The engine's log: `Successfully connected to s://134.209.128.129:7198`,
+`Successful login: [REDACTED-LOGIN-TOKEN]`, `AvatarChooser.enter`,
+`Exiting cleanly`. Box64's start-up lines confirm the build:
+`nx2jit: local model (no host)`, `Will use software counter`.
+
+**So neither our Box64 nor the engine's environment is the cause.** Every
+piece moved between the two set-ups is now ruled out except **what gx and
+LKL (and the guest shims for X11, GL and audio) answer the engine**. That
+covers the machine identity it reads (`/proc`, DMI, machine-id), but also
+the rest of the system's answers: the CPU count (gx reports 1, Linux 6),
+the clocks, the network as seen through gx's NAT.
+
+One difference seen in every run, not tied to identity: the engine's own
+NTP sync **succeeds** under gx (every refused run: `successfully synced`)
+and **fails** in the reference container (every accepted run: `failed to
+resolve NTP pool: [Errno -8] Servname not supported`, the container having
+no `/etc/services` entry for it). A desktop with working NTP is accepted,
+so the sync alone is not the cause, but what it is combined with (gx's
+clocks) has not been tested. A reference run with the NTP service name
+resolvable would show whether a successful sync is enough to be refused.
+
+Where this stops: the remaining question is what our runtime tells the
+engine about the machine, which is gate G8's ground and the project's rule
+against working around the client's checks. **Stopped for the owner's
+decision.**

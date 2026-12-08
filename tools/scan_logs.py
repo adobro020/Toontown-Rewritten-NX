@@ -35,6 +35,9 @@ KEYS: list[tuple[str, bool]] = [
     ("playcookie", False), ("authorization", True), ("successful login", True),
 ]
 REDACTED = "[REDACTED]"
+# The markers of the reference run (tools/ref/human_run.py), which name what
+# was taken out: "[REDACTED-COOKIE]", "[REDACTED-LOGIN-TOKEN]".
+_MARKER_RE = re.compile(r"\[REDACTED(-[A-Z]+)*\]")
 # A value shorter than this is a word such as "true" or "none", not a secret
 # (the shortest the service issues is far longer).
 MIN_SECRET = 8
@@ -64,7 +67,7 @@ def scan_line(line: str) -> list[str]:
     for m in _KEY_RE.finditer(line):
         key = m.group("key").lower()
         raw = m.group("value")
-        if raw.lstrip("\"'").startswith(REDACTED):
+        if _MARKER_RE.match(raw.lstrip("\"'")):
             continue
         value = _value(raw, key in _TO_EOL)
         if len(value) < MIN_SECRET:
