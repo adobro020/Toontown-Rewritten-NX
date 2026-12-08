@@ -114,6 +114,12 @@ supported`). It needs `build/rootfs/rootfs.ext4` (`make rootfs`). The
 time-sync split: `make human-run BOX64=ours ENGINE_ENV=nx2 NTP=on`; the
 engine's log should then say `successfully synced`.
 
+`DMI=off` mounts an empty folder over the container's
+`/sys/class/dmi/id`, so the engine finds no firmware identity, as under gx
+(LKL has none). The script stops if DMI is still readable. The DMI split:
+`make human-run BOX64=ours ENGINE_ENV=nx2 NTP=on DMI=off`; output in
+`build/human-run/dynarec-ourbox64-nx2env-ntp-nodmi/`.
+
 What the result means: toon selection with both options on means neither
 our Box64 nor the environment is the cause; what is left is what gx and LKL
 answer the engine (Phase 11 run notes). Code 122 means one of the two is the

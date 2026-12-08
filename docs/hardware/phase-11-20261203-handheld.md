@@ -688,3 +688,45 @@ the bench (`tests/bench/netcard.c`, and a diagnostic, values not printed):
 Name lookups and an HTTPS request go through the NAT as before; the guest
 has no TUN descriptor or node. Its logged-in bench run is pending the
 owner.
+
+## The bench with the TAP card (2026-12-07): refused
+
+ADR 0029 built (PR #71's build). `make bench-play` (nx2-like, the
+recompiler), the owner's account, one login. The run is appended to the
+same `build/bench-play/logs/gx.log` (not committed), from its line 453.
+`tools/scan-logs.sh`: `nothing found in 6 file(s)` (without `--ask`).
+
+| s | What |
+|---|---|
+| 0.004 | `the network card's address: from data/net-address` (the same install as the run before) |
+| 0.051 | `eth0 is a TAP device (ADR 0029)` |
+| 8.5 | `Login successful!`; the handoff |
+| 34.2 | the engine's window (GLX) |
+| 36.8 | the game server: TLS, `Successfully connected` |
+| 37.7 | the engine's NTP: `successfully synced: -15.715ms` |
+| 37.8 | **code 122**: `The accounts database rejected your playcookie`; 29 s after the login |
+| 44.6 | `Exiting Toontown: errorCode = 19` |
+
+**The network card is not the cause.** With no parent device, no
+permanent address and its own address, as the container's, the cookie is
+refused as before. The TAP card stays (it is true of gx, and as the
+container's).
+
+What the engine reads, from the Linux trace (`strace`, offline, file and
+network calls only): one of its threads, a few seconds after start, opens
+`/`, `/.qff` (absent on both sides), `/dev`, `/proc`, lists the network
+interfaces, reads DMI (`product_uuid`, `bios_vendor`), the machine id
+(both paths) and `/etc/`, then `eth0/device` and one `SIOCETHTOOL`. Of
+these, what still differs from the accepted container: **DMI** (absent
+under gx), and what `/`, `/dev`, `/proc` are (an ext4 image, tmpfs and
+LKL's proc, which lists 17 kernel threads and not the engine, against the
+container's overlay, tmpfs and a proc that lists the engine).
+
+Next, without changing what gx tells the engine: **the accepted Linux run
+made more like gx**, one difference at a time, one login each. First DMI:
+`make human-run BOX64=ours ENGINE_ENV=nx2 NTP=on DMI=off` (an empty folder
+over the container's `/sys/class/dmi/id`, as under gx). Refused: DMI is
+the cause, and what gx should answer is the owner's decision (its own
+ADR). Accepted: DMI is ruled out, and the next difference is split the
+same way.
+

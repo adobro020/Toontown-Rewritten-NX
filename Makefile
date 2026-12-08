@@ -291,15 +291,19 @@ recon-run: image-bench box64-bench
 # patched Box64 (make box64-gx) instead of stock; ENGINE_ENV=nx2 gives the
 # engine the environment gx gives it. NTP=on gives the container the image's
 # /etc/services (netbase), so the engine's own time sync resolves "ntp" as
-# it does under gx. (No strace: the engine exits under a tracer; see
+# it does under gx. DMI=off hides the container's firmware identity
+# (/sys/class/dmi/id, an empty folder over it), as under gx, where LKL has
+# none. (No strace: the engine exits under a tracer; see
 # docs/recon/human-run.md.)
 human-run: image-bench box64-bench $(if $(filter ours,$(BOX64)),box64-gx) $(if $(filter on,$(NTP)),ref-services)
+	@mkdir -p build/ref-etc/empty
 	$(DOCKER) run --rm -it --user "$$(id -u):$$(id -g)" -v "$(ROOT):/work" -w /work \
 	  $(if $(filter on,$(NTP)),-v "$(ROOT)/$(REF_SERVICES):/etc/services:ro") \
+	  $(if $(filter off,$(DMI)),-v "$(ROOT)/build/ref-etc/empty:/sys/class/dmi/id:ro") \
 	  -p 127.0.0.1:5900:5900 $(BENCH_IMAGE) \
 	  tools/ref/human-run.sh $(or $(MODE),dynarec) $(if $(STRACE),--strace) \
 	  $(if $(BOX64),--box64 $(BOX64)) $(if $(ENGINE_ENV),--env $(ENGINE_ENV)) \
-	  $(if $(filter on,$(NTP)),--ntp)
+	  $(if $(filter on,$(NTP)),--ntp) $(if $(filter off,$(DMI)),--no-dmi)
 
 # The image's /etc/services (from netbase, rootfs/debian-packages.txt), read
 # out of build/rootfs/rootfs.ext4 (make rootfs) for human-run's NTP=on.

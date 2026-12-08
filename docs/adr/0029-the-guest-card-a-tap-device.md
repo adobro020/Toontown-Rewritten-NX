@@ -74,3 +74,9 @@ How (`runtime/ext/tapnet.c`, both hosts' `net_add`/`net_up`):
 - If code 122 remains, the card is ruled out as the cause. What is left of
   the differences found (DMI, the CPU count, memory, `/proc`) gets its own
   ADR and the owner's decision.
+
+Tested (2026-12-07, the owner's logged-in `make bench-play`): **refused**,
+code 122, 29 s after the login. The card is ruled out as the cause; the TAP
+card stays. Next: the accepted Linux run made more like gx, one difference
+at a time (`make human-run … DMI=off` first), before anything else gx
+answers is changed.
