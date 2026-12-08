@@ -72,6 +72,7 @@
 #include "jit.h"
 #include "rolimit.h"
 #include "netaddr.h"
+#include "tapnet.h"
 
 #ifndef TTR_COMMIT
 #define TTR_COMMIT "unknown"
@@ -1528,16 +1529,17 @@ static const char *const netaddr_said[] = {
 	"from data/net-address", "new, written to data/net-address", "new, for this run only (not written)",
 };
 
+// The NAT, and the install's card address, from net_add to net_up: eth0 is
+// a TAP device (ADR 0029, tapnet.h), made once the kernel runs.
+static struct lkl_netdev *net_nat;
+static uint8_t net_mac[6];
+
 static int net_add(void)
 {
 	u32 addr = 0, mask = 0, gateway = 0, dns = 0, dns2 = 0;
-	struct lkl_netdev_args args;
-	struct lkl_netdev *nd;
-	static uint8_t mac[6];
 	enum netaddr_from from;
 	SocketInitConfig config = *socketGetDefaultInitConfig();
 	Result rc;
-	int id;
 
 	config.tcp_tx_buf_size = 0x4000;
 	config.tcp_rx_buf_size = 0x8000;
@@ -1558,30 +1560,33 @@ static int net_add(void)
 	if (!dns)
 		dns = inet_addr("1.1.1.1");
 	host_stage("net-address", 1, 0);
-	from = netaddr_get(APP_DIR "/data/net-address", mac, host_random);
+	from = netaddr_get(APP_DIR "/data/net-address", net_mac, host_random);
 	host_stage("net-address", 0, (long)from);
 	host_log("gx: the network card's address: %s\n", netaddr_said[from]);
-	nd = nat_create(dns, dns2, mac);
-	memset(&args, 0, sizeof(args));
-	args.mac = mac;
-	id = nd ? lkl_netdev_add(nd, &args) : -1;
+	net_nat = nat_create(dns, dns2, net_mac);
 	// The addresses of the owner's network stay out of the log.
-	host_log("gx: network device %d, resolver from the console's settings\n", id);
-	return id;
+	host_log("gx: NAT %s, resolver from the console's settings\n", net_nat ? "ready" : "not started");
+	return net_nat ? 0 : -1;
 }
 
-static void net_up(int id)
+static void net_up(void)
 {
-	int ifindex = lkl_netdev_get_ifindex(id);
-	int ret = ifindex < 0 ? ifindex : lkl_if_up(ifindex);
+	int ifindex, ret;
 
 	lkl_if_up(1);   // lo
+	// Before the chroot: the TUN node is made in LKL's own root (tapnet.c).
+	host_stage("tap", 1, 0);
+	ifindex = tapnet_start(net_nat, net_mac);
+	host_stage("tap", 0, ifindex);
+	ret = ifindex < 0 ? ifindex : lkl_if_up(ifindex);
 	if (!ret)
 		ret = lkl_if_set_ipv4(ifindex, htonl(NAT_GUEST), NAT_PREFIX);
 	if (!ret)
 		ret = lkl_set_ipv4_gateway(htonl(NAT_GATEWAY));
 	if (ret)
 		host_log("gx: cannot configure the network (%d)\n", ret);
+	else
+		host_log("gx: eth0 is a TAP device (ADR 0029)\n");
 }
 
 static void populate_root(void)
@@ -1795,7 +1800,7 @@ static void run(void *arg)
 	long mknod_args[6] = { LKL_AT_FDCWD, (long)node, LKL_S_IFBLK | 0600 };
 	FsFileSystem *sd = fsdevGetDeviceFileSystem("sdmc");
 	uint32_t dev = 0;
-	int ret, net_id = -1, disk_id = -1, argc;
+	int ret, net_ok = 0, disk_id = -1, argc;
 	char **argv, *list;
 	const char *first, *list_path;
 	static char list_path_buf[64];
@@ -1813,7 +1818,7 @@ static void run(void *arg)
 	lkl_host_ops.thread_join = join_kernel_thread;
 	ret = lkl_init(&lkl_host_ops);
 	if (!ret)
-		net_id = net_add();
+		net_ok = !net_add();
 	if (!sd || R_FAILED(fsFsOpenFile(sd, SD_APP_DIR "/rootfs.ext4", FsOpenMode_Read, &root_file)))
 		fail_run("no " ROOT_IMAGE);
 	root_open = 1;
@@ -1829,8 +1834,8 @@ static void run(void *arg)
 		fail_run("the kernel did not start");
 	kernel_up = 1;
 	lkl_syscall(__lkl__NR_clock_settime, params);
-	if (net_id >= 0)
-		net_up(net_id);
+	if (net_ok)
+		net_up();
 
 	// By hand rather than with lkl_mount_dev(): LKL's wrappers pass the
 	// device number as a 16-bit dev_t, which loses the virtio disk's major

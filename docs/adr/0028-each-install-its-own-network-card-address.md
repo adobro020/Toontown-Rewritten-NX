@@ -113,6 +113,13 @@ check on the bench (`ETHTOOL_GPERMADDR` and `SIOCGIFHWADDR` equal the
 file; kept across runs; a fresh `data/` gives another; never in a log; name
 lookups through the NAT work).
 
+Tested (2026-12-07, the owner's logged-in `make bench-play`, nx2-like, the
+recompiler): **refused**, code 122, 79 s after the login (the game server
+connected at 91.4 s, refused at 92.1 s). The shared address was not the only
+cause. It stays (it is right on its own; the TAP card of ADR 0029 carries
+the same address as its current one). The owner's fallback, option 2, is
+ADR 0029.
+
 ## Consequences
 
 - Each console presents its own address to the engine, as any computer

@@ -41,8 +41,11 @@ JOBS=${JOBS:-$(nproc)}
 # UNIX: AF_UNIX sockets and socketpair() (curl's resolver thread, Python's
 # multiprocessing primitives). The others are what programs expect of any
 # Linux: timerfd, signalfd, file locks, inotify, fadvise/madvise. HOSTFS is ours
-# to add (see above).
-OPTIONS="UNIX TIMERFD SIGNALFD FILE_LOCKING INOTIFY_USER ADVISE_SYSCALLS HOSTFS"
+# to add (see above). TUN: the guest's eth0 is a TAP device, a software card
+# with no permanent address and no parent device, as a container's veth
+# (ADR 0029); the host moves its frames to and from gx's NAT
+# (runtime/ext/tapnet.c).
+OPTIONS="UNIX TIMERFD SIGNALFD FILE_LOCKING INOTIFY_USER ADVISE_SYSCALLS HOSTFS TUN"
 # Each of these keeps kernel threads waiting, every one a host thread, and
 # nothing here uses them.
 WITHOUT="XFS_FS BTRFS_FS BLK_DEV_NVME NVME_CORE IPV6"

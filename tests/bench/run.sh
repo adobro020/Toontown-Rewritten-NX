@@ -79,6 +79,7 @@ for t in hello threads timers dl; do
 done
 run net 0 '\] PASS$' -n "$IMG" /bin/net
 run netconnect 0 '\] PASS$' -n "$IMG" /bin/netconnect
+run netcard 0 '\] PASS$' -n "$IMG" /bin/netcard
 run x86data 0 '\] PASS$' "$IMG" /bin/x86data
 log=$LOGS/x86data.log
 if [ "$MODE" = nx2like ]; then
@@ -142,7 +143,9 @@ fi
 
 echo "== $MODE: the console's list in one process (runlist.c)"
 hostdir=$(mktemp -d)
-run list 0 'tests done: 12 passed, 0 failed, of 12' -n -m "$hostdir:/mnt/cache" -L /etc/bench.txt "$IMG"
+# As many as the list has (lists/bench.txt, copied to /etc/bench.txt).
+n=$(grep -cv '^[[:space:]]*\(#\|$\)' "$(dirname "$0")/lists/bench.txt")
+run list 0 "tests done: $n passed, 0 failed, of $n" -n -m "$hostdir:/mnt/cache" -L /etc/bench.txt "$IMG"
 rm -rf "$hostdir"
 
 if [ "$MODE" = nx2like ]; then

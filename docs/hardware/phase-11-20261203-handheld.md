@@ -644,3 +644,47 @@ the server objects to cannot be shown without changing what the engine is
 told and logging in, which is the owner's decision (G8). A fixed hardware
 address shared by every user is worth the owner's attention whatever
 causes code 122.
+
+## The bench with its own card address (2026-12-07): refused
+
+ADR 0028 built (the install's own random, locally assigned address on the
+card, kept in `data/net-address`). `make bench-play` (nx2-like, the
+recompiler), the owner's account, one login. Log
+`build/bench-play/logs/gx.log` (not committed). `tools/scan-logs.sh` on
+the logs and `data/`: `nothing found in 6 file(s)` (without `--ask`, so the
+username was not searched for).
+
+| s | What |
+|---|---|
+| 0.002 | `the network card's address: new, written to data/net-address` |
+| 12.4 | `Login successful!`; 12.45 the handoff |
+| 38.1 | the engine's window (GLX) |
+| 41.8 | the engine's NTP: `successfully synced: 19.946ms` |
+| 91.3 | the game server: `tcp 14`, TLS, `Successfully connected` at 91.4 |
+| 92.1 | **code 122**: `The accounts database rejected your playcookie`; 79 s after the login |
+| 94.6 | `Exiting Toontown: errorCode = 19` |
+
+**The shared address was not the only cause.** The change stays (ADR 0028:
+right on its own).
+
+The cookie's age is not the cause either (checked again because this run
+was 79 s from login to the game server): the bench was refused 28 s after
+its login (2026-12-07), and Phase 2's reference run with the interpreter
+was accepted minutes after its login.
+
+Next, the owner's fallback (ADR 0028), built as **ADR 0029**: `eth0` is a
+TAP device, the kernel's own software card, with no parent device and no
+permanent address, as the container's `veth`. The guest's view, checked on
+the bench (`tests/bench/netcard.c`, and a diagnostic, values not printed):
+
+| Question | Before (virtio) | Now (TAP) | Linux container |
+|---|---|---|---|
+| interfaces | lo, eth0 | lo, eth0 | lo, eth0 |
+| `/sys/class/net/eth0/device` | present | **absent** | absent |
+| permanent address | `52:54:00:12:34:56`, then the install's (ADR 0028) | **all zero** | all zero |
+| driver (`ETHTOOL_GDRVINFO`) | `virtio_net` | `tun` (bus `tap`) | `veth` |
+| current address | QEMU's, then the install's | the install's | the container's |
+
+Name lookups and an HTTPS request go through the NAT as before; the guest
+has no TUN descriptor or node. Its logged-in bench run is pending the
+owner.

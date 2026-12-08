@@ -12,4 +12,5 @@ mounts    /bin/mounts /mnt/cache
 semexit   /bin/semexit
 execve    /bin/execve 100
 netconnect /bin/netconnect
+netcard   /bin/netcard
 jitcount  /bin/jitcount 100
