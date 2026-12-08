@@ -739,3 +739,35 @@ project (ADR 0030). LKL now has an SMBIOS table: the guest reads
 `bios_version` `gx`; no `product_uuid`, no serial number, no board (bench
 test `dmiid`). Its logged-in bench run is pending the owner.
 
+## The bench with a firmware identity (2026-12-07): **accepted**
+
+ADR 0030 built (PR #73's build; the SMBIOS table is in the bench binary,
+built 21:23, the run ended 21:29), with the TAP card (ADR 0029) and the
+install's address (ADR 0028). `make bench-play` (nx2-like, the
+recompiler), the owner's account, one login. The run is appended to
+`build/bench-play/logs/gx.log` (not committed), from its line 867.
+`tools/scan-logs.sh`: `nothing found in 6 file(s)` (without `--ask`).
+
+| s | What |
+|---|---|
+| 0.050 | `eth0 is a TAP device (ADR 0029)` |
+| 14.2 | `Login successful!`; the handoff |
+| 43.8 | the engine's window (GLX) |
+| 44.2 | `serverVersion: ttr-live-v4.4.5` |
+| 46.6 | the game server: TLS, `Successfully connected` |
+| 47.4 | the engine's NTP: `successfully synced: -9.386ms` |
+| 53.1 | **`AvatarChooser.enter`: the toon selection screen**, no code 122 |
+| 72.2 | `Sent disconnect message to server`, `Exiting cleanly` |
+| 72.3 | `Exiting Toontown: errorCode = None`; 74.6 `gx: exit 0` |
+
+**Code 122 is solved on the bench.** The one change from the refused run
+before it was the firmware identity: under gx the engine found no
+`/sys/class/dmi/id`, and the game server refused its play cookie; with a
+table naming gx (maker `TTR NX2 (unofficial)`, model `gx`, no identifier)
+it is accepted. The earlier changes (ADR 0028, 0029) were each refused
+alone; whether they are also needed with ADR 0030 is not shown (they stay:
+each is true of gx and as the container's).
+
+Next: the same build on the console (`make deploy`, the owner's handheld
+run, one login).
+

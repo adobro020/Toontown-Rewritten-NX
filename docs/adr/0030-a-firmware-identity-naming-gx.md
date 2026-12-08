@@ -67,3 +67,9 @@ How:
 - If code 122 remains, DMI is ruled out. What still differs (the CPU
   count, the memory size, `/proc`, `/`'s filesystem) is next, each with the
   owner's decision.
+
+Tested (2026-12-07, the owner's logged-in `make bench-play`, nx2-like, the
+recompiler): **accepted**. The toon selection screen (`AvatarChooser.enter`)
+7 s after the game server connected, no code 122, a clean exit. The missing
+firmware identity was the cause of code 122 on the bench. The console run
+of the same build is next.
