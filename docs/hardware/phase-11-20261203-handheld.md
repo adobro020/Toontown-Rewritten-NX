@@ -730,3 +730,12 @@ the cause, and what gx should answer is the owner's decision (its own
 ADR). Accepted: DMI is ruled out, and the next difference is split the
 same way.
 
+### A firmware identity naming gx (2026-12-07, built)
+
+The owner chose to change what gx tells the engine instead of first hiding
+DMI on the Linux run (`DMI=off` stays available), with values naming this
+project (ADR 0030). LKL now has an SMBIOS table: the guest reads
+`sys_vendor` and `bios_vendor` `TTR NX2 (unofficial)`, `product_name` and
+`bios_version` `gx`; no `product_uuid`, no serial number, no board (bench
+test `dmiid`). Its logged-in bench run is pending the owner.
+

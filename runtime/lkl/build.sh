@@ -45,7 +45,8 @@ JOBS=${JOBS:-$(nproc)}
 # with no permanent address and no parent device, as a container's veth
 # (ADR 0029); the host moves its frames to and from gx's NAT
 # (runtime/ext/tapnet.c).
-OPTIONS="UNIX TIMERFD SIGNALFD FILE_LOCKING INOTIFY_USER ADVISE_SYSCALLS HOSTFS TUN"
+# DMI and DMIID: the SMBIOS table above, as /sys/class/dmi/id (ADR 0030).
+OPTIONS="UNIX TIMERFD SIGNALFD FILE_LOCKING INOTIFY_USER ADVISE_SYSCALLS HOSTFS TUN DMI DMIID"
 # Each of these keeps kernel threads waiting, every one a host thread, and
 # nothing here uses them.
 WITHOUT="XFS_FS BTRFS_FS BLK_DEV_NVME NVME_CORE IPV6"
@@ -89,6 +90,26 @@ for f in Makefile os.h init.h kern.h hostfs_lkl.c; do
 		dirty=1
 	fi
 done
+# An SMBIOS table (ours, ADR 0030): LKL has no firmware; arch/lkl/kernel/
+# dmi.c builds one naming gx as the system, and the kernel's DMI scan and
+# dmi-id driver read it as on any computer (/sys/class/dmi/id).
+if ! grep -q "^config DMI$" "$TREE/arch/lkl/Kconfig"; then
+	printf '\nconfig DMI\n\tbool "SMBIOS table built into LKL (TTR NX2)"\n\tdefault y\n\tselect DMI_SCAN_MACHINE_NON_EFI_FALLBACK\n' >>"$TREE/arch/lkl/Kconfig"
+	dirty=1
+fi
+if ! grep -q "CONFIG_DMI) += dmi.o" "$TREE/arch/lkl/kernel/Makefile"; then
+	# shellcheck disable=SC2016  # a make variable, written as it is
+	printf '\nobj-$(CONFIG_DMI) += dmi.o\n' >>"$TREE/arch/lkl/kernel/Makefile"
+	dirty=1
+fi
+if ! cmp -s "$HERE/dmi/dmi.c" "$TREE/arch/lkl/kernel/dmi.c"; then
+	cp "$HERE/dmi/dmi.c" "$TREE/arch/lkl/kernel/dmi.c"
+	dirty=1
+fi
+if ! cmp -s "$HERE/dmi/dmi.h" "$TREE/arch/lkl/include/asm/dmi.h"; then
+	cp "$HERE/dmi/dmi.h" "$TREE/arch/lkl/include/asm/dmi.h"
+	dirty=1
+fi
 # ...and so a folder or link it makes must not keep a negative name (ours,
 # Phase 4: a folder made by mkdir was "not found" until the next start).
 if ! grep -q "gx: hostfs keeps the names it looked up" "$TREE/fs/hostfs/hostfs_kern.c"; then

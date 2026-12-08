@@ -322,7 +322,7 @@ LKL_VOLUME := ttr-nx2-lkl
 LKL_COMMIT := $(shell sed -n 's/^LKL_COMMIT=//p' $(ROOT)/runtime/lkl/pin.env)
 # What the kernel is built from besides the commit: a change rebuilds it.
 LKL_INPUTS := $(shell cat $(ROOT)/runtime/lkl/build.sh $(ROOT)/runtime/lkl/pin.env $(ROOT)/runtime/lkl/*.patch \
-                $(ROOT)/runtime/lkl/hostfs/* | git hash-object --stdin | cut -c1-12)
+                $(ROOT)/runtime/lkl/hostfs/* $(ROOT)/runtime/lkl/dmi/* | git hash-object --stdin | cut -c1-12)
 LKL_RUN = $(DOCKER) run --rm -v $(LKL_VOLUME):/lkl -v "$(ROOT):/work" -w /work
 USER_IDS := $(shell id -u):$(shell id -g)
 
