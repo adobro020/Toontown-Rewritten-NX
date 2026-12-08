@@ -1,7 +1,8 @@
 # 0034 — On the Switch 1, guest data is mapped by the 256 KB granule
 
 Date: 2026-12-08. Status: **accepted** (the owner's go-ahead of 2026-12-08:
-"fix it here"); pending a Switch 1 console run.
+"fix it here"). The fourth Switch 1 run played 673 s with at most 6,807
+records (`docs/hardware/switch1-20261208-handheld.md`).
 Inputs: the Switch 1's third console run, build `a733949`
 (`docs/hardware/switch1-20261208-handheld.md`), ADR 0032, ADR 0033.
 
@@ -57,4 +58,6 @@ Option 1, in `runtime/host/nx.c` (Switch 1 only):
 - The same test caught a bug from ADR 0033: when data that was already
   read and write was asked to be read-only, `set_protection()` returned an
   uninitialized result (devkitA64's GCC did not warn; clang does).
-- Pending a console run: the records against the Switch 2's 1,173 peak.
+- On the console: the game played; the mapped side fell from 3,543
+  records to about 1,980, and the heap's side (about 4,600) is now most of
+  the 6,807 at the peak.

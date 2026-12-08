@@ -100,3 +100,34 @@ Small maps, hundreds per 10 s, never unmapped: each a code mapping of its
 own, two records the kernel never merges. Not protection changes (ADR 0033
 made none, and none were asked). ADR 0034 maps data by the
 256 KB granule and keeps unused pages as spares; next run pending.
+
+## Fourth run: ADR 0034 (granules), build `d195122-dirty`
+
+Built a few minutes before commit `599a6c0`, from the same `nx.c`.
+**The game played: 673 s, exit 0**, ended by the owner from the toon
+chooser ("Normal exit"), 0 audio underruns.
+
+| Time | What happened |
+|---|---|
+| 42.7 s | Handoff to Box64 and `TTREngine` |
+| 126 s | The game's GL context (GL 4.3 compatibility, Mesa 20.1.0-rc3, NV120) |
+| 178 s | Toon chooser |
+| 221 s | Daisy's Garden playground (`localAvatarPlayGame` loaded) |
+| 270–577 s | A street (zone 5102) and back to the playground, twice; a battle |
+| 667 s | Back to the toon chooser, disconnect, normal exit |
+
+Records (all the kernel's, gaps counted): about 2,000 after the engine
+started, 6,177 at 309 s, then flat between 6,600 and 6,800 while playing;
+**the peak 6,807 of gx's 8,000**. By type at the peak: `0x9` (mapped code
+memory) about 1,980, down from 3,543 at the third run's end; `0x5` (the heap
+behind it) about 4,600, of which about 2,050 borrowed. Spares 10–18 MB. Map
+calls under 64 KB fell from hundreds per 10 s to a handful.
+
+Frame rate: 4,741 frames in 547 s of game, about 8.7 fps on average,
+0.3–17 while loading or walking, 49 at most; Phase 11's targets are not met.
+
+What remains: the margin is about 1,200 records, and most of the records
+are now the heap's side: the free gaps of the pool between borrowed pieces
+are records of their own. A longer session or a busier zone may still reach
+the cap. Next: keep the pool's free pages in fewer runs (pieces of the pool
+for a granule taken next to each other, freed granules given back whole).

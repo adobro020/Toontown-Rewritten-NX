@@ -992,7 +992,10 @@ firmware change.
       free). ADR 0033 (data stays read and write) did not help; the third
       run's log showed the records come from hundreds of small map calls.
       ADR 0034 maps data by the 256 KB granule, checked by
-      `tests/unit/test_nx1_memory_c.py`; a fourth console run is pending.
+      `tests/unit/test_nx1_memory_c.py`. **The fourth run played**: 673 s
+      in Daisy's Garden and a street, normal exit, records at most 6,807 of
+      8,000, about 8.7 fps. Most records are now the heap's side of the pool;
+      the margin is about 1,200.
     - **Docker:** the images were retagged `toontown-rewritten-nx/...` and the
       volumes copied (`Toontown-Rewritten-NX-lkl`, `-p9game`); the old
       `ttr-nx2/...` images and `ttr-nx2-*` volumes are still there (about
