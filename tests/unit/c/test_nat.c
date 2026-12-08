@@ -293,13 +293,17 @@ static void test_connection_lines(struct lkl_netdev *nd)
 
 int main(void)
 {
-	uint8_t mac[6], buf[2048];
+	// All zero: no address of the caller's, so the default comes back
+	// (runtime patch 0023; the host passes the install's own, ADR 0028).
+	uint8_t mac[6] = { 0 }, buf[2048];
+	static const uint8_t qemu_default[6] = { 0x52, 0x54, 0x00, 0x12, 0x34, 0x56 };
 	struct iovec iov = { buf, sizeof(buf) };
 	struct lkl_netdev *nd = nat_create(0x08080808u, 0, mac);
 	double t;
 	int r, said = 0;
 
 	CHECK(nd != NULL, "nat_create");
+	CHECK(!memcmp(mac, qemu_default, 6), "the default address given back");
 	if (!nd)
 		return 1;
 	ask_arp(nd, mac);

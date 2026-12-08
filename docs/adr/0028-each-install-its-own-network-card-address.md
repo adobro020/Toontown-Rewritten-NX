@@ -1,7 +1,9 @@
 # 0028 — Each install its own network card address, not one shared by all
 
-Date: 2026-12-07. Status: **proposed** (awaiting the owner's decision; it
-touches gate G8's ground: what the engine is told about the machine).
+Date: 2026-12-07. Status: **accepted** (the owner's decision, 2026-12-07:
+option 1; if it does not end code 122, option 2 next, in a form that is
+true of gx). It touches gate G8's ground: what the engine is told about the
+machine.
 Inputs: `docs/hardware/phase-11-20261203-handheld.md` ("What gx answers
 differently from Linux"); `third_party/chromium-nx/gx/nat.c` lines 63–64,
 177, 930 (Chromium NX at the pinned commit, `docs/upstream-notes.md`);
@@ -45,8 +47,10 @@ another device. Whatever gx answers must be **true of gx**.
    `sdmc:/switch/ttr-nx2/data/` (rule 6; on the bench, its `data/` folder),
    used at every start. The **locally administered bit set, multicast bit
    clear** (first byte `x2`, `x6`, `xA` or `xE`), which by IEEE's own rule
-   marks the address as assigned locally, not burnt into a vendor's card.
-   What every virtual machine manager does for each VM.
+   marks the address as assigned locally, not burnt into a vendor's card,
+   and never in `52:54:00` (QEMU's prefix, itself locally administered, so
+   the bits alone do not keep it out). What every virtual machine manager
+   does for each VM.
 2. **A virtual card with no permanent address**, as a container's `veth`:
    no `device` link, `ETHTOOL_GPERMADDR` all zero. Needs a different LKL
    network device or kernel patches to hide what `virtio_net` reports; the
@@ -63,7 +67,7 @@ hardware into a game's hands; copying any real device's address; changing
 DMI or anything else in the same step (one change per test, so the result
 says which answer mattered).
 
-## Decision (proposed)
+## Decision
 
 **Option 1.** It removes the shared identity, it is true of gx (a virtual
 card with a locally assigned address, as a VM's), it is stable like an
@@ -89,8 +93,25 @@ How, if accepted:
   guest's `SIOCETHTOOL` `GPERMADDR` returns it.
 - **The test of code 122**: one logged-in bench run (`make bench-play`). If
   accepted, the cause is found and the console run follows. If refused, the
-  address is ruled out, the change stays (it is right on its own), and the
-  next candidate (DMI) gets its own ADR.
+  address is ruled out as the only cause and the change stays (it is right
+  on its own). The owner's fallback is then **option 2**, done only in a
+  form that is true of gx: a network device that really has no permanent
+  address (a software device, as a container's `veth`), not the `virtio`
+  card patched to report otherwise; if no such form exists, back to the
+  owner. DMI, if still needed, gets its own ADR.
+
+Built (2026-12-07): runtime patch 0023 (`nat_create` takes the address;
+all zero keeps the old default for other callers), `runtime/ext/netaddr.c`
+(`data/net-address`, made from `host_random`, validated on reading), both
+hosts' `net_add` (the console: `sdmc:/switch/ttr-nx2/data/net-address`
+between `net-address` stage markers; the bench: the folder mounted on
+`/mnt/data`, else an address for the run). Tests: `test_netaddr_c.py`
+(format, bits, QEMU's prefix refused, kept, replaced when invalid, a new one
+per install, a run-only one when the file cannot be written),
+`test_nat_c.py` (the default still given back for all zero), and a guest
+check on the bench (`ETHTOOL_GPERMADDR` and `SIOCGIFHWADDR` equal the
+file; kept across runs; a fresh `data/` gives another; never in a log; name
+lookups through the NAT work).
 
 ## Consequences
 

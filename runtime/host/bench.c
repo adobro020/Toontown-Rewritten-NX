@@ -84,6 +84,7 @@
 #include "bench_jit.h"
 #include "jit.h"
 #include "rolimit.h"
+#include "netaddr.h"
 
 // ---------- the console's numbers (ADR 0010) ----------
 
@@ -940,10 +941,27 @@ static uint32_t host_resolver(void)
 	return addr.s_addr ? addr.s_addr : inet_addr("8.8.8.8");
 }
 
+// The guest card's address, one per install (ADR 0028; netaddr.h). Never
+// logged: it identifies the install.
+static const char *const netaddr_said[] = {
+	"from data/net-address", "new, written to data/net-address", "new, for this run only (not written)",
+};
+
 static int net_add(void)
 {
 	uint8_t mac[6];
-	struct lkl_netdev *nd = nat_create(host_resolver(), 0, mac);
+	char path[1024] = "";
+	enum netaddr_from from;
+	struct lkl_netdev *nd;
+
+	// As the console keeps it in sdmc:/switch/ttr-nx2/data: the folder
+	// mounted on /mnt/data, else an address for this run.
+	for (int i = 0; i < mount_count; i++)
+		if (!strcmp(mounts[i].guest, "/mnt/data"))
+			snprintf(path, sizeof(path), "%s/net-address", mounts[i].host);
+	from = netaddr_get(path[0] ? path : NULL, mac, host_random);
+	log_printf("gx: the network card's address: %s\n", netaddr_said[from]);
+	nd = nat_create(host_resolver(), 0, mac);
 	struct lkl_netdev_args args = { .mac = mac };
 	int id = nd ? lkl_netdev_add(nd, &args) : -1;
 

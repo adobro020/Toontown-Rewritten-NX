@@ -30,6 +30,15 @@ design.
   kaiHEN supports.
 - Toontown Rewritten may not support or permit playing this way.
 
+## The console's network address
+
+The game reads the network card's address, as it does on a PC. Each install
+makes its own random one the first time it starts and keeps it in
+`sdmc:/switch/ttr-nx2/data/net-address`: a locally assigned address, as a
+virtual machine's, taken from nothing on your console. It is never written
+to a log or shown. Deleting the file (or `data/`) gives the install a new
+one. ([ADR 0028](docs/adr/0028-each-install-its-own-network-card-address.md))
+
 ## Building
 
 On an Apple-silicon Mac, follow [`docs/dev-setup-macos.md`](docs/dev-setup-macos.md), then:
