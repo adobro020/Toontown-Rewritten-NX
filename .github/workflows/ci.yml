@@ -181,8 +181,8 @@ jobs:
         with:
           name: Toontown-Rewritten-NX-phase7
           path: |
-            build/nx/Toontown-Rewritten-NX.nro
-            build/nx/rootfs.ext4
+            build/nx2/Toontown-Rewritten-NX2.nro
+            build/nx2/rootfs.ext4
             build/rootfs/size.txt
             build/rootfs/debian-packages.lock
             build/rootfs/python-packages.txt
@@ -191,6 +191,6 @@ jobs:
         with:
           name: Toontown-Rewritten-NX-switch1
           path: |
-            build/nx1/Toontown-Rewritten-NX.nro
-            build/nx1/rootfs.ext4
+            build/nx/Toontown-Rewritten-NX.nro
+            build/nx/rootfs.ext4
           if-no-files-found: error

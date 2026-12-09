@@ -9,7 +9,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PROBE_ROOT "sdmc:/switch/Toontown-Rewritten-NX"
+#define PROBE_ROOT "sdmc:/switch/Toontown-Rewritten-NX2"
 // The commit the probe was built from (host/probe/Makefile; no build date,
 // so the same commit gives the same bytes).
 #ifndef PROBE_COMMIT

@@ -8,7 +8,7 @@ import unittest
 from tools import check_a57
 
 DISASSEMBLY = """
-build/nx1/x.elf:     file format elf64-littleaarch64
+build/nx/x.elf:     file format elf64-littleaarch64
 
 Disassembly of section .text:
 

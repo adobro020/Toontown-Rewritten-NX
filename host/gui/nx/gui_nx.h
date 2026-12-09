@@ -13,7 +13,7 @@ typedef struct {
     // answer to a secret prompt.
     void (*send)(const char *line, size_t len, int secret);
     const char *version;    // "0.6.0 (<commit>)"
-    const char *app_dir;    // "sdmc:/switch/Toontown-Rewritten-NX"
+    const char *app_dir;    // "sdmc:/switch/" APP_NAME (Toontown-Rewritten-NX or -NX2, ADR 0032)
     // The previous session, in words, when it did not end cleanly (NULL
     // otherwise), and the report the UI offers then (ADR 0019): 0 and where
     // holds the path for the user, or -1.

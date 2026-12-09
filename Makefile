@@ -39,8 +39,8 @@ help:
 	@echo "make hooks         install the guard-rail pre-commit hook"
 	@echo "make hello         build build/hello.nro in the devkit container"
 	@echo "make probe         build build/probe.nro and build/probe-memory.nro (Phase 1)"
-	@echo "make deploy        upload build/*.nro to the console (IP=.. PORT=.., or tools/console.local)"
-	@echo "make logs          pull sdmc:/switch/Toontown-Rewritten-NX/logs into build/console-logs/ (IP=.. PORT=..)"
+	@echo "make deploy        upload to the console (IP=.. PORT=.., or tools/console.local; SWITCH=1 for a Switch 1)"
+	@echo "make logs          pull the app folder's logs into build/console-logs/ (IP=.. PORT=.., SWITCH=1 for a Switch 1)"
 	@echo "make logserver     print the log the console streams to this Mac"
 	@echo "make test          unit tests and launcher contract suite (macOS tier)"
 	@echo "make fetch-game    download TTR's Linux files into ref/game (asks TTR's CDN)"
@@ -59,8 +59,8 @@ help:
 	@echo "make x86-tests     the x86-64 test programs (tests/guest/x86_64) in docker/ref-amd64"
 	@echo "make box64-perf    the benchmark: native, stock Box64, ours on Linux and on gx (docs/perf/box64.md)"
 	@echo "make box64-verify  the recompiler against the interpreter, and the ten-minute thread stress (Phase 10)"
-	@echo "make nro           the Switch 2 NRO (kaiHEN): build/nx/Toontown-Rewritten-NX.nro and rootfs.ext4"
-	@echo "make nro1          the Switch 1 NRO (Atmosphere): build/nx1/..., checked for A57 instructions (ADR 0032)"
+	@echo "make nro           the Switch 2 NRO (kaiHEN): build/nx2/Toontown-Rewritten-NX2.nro and rootfs.ext4"
+	@echo "make nro1          the Switch 1 NRO (Atmosphere): build/nx/..., checked for A57 instructions (ADR 0032)"
 	@echo "make nros          both"
 	@echo "make test-nx1like  the bench suites as the Switch 1: Cortex-A57 under qemu-user, its memory, 3 cores"
 	@echo "make bench | test-nx2like | rootfs  (later phases)"
@@ -122,14 +122,14 @@ probe: image-devkit
 	    { echo "probe: $$f has no NRO0 magic at 0x10" >&2; exit 1; }; \
 	  echo "probe: $$f OK ($$(wc -c <$$f | tr -d ' ') bytes)"; done
 
-# --- the console (Phase 1): FTP to the console (Sphaira), under sdmc:/switch/Toontown-Rewritten-NX/ only ---
+# --- the console (Phase 1): FTP to the console (Sphaira), under the app's folder only (NX2 on a Switch 2, NX on a Switch 1) ---
 # IP and PORT (default 21) override tools/console.local. Uploading is
 # outward-facing: only when the console's owner asked for it.
 deploy:
-	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/deploy.sh $(FILES)
+	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" SWITCH="$(SWITCH)" tools/deploy.sh $(FILES)
 
 logs:
-	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/pull-logs.sh
+	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" SWITCH="$(SWITCH)" tools/pull-logs.sh
 
 logserver:
 	python3 tools/logserver.py --out build/console-logs/stream.log
@@ -152,7 +152,7 @@ fake-api-console: venv fixture
 deploy-python:
 	@[ -e $(CONSOLE_STAGE)/data/nx2-test/config.json ] || \
 	  { echo "deploy-python: start make fake-api-console first" >&2; exit 1; }
-	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx2/Toontown-Rewritten-NX2.nro build/nx2/rootfs.ext4 \
 	  $(CONSOLE_STAGE)/data/nx2-test/config.json:data/nx2-test/config.json \
 	  $(CONSOLE_STAGE)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE)/cache/nx2-fixture.bz2:cache/nx2-fixture.bz2"
@@ -172,7 +172,7 @@ adapter-console: venv
 deploy-adapter:
 	@[ -e $(CONSOLE_STAGE5)/data/nx2-test/adapter-flow.script ] || \
 	  { echo "deploy-adapter: start make adapter-console first" >&2; exit 1; }
-	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx2/Toontown-Rewritten-NX2.nro build/nx2/rootfs.ext4 \
 	  $(CONSOLE_STAGE5)/data/nx2-test/redirect.json:data/nx2-test/redirect.json \
 	  $(CONSOLE_STAGE5)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE5)/data/nx2-test/adapter-flow.script:data/nx2-test/adapter-flow.script"
@@ -227,7 +227,7 @@ deploy-gui:
 	@[ -e $(CONSOLE_STAGE6)/data/nx2-test/redirect.json ] || \
 	  { echo "deploy-gui: start make gui-console first" >&2; exit 1; }
 	@echo gui >$(CONSOLE_STAGE6)/data/nx2-test/list.txt
-	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx2/Toontown-Rewritten-NX2.nro build/nx2/rootfs.ext4 \
 	  $(CONSOLE_STAGE6)/data/nx2-test/redirect.json:data/nx2-test/redirect.json \
 	  $(CONSOLE_STAGE6)/data/nx2-test/ca.pem:data/nx2-test/ca.pem \
 	  $(CONSOLE_STAGE6)/data/nx2-test/list.txt:data/nx2-test/list.txt"
@@ -423,22 +423,22 @@ series-check:
 	runtime/series.sh check
 	box64/series.sh check
 
-# The console test build: build/nx/Toontown-Rewritten-NX.nro and rootfs.ext4 (the guest's
+# The console test build: build/nx2/Toontown-Rewritten-NX2.nro and rootfs.ext4 (the guest's
 # root, make rootfs; it runs /etc/console.txt, Phase 4's Python tests).
 # Deploy with `make deploy-python` (docs/hardware/phase-04-checklist.md).
 NRO_COMMIT = $(shell git -C $(ROOT) describe --always --dirty=-dirty --abbrev=12 --match=NeVeR)
 nro: lkl-nx rootfs
 	$(DOCKER_RUN) -e COMMIT=$(NRO_COMMIT) $(LKLNX_IMAGE) runtime/build-nx.sh
-	@[ "$$(dd if=build/nx/Toontown-Rewritten-NX.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
-	  { echo "nro: build/nx/Toontown-Rewritten-NX.nro has no NRO0 magic at 0x10" >&2; exit 1; }
+	@[ "$$(dd if=build/nx2/Toontown-Rewritten-NX2.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
+	  { echo "nro: build/nx2/Toontown-Rewritten-NX2.nro has no NRO0 magic at 0x10" >&2; exit 1; }
 
 # The Switch 1 build (ADR 0032): the same host, LKL and root, built with libnx
-# and devkitPro's Mesa for the Cortex-A57 under Atmosphere, in build/nx1/.
+# and devkitPro's Mesa for the Cortex-A57 under Atmosphere, in build/nx/.
 # Not run on a console: Mac and bench tests only (make test-nx1like).
 nro1: lkl-nx rootfs
 	$(DOCKER_RUN) -e SWITCH=1 -e COMMIT=$(NRO_COMMIT) $(LKLNX_IMAGE) runtime/build-nx.sh
-	@[ "$$(dd if=build/nx1/Toontown-Rewritten-NX.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
-	  { echo "nro1: build/nx1/Toontown-Rewritten-NX.nro has no NRO0 magic at 0x10" >&2; exit 1; }
+	@[ "$$(dd if=build/nx/Toontown-Rewritten-NX.nro bs=1 skip=16 count=4 2>/dev/null)" = NRO0 ] || \
+	  { echo "nro1: build/nx/Toontown-Rewritten-NX.nro has no NRO0 magic at 0x10" >&2; exit 1; }
 	@$(MAKE) --no-print-directory check-a57
 
 nros: nro nro1
@@ -446,7 +446,7 @@ nros: nro nro1
 # Nothing in the Switch 1 program, or the kernel it links, that the A57 lacks.
 check-a57:
 	$(DOCKER_RUN) -e PATH=/opt/devkitpro/devkitA64/bin:/usr/local/bin:/usr/bin:/bin $(LKLNX_IMAGE) \
-	  python3 tools/check_a57.py build/nx1/Toontown-Rewritten-NX.elf build/lkl-nx/lkl-nro.o
+	  python3 tools/check_a57.py build/nx/Toontown-Rewritten-NX.elf build/lkl-nx/lkl-nro.o
 
 # --- Phase 4: the guest's root file system (rootfs/, docs/perf/python.md) ------
 # build/rootfs/rootfs.ext4: Debian 12 arm64 base, CPython 3.12, the launcher's
@@ -498,7 +498,7 @@ box64-console:
 deploy-box64:
 	@[ -e $(CONSOLE_STAGE7)/data/nx2-test/echo.txt ] || \
 	  { echo "deploy-box64: start make box64-console first" >&2; exit 1; }
-	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx2/Toontown-Rewritten-NX2.nro build/nx2/rootfs.ext4 \
 	  $(CONSOLE_STAGE7)/data/nx2-test/list.txt:data/nx2-test/list.txt \
 	  $(CONSOLE_STAGE7)/data/nx2-test/echo.txt:data/nx2-test/echo.txt"
 
@@ -512,12 +512,12 @@ deploy-display:
 	@mkdir -p $(CONSOLE_STAGE8)/data/nx2-test
 	@echo display >$(CONSOLE_STAGE8)/data/nx2-test/list.txt
 	@printf '{"resolution": "%s"}\n' "$(or $(DISPLAY),1280x720)" >$(CONSOLE_STAGE8)/data/display.json
-	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx2/Toontown-Rewritten-NX2.nro build/nx2/rootfs.ext4 \
 	  $(CONSOLE_STAGE8)/data/nx2-test/list.txt:data/nx2-test/list.txt \
 	  $(CONSOLE_STAGE8)/data/display.json:data/display.json"
 
 frames:
-	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" tools/pull-logs.sh data/nx2-test/frames
+	CONSOLE_IP="$(IP)" CONSOLE_PORT="$(PORT)" SWITCH="$(SWITCH)" tools/pull-logs.sh data/nx2-test/frames
 
 # Phase 9 (docs/hardware/phase-09-checklist.md): the NRO, the root, and
 # data/nx2-test/list.txt saying "play" (the game's list, over an earlier
@@ -526,7 +526,7 @@ CONSOLE_STAGE9 := build/console-stage-09
 deploy-play:
 	@mkdir -p $(CONSOLE_STAGE9)/data/nx2-test
 	@echo play >$(CONSOLE_STAGE9)/data/nx2-test/list.txt
-	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx2/Toontown-Rewritten-NX2.nro build/nx2/rootfs.ext4 \
 	  $(CONSOLE_STAGE9)/data/nx2-test/list.txt:data/nx2-test/list.txt"
 
 # After a kaiHEN update (docs/hardware/kaihen-20261201-checklist.md, ADR
@@ -537,7 +537,7 @@ CONSOLE_STAGE_JIT := build/console-stage-jitlimit
 deploy-jitlimit:
 	@mkdir -p $(CONSOLE_STAGE_JIT)/data/nx2-test
 	@echo jitlimit >$(CONSOLE_STAGE_JIT)/data/nx2-test/list.txt
-	$(MAKE) deploy FILES="build/nx/Toontown-Rewritten-NX.nro build/nx/rootfs.ext4 \
+	$(MAKE) deploy FILES="build/nx2/Toontown-Rewritten-NX2.nro build/nx2/rootfs.ext4 \
 	  $(CONSOLE_STAGE_JIT)/data/nx2-test/list.txt:data/nx2-test/list.txt"
 
 # The symbol coverage report (tools/shim_coverage.py): every X11, GL, GLX and

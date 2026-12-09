@@ -39,7 +39,7 @@ static void set_screen(ui *u, ui_screen s)
     u->dirty = 1;
 }
 
-// ---- ui.json (sdmc:/switch/Toontown-Rewritten-NX/data/ui.json; rule 6) ----------------------
+// ---- ui.json (sdmc:/switch/<app>/data/ui.json; rule 6) ----------------------
 static void settings_path(ui *u, char *out, size_t cap, const char *suffix)
 {
     snprintf(out, cap, "%s/ui.json%s", u->data_dir, suffix);

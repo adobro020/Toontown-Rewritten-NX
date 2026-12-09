@@ -3,7 +3,7 @@
 """Prints the log lines that the console streams to the Mac.
 
 The console's log library (host/platform/log.c) has an optional TCP sink:
-when sdmc:/switch/Toontown-Rewritten-NX/data/logsink.conf names this Mac (tools/deploy.sh
+when the app folder's data/logsink.conf names this Mac (tools/deploy.sh
 writes it from LOGSERVER_HOST in tools/console.local), every filtered line
 also comes here. Lines are redacted on the console before they are sent;
 this server only prints them, and copies them to a file under

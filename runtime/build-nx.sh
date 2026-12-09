@@ -4,15 +4,19 @@
 # Builds the console test build in docker/lkl-nx (the devkit plus a kernel
 # build's tools), for one of two consoles (ADR 0032):
 #   SWITCH=2 (the default)  the Switch 2 under kaiHEN: libounce, OunceVK,
-#                           libkaihen; in build/nx/
+#                           libkaihen; in build/nx2/
 #   SWITCH=1                the Switch 1 under Atmosphere: libnx and
 #                           devkitPro's Mesa, from the same image; in
-#                           build/nx1/
+#                           build/nx/
 # Both link the same LKL object (make lkl-nx: devkitA64's default ARMv8.0
 # code, no CPU flags) and run the same rootfs.ext4.
-#   build/nx/Toontown-Rewritten-NX.nro    gx with the console host (runtime/host/nx.c) and,
+# The app's name, and so its NRO and its folder on the SD card, is the
+# console's: Toontown-Rewritten-NX on the Switch 1 (sdmc:/switch/
+# Toontown-Rewritten-NX/), Toontown-Rewritten-NX2 on the Switch 2
+# (sdmc:/switch/Toontown-Rewritten-NX2/). The host code takes it as APP_NAME.
+#   build/nx2/Toontown-Rewritten-NX2.nro    gx with the console host (runtime/host/nx.c) and,
 #                           from Phase 6, the login UI (host/gui/, ADR 0013)
-#   build/nx/rootfs.ext4    the guest's root (rootfs/build.sh, `make rootfs`;
+#   build/nx2/rootfs.ext4    the guest's root (rootfs/build.sh, `make rootfs`;
 #                           Phase 3 used the bench's test root), with
 #                           /etc/console.txt: what the NRO runs (Phase 4: the
 #                           Python tests)
@@ -30,8 +34,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 SWITCH=${SWITCH:-2}
 LKL=$ROOT/build/lkl-nx
 case $SWITCH in
-2) OUT=$ROOT/build/nx ;;
-1) OUT=$ROOT/build/nx1 ;;
+2) OUT=$ROOT/build/nx2 APP=Toontown-Rewritten-NX2 ;;
+1) OUT=$ROOT/build/nx APP=Toontown-Rewritten-NX ;;
 *) echo "build-nx: SWITCH is 1 or 2, not $SWITCH" >&2; exit 2 ;;
 esac
 SRC=$OUT/src
@@ -91,22 +95,25 @@ CFLAGS="-g -O2 -ffunction-sections $ARCH $PLATFORM -DGX_ARENA_SIZE=$ARENA \
 	-I$LIBNX/include -I$PORTLIBS2/include -I$PORTLIBS/include -I$OUT/include -I$SRC/gx/nx -I$SRC/gx \
 	-I$ROOT/runtime/ext -I$ROOT/host/bridge -I$ROOT/host/platform -I$ROOT/host/gui -I$ROOT/host/gui/nx \
 	-iquote $OUT/lkl"
+# The app's name as a C string, one argument of its own (no quoting games
+# inside CFLAGS).
+APP_DEF="-DAPP_NAME=\"$APP\""
 WARN_UP="-Wall"
 WARN_OURS="-Wall -Wextra -Werror -Wno-unused-parameter"
 
-echo "== Toontown-Rewritten-NX.nro for the $CONSOLE ($COMMIT)"
+echo "== $APP.nro for the $CONSOLE ($COMMIT)"
 objs=()
 cc_one() {   # cc_one <warnings> <source> [extra flags...]
 	local o
 	o="$OUT/obj/$(basename "${2%.*}").o"
 	# shellcheck disable=SC2086
-	${CROSS}gcc $CFLAGS $1 "${@:3}" -c "$2" -o "$o"
+	${CROSS}gcc $CFLAGS "$APP_DEF" $1 "${@:3}" -c "$2" -o "$o"
 	objs+=("$o")
 }
 for f in tramp.S gmem.c gelf.c gsys.c nat.c; do
 	cc_one "$WARN_UP" "$SRC/gx/$f"
 done
-cc_one "$WARN_UP" "$SRC/gx/hostfs_nx.c" '-DGX_HOSTFS_DIR="/switch/Toontown-Rewritten-NX"'
+cc_one "$WARN_UP" "$SRC/gx/hostfs_nx.c" "-DGX_HOSTFS_DIR=\"/switch/$APP\""
 cc_one "$WARN_UP" "$SRC/nro/source/nx_host.c"
 for f in iomem.c jmp_buf.c utils.c virtio.c virtio_net.c virtio_blk.c net.c fs.c; do
 	cc_one "-w" "$OUT/lkl/$f"
@@ -131,11 +138,11 @@ cc_one "-w -ffp-contract=off" "$ROOT/host/gui/tk_stb.c"
 cc_one "-w -std=c99" "$ROOT/host/gui/third_party/qrcodegen/qrcodegen.c"
 cc_one "-w" "$OUT/obj/font_data.c"
 # shellcheck disable=SC2086
-${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/Toontown-Rewritten-NX.map" -Wl,--wrap=lkl_syscall \
-	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" $LIBS -o "$OUT/Toontown-Rewritten-NX.elf"
-nacptool --create "Toontown-Rewritten-NX (unofficial)" "Toontown-Rewritten-NX contributors" "0.8.0" "$OUT/Toontown-Rewritten-NX.nacp"
+${CROSS}g++ -specs="$LIBNX/switch.specs" -g $ARCH -Wl,-Map,"$OUT/$APP.map" -Wl,--wrap=lkl_syscall \
+	"${objs[@]}" "$LKL/lkl-nro.o" -L"$LIBNX/lib" -L"$PORTLIBS2/lib" -L"$PORTLIBS/lib" $LIBS -o "$OUT/$APP.elf"
+nacptool --create "$APP (unofficial)" "Toontown-Rewritten-NX contributors" "0.8.0" "$OUT/$APP.nacp"
 # No icon: rule 8 (no artwork that is not the project's own).
-elf2nro "$OUT/Toontown-Rewritten-NX.elf" "$OUT/Toontown-Rewritten-NX.nro" --nacp="$OUT/Toontown-Rewritten-NX.nacp"
+elf2nro "$OUT/$APP.elf" "$OUT/$APP.nro" --nacp="$OUT/$APP.nacp"
 cp "$ROOT/build/rootfs/rootfs.ext4" "$OUT/rootfs.ext4"
-ls -la "$OUT/Toontown-Rewritten-NX.nro" "$OUT/rootfs.ext4"
-sha256sum "$OUT/Toontown-Rewritten-NX.nro" "$OUT/rootfs.ext4" | sed "s|$OUT/||"
+ls -la "$OUT/$APP.nro" "$OUT/rootfs.ext4"
+sha256sum "$OUT/$APP.nro" "$OUT/rootfs.ext4" | sed "s|$OUT/||"
