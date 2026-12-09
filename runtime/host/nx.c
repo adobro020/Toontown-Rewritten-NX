@@ -2785,7 +2785,7 @@ int main(int argc, char **argv)
 	// Where this session's lines begin in the log (it is appended to).
 	log_offset = stat(LOG_PATH, &log_st) ? 0 : (long long)log_st.st_size;
 	log_open_file(LOG_PATH);
-	log_printf("Toontown-Rewritten-NX (unofficial) Phase 10 build %s for the %s: %d cores (mask %#lx), "
+	log_printf("Toontown-Rewritten-NX (unofficial) Phase 11 build %s for the %s: %d cores (mask %#lx), "
 		   "host heap %lu MB, kernel %s\n", TTR_COMMIT, CONSOLE_NAME, core_count, (unsigned long)cores,
 		   HOST_HEAP >> 20, KERNEL_MEM);
 	// The last-session record (ADR 0019): read the previous one, then
