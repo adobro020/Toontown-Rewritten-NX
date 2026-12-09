@@ -368,18 +368,34 @@ static u32 ro_jit_max = 0;   /* no RO: reported as such */
 
 static int ro_open(void) { return 0; }
 
+/* What the memory calls were, by size: the Switch 1's first two console runs
+ * ran out of the kernel's records with 1.3 GB free, about 3,500 mappings
+ * averaging 170 KB where gx commits data by the megabyte, and the log could
+ * not say which calls made them (docs/hardware/switch1-20261208-handheld.md).
+ * Reported every 10 s (nx1_report()). Sizes: under 64 KB, under 1 MB, more. */
+enum { NX1_MAP, NX1_UNMAP, NX1_PERM, NX1_DATA_RW, NX1_REMAP, NX1_KINDS };
+static unsigned long nx1_calls[NX1_KINDS][3], nx1_said[NX1_KINDS][3];
+
+static void nx1_count(int kind, u64 len)
+{
+	nx1_calls[kind][len < (64UL << 10) ? 0 : len < (1UL << 20) ? 1 : 2]++;
+}
+
 static Result code_map(u64 dst, u64 src, u64 len)
 {
+	nx1_count(NX1_MAP, len);
 	return svcMapProcessCodeMemory(self, dst, src, len);
 }
 
 static Result code_unmap(u64 dst, u64 src, u64 len)
 {
+	nx1_count(NX1_UNMAP, len);
 	return svcUnmapProcessCodeMemory(self, dst, src, len);
 }
 
 static Result code_permission(u64 addr, u64 len, u32 perm)
 {
+	nx1_count(NX1_PERM, len);
 	return svcSetProcessMemoryPermission(self, addr, len, perm);
 }
 #endif
@@ -1181,15 +1197,33 @@ static int set_protection(size_t p, size_t n, int prot)
 					armICacheInvalidate((void *)addr, len);
 			}
 		} else if (!exec) {
-			rc = svcSetMemoryPermission((void *)addr, len, perm);
+			/* Data stays read and write, whatever the guest asks: as
+			 * the Switch 2 keeps its images' data (image_protect()).
+			 * Every change of part of a code-memory mapping cuts it in
+			 * records the kernel never merges again (gmem.c, DATA_UNIT),
+			 * even when the protection comes back, and allocators make
+			 * memory inaccessible and accessible again all the time:
+			 * the game ran out of the kernel's records loading the
+			 * playground (8,000, with 1.3 GB of memory free;
+			 * docs/hardware/switch1-20261208-handheld.md, ADR 0033).
+			 * Nothing is lost: a fault ends the process without a word
+			 * (C1) and signals are not delivered (C9), so a read-only
+			 * page caught nothing; Box64 write-protects nothing (ADR
+			 * 0025); gx keeps the guest's protection in its own table. */
+			rc = 0;   /* already read and write: no call, no failure */
+			if ((flags_at(p) & PG_PERM) != P_RW) {
+				nx1_count(NX1_DATA_RW, len);
+				rc = svcSetMemoryPermission((void *)addr, len, Perm_Rw);
+			}
 			if (R_SUCCEEDED(rc))
-				set_flags(p, run, PG_MAPPED | PG_DATA | code);
+				set_flags(p, run, PG_MAPPED | PG_DATA | P_RW);
 		} else {
 			/* Data to code: only a fresh mapping is code again. What was
 			 * written goes to memory first, and the instruction cache
 			 * forgets the range after (Chromium NX: a page of code just
 			 * written once ran as if it held zeroes). */
 			armDCacheFlush((void *)addr, len);
+			nx1_count(NX1_REMAP, len);
 			rc = code_unmap(addr, src, len);
 			if (R_SUCCEEDED(rc))
 				rc = code_map(addr, src, len);
@@ -1213,6 +1247,176 @@ static int set_protection(size_t p, size_t n, int prot)
 	return 0;
 }
 
+/*
+ * Granules (ADR 0034). On the Switch 1 every map of guest memory is a code
+ * mapping, whose records the kernel never merges with its neighbours: one
+ * record per map call, however small, and one more on the heap's side. The
+ * game asked for memory a few pages at a time, and the kernel's records ran
+ * out at the playground with 1.3 GB free (7,884 records, 4,348 of them under
+ * 64 KB; docs/hardware/switch1-20261208-handheld.md). So data is mapped by
+ * the aligned granule of GRANULE pages around what is asked, in one call
+ * where the pool allows; the pages nobody asked for are kept mapped as
+ * spares (read and write, PG_SPARE), handed out later without a call, and
+ * pages let go become spares again. A granule is unmapped when all of it is
+ * spare. A spare that held data (PG_DIRTY) is zeroed when it is handed out:
+ * new guest memory reads as zeroes.
+ */
+#define GRANULE POOL_LARGE   /* pages: 256 KB, the pool's own large unit */
+#define PG_SPARE 0x08
+#define PG_DIRTY 0x10
+#define SPARE_FLAGS (PG_MAPPED | PG_DATA | PG_SPARE | P_RW)
+
+/* The pages of the free run of the window that holds page p, so a granule
+ * never reaches what others mapped (find_spans()). */
+static void span_pages(size_t p, size_t *lo, size_t *hi)
+{
+	u64 a = (u64)(arena + p * GX_PAGE);
+
+	*lo = p;
+	*hi = p + 1;
+	for (int i = 0; i < span_count; i++)
+		if (spans[i].start <= a && a < spans[i].end) {
+			*lo = (spans[i].start - (u64)arena + GX_PAGE - 1) / GX_PAGE;
+			*hi = (spans[i].end - (u64)arena) / GX_PAGE;
+			return;
+		}
+}
+
+/* Maps n unmapped pages from p as zeroed spares, read and write: as few
+ * pieces of the pool as it has, one call each. */
+static int map_spares(size_t p, size_t n)
+{
+	while (n) {
+		size_t src = 0, run = pool_take(n, &src);
+		u64 addr = (u64)(arena + p * GX_PAGE);
+		Result rc;
+
+		if (!run)
+			return -1;
+		/* The pool is ordinary memory until it is mapped: zero it here. */
+		memset(pool + src * GX_PAGE, 0, run * GX_PAGE);
+		armDCacheFlush(pool + src * GX_PAGE, run * GX_PAGE);
+		rc = code_map(addr, (u64)(pool + src * GX_PAGE), run * GX_PAGE);
+		if (R_FAILED(rc)) {
+			host_log("gx: map of %p failed (%#x): %lu KB\n", (void *)addr, rc, (unsigned long)(run * 4));
+			pool_give(src, run);
+			return -1;
+		}
+		for (size_t i = 0; i < run; i++)
+			set_page(p + i, src + i, PG_MAPPED | P_FRESH);
+		/* Two more records for the kernel, until they are next counted. */
+		kernel_blocks += 2;
+		rc = code_permission(addr, run * GX_PAGE, Perm_Rw);
+		if (R_FAILED(rc)) {
+			host_log("gx: protection of %p+%#lx failed (%#x)\n", (void *)addr,
+				 (unsigned long)(run * GX_PAGE), rc);
+			unmap_pages(p, run);
+			return -1;
+		}
+		set_flags(p, run, SPARE_FLAGS);
+		p += run;
+		n -= run;
+	}
+	return 0;
+}
+
+/* Unmaps the spares among n pages from p. */
+static int unmap_spares(size_t p, size_t n)
+{
+	for (size_t end = p + n; p < end;) {
+		size_t q = p;
+
+		while (q < end && (flags_at(q) & PG_SPARE))
+			q++;
+		if (q > p && unmap_pages(p, q - p))
+			return -1;
+		p = q + (q == p);
+	}
+	return 0;
+}
+
+/* The spares in the arena, counted, and unmapped if asked. */
+static size_t all_spares(int unmap)
+{
+	size_t leaf_count = (window_end - window_start) / GX_PAGE / LEAF_PAGES + 1, count = 0;
+
+	for (size_t l = 0; l < leaf_count; l++) {
+		if (!leaves[l])
+			continue;
+		for (size_t i = 0; i < LEAF_PAGES; i++)
+			count += !!(leaves[l]->flags[i] & PG_SPARE);
+		if (unmap)
+			unmap_spares(l * LEAF_PAGES, LEAF_PAGES);
+	}
+	return count;
+}
+
+/* Maps, as spares, what is unmapped of pages lo to hi; of the pages first
+ * to end only, when the pool is short. */
+static int map_missing(size_t lo, size_t hi, size_t first, size_t end)
+{
+	for (size_t p = lo; p < hi;) {
+		size_t q = p, a, b;
+
+		while (q < hi && !(flags_at(q) & PG_MAPPED))
+			q++;
+		if (q == p) {
+			p++;
+			continue;
+		}
+		a = p;
+		b = q;
+		if (pool_free < (q - p) + pool_pages / 8) {
+			a = p > first ? p : first;
+			b = q < end ? q : end;
+		}
+		if (b > a && map_spares(a, b - a))
+			return -1;
+		p = q;
+	}
+	return 0;
+}
+
+/* Data: the granules around the pages asked are mapped, then the pages
+ * asked are taken from the spares. */
+static int commit_data(size_t first, size_t n)
+{
+	size_t lo = first & ~(size_t)(GRANULE - 1);
+	size_t hi = (first + n + GRANULE - 1) & ~(size_t)(GRANULE - 1);
+	size_t span_lo, span_hi;
+
+	span_pages(first, &span_lo, &span_hi);
+	if (lo < span_lo)
+		lo = span_lo;
+	if (hi > span_hi)
+		hi = span_hi;
+	if (lo > first || hi < first + n)
+		lo = first, hi = first + n;   /* not in one span: as asked */
+	if (map_missing(lo, hi, first, first + n)) {
+		/* The pool is in spares: give them all back, at the cost of
+		 * records, and map only what is asked. */
+		size_t had = all_spares(1);
+
+		host_log("gx: pool short: %lu KB of spares given back\n", (unsigned long)(had * 4));
+		if (map_missing(first, first + n, first, first + n)) {
+			ran_out = 1;
+			return -1;
+		}
+	}
+	for (size_t p = first; p < first + n; p++) {
+		uint8_t f = flags_at(p);
+
+		if (!(f & PG_SPARE)) {
+			host_log("gx: commit of %p, already in use\n", arena + p * GX_PAGE);
+			return -1;
+		}
+		if (f & PG_DIRTY)
+			memset(arena + p * GX_PAGE, 0, GX_PAGE);
+	}
+	set_flags(first, n, PG_MAPPED | PG_DATA | P_RW);
+	return 0;
+}
+
 /* Chromium NX's host_commit(); this project's host_commit() counts first. */
 static int commit_upstream(void *addr, size_t len, int prot)
 {
@@ -1230,7 +1434,17 @@ static int commit_upstream(void *addr, size_t len, int prot)
 	if ((prot & GX_PROT_WRITE) && (prot & GX_PROT_EXEC))
 		return -1;   /* C1 */
 	mutexLock(&mem_lock);
-	if (n > pool_free) {
+	if (!(prot & GX_PROT_EXEC)) {
+		/* Data, whatever its protection: it stays read and write (ADR
+		 * 0033), and set_protection() makes no call for it. */
+		ret = commit_data(first, n);
+		mutexUnlock(&mem_lock);
+		return ret;
+	}
+	/* Code: mapped as asked, never from spares, which are data. */
+	if (unmap_spares(first, n))
+		ret = -1;
+	if (!ret && n > pool_free) {
 		ran_out = 1;
 		host_log("gx: out of guest memory (%lu KB asked, %lu KB left)\n", (unsigned long)(len >> 10),
 			 (unsigned long)(pool_free * 4));
@@ -1285,12 +1499,38 @@ int host_memory_low(void)
 	return pool_free < pool_pages / 4;
 }
 
+/* Data let go stays mapped as spares, and granules all spare are unmapped
+ * (commit_data()); code is unmapped as before. */
 int host_decommit(void *addr, size_t len)
 {
-	int ret;
+	size_t first = page_of(addr), n = len / GX_PAGE;
+	size_t lo = first & ~(size_t)(GRANULE - 1), hi = first + n;
+	int ret = 0;
 
 	mutexLock(&mem_lock);
-	ret = unmap_pages(page_of(addr), len / GX_PAGE);
+	for (size_t p = first; p < first + n && !ret;) {
+		uint8_t f = flags_at(p);
+		size_t q = p + 1;
+
+		if ((f & (PG_MAPPED | PG_DATA)) == (PG_MAPPED | PG_DATA)) {
+			if (!(f & PG_SPARE))
+				set_flags(p, 1, SPARE_FLAGS | PG_DIRTY);
+		} else if (f & PG_MAPPED) {
+			while (q < first + n && (flags_at(q) & (PG_MAPPED | PG_DATA)) == PG_MAPPED)
+				q++;
+			ret = unmap_pages(p, q - p);
+		}
+		p = q;
+	}
+	/* The granules touched, unmapped if nothing in them is in use. */
+	for (size_t g = lo; g < hi && !ret; g += GRANULE) {
+		int in_use = 0;
+
+		for (size_t p = g; p < g + GRANULE && !in_use; p++)
+			in_use = (flags_at(p) & (PG_MAPPED | PG_SPARE)) == PG_MAPPED;
+		if (!in_use)
+			ret = unmap_spares(g, GRANULE);
+	}
 	mutexUnlock(&mem_lock);
 	return ret;
 }
@@ -1329,6 +1569,59 @@ static unsigned long count_blocks(void)
 	return blocks;
 }
 
+#ifndef __SWITCH2__
+/* The Switch 1's records by where they are and by memory type (svcQueryMemory's
+ * type, libnx's MemoryType), and its memory calls since the last report: what
+ * the next console run needs to say where the records go (nx1_count()). */
+static void nx1_report(void)
+{
+	static const char *const kind[NX1_KINDS] = { "map", "unmap", "code perm", "data rw", "remap" };
+	unsigned long in_window = 0, in_pool = 0, other = 0, small = 0, locked = 0;
+	unsigned long by_type[32] = { 0 };
+	u64 addr = 0, pool_lo = (u64)pool, pool_hi = (u64)pool + (u64)pool_pages * GX_PAGE;
+	char line[512];
+	int n = 0;
+
+	for (int i = 0; i < 100000; i++) {
+		MemoryInfo info;
+		u32 page_info;
+		u64 next;
+
+		if (R_FAILED(svcQueryMemory(&info, &page_info, addr)) || !info.size)
+			break;
+		if (info.addr >= window_start && info.addr < window_end) {
+			in_window++;
+			small += info.size < (64UL << 10);
+		} else if (info.addr >= pool_lo && info.addr < pool_hi) {
+			in_pool++;
+		} else {
+			other++;
+		}
+		locked += !!(info.attr & MemAttr_IsBorrowed);
+		by_type[(info.type & 0xff) < 32 ? (info.type & 0xff) : 31]++;
+		next = info.addr + info.size;
+		if (next <= addr)
+			break;
+		addr = next;
+	}
+	n += snprintf(line + n, sizeof(line) - n, "gx: switch 1 records: %lu in the window (%lu under 64 KB), "
+		      "%lu in the pool, %lu elsewhere, %lu borrowed, %lu KB of spares; by type:", in_window, small, in_pool,
+		      other, locked, (unsigned long)(all_spares(0) * 4));
+	for (int t = 0; t < 32 && n < (int)sizeof(line) - 16; t++)
+		if (by_type[t])
+			n += snprintf(line + n, sizeof(line) - n, " %#x:%lu", t, by_type[t]);
+	log_printf("%s\n", line);
+	n = snprintf(line, sizeof(line), "gx: switch 1 calls in 10 s (<64K/<1M/more):");
+	for (int k = 0; k < NX1_KINDS && n < (int)sizeof(line) - 40; k++) {
+		n += snprintf(line + n, sizeof(line) - n, " %s %lu/%lu/%lu;", kind[k],
+			      nx1_calls[k][0] - nx1_said[k][0], nx1_calls[k][1] - nx1_said[k][1],
+			      nx1_calls[k][2] - nx1_said[k][2]);
+		memcpy(nx1_said[k], nx1_calls[k], sizeof(nx1_said[k]));
+	}
+	log_printf("%s\n", line);
+}
+#endif
+
 static void recount_blocks(void)
 {
 	unsigned long n = count_blocks();
@@ -1350,6 +1643,9 @@ static void report_budgets(const char *when)
 		   when, kernel_blocks, blocks_peak, KERNEL_BLOCKS_MAX, jit_count, jit_peak, ro_jit_max,
 		   (unsigned long)(pool_free >> 8), (unsigned long)(pool_pages >> 8),
 		   (unsigned long)((total - used) >> 20), ran_out ? "; memory was refused" : "");
+#ifndef __SWITCH2__
+	nx1_report();
+#endif
 }
 
 // Every commit goes through here: the estimate put right every 64 commits,
@@ -2489,7 +2785,7 @@ int main(int argc, char **argv)
 	// Where this session's lines begin in the log (it is appended to).
 	log_offset = stat(LOG_PATH, &log_st) ? 0 : (long long)log_st.st_size;
 	log_open_file(LOG_PATH);
-	log_printf("Toontown-Rewritten-NX (unofficial) Phase 10 build %s for the %s: %d cores (mask %#lx), "
+	log_printf("Toontown-Rewritten-NX (unofficial) Phase 11 build %s for the %s: %d cores (mask %#lx), "
 		   "host heap %lu MB, kernel %s\n", TTR_COMMIT, CONSOLE_NAME, core_count, (unsigned long)cores,
 		   HOST_HEAP >> 20, KERNEL_MEM);
 	// The last-session record (ADR 0019): read the previous one, then

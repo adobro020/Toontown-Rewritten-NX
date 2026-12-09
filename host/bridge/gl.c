@@ -148,7 +148,12 @@ void *gl_resolve(const char *name)
 {
 	void *fn;
 
-	if (gl_ready())
+	// No start() here: the GL shim looks every function up when the game
+	// loads libGL, about 30 s before it opens its window (console run of
+	// 2026-12-08), and start() takes the screen from the loading screen. EGL
+	// gives function addresses without a display (EGL 1.5, Mesa's glapi), so
+	// the screen changes hands at the first window, context or surface.
+	if (!lock)
 		return NULL;
 	fn = (void *)eglGetProcAddress(name);
 	if (fn) {

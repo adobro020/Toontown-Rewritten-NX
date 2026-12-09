@@ -44,3 +44,6 @@ __pycache__/
 *.swp
 .idea/
 .vscode/
+
+# The owner's private files for their own builds (a private NRO icon, rule 8).
+/local/
